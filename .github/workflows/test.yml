@@ -15,15 +15,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test endpoints
+      - name: Test exchanges and compare coverage
         run: |
+          fetch() {
+            code=$(curl -s --max-time 25 -A 'Mozilla/5.0' -o "$1.json" -w '%{http_code}' "$2")
+            echo "$1 http status = $code"
+          }
           {
-            echo "Run at (UTC): $(date -u)"
-            echo "spot-vision (data-api.binance.vision): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT')"
-            echo "spot-main (api.binance.com): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT')"
-            echo "futures (fapi.binance.com): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT')"
-            echo "futures-body: $(curl -s --max-time 15 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT' | head -c 200)"
-            echo "hyperliquid (api.hyperliquid.xyz): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"type":"meta"}' 'https://api.hyperliquid.xyz/info')"
+            echo "Run at (UTC) = $(date -u)"
+            fetch gate 'https://api.gateio.ws/api/v4/futures/usdt/tickers'
+            fetch mexc 'https://contract.mexc.com/api/v1/contract/ticker'
+            fetch binspot 'https://data-api.binance.vision/api/v3/exchangeInfo'
+            code=$(curl -s --max-time 25 -X POST -H 'Content-Type: application/json' -d '{"type":"meta"}' -o hl.json -w '%{http_code}' 'https://api.hyperliquid.xyz/info')
+            echo "hyperliquid http status = $code"
+
+            jq -r '.[].contract | sub("_USDT$";"")' gate.json 2>/dev/null | sort -u > gate.txt
+            jq -r '.data[].symbol | select(endswith("_USDT")) | sub("_USDT$";"")' mexc.json 2>/dev/null | sort -u > mexc.txt
+            jq -r '.symbols[] | select(.quoteAsset=="USDT" and .status=="TRADING") | .baseAsset' binspot.json 2>/dev/null | sort -u > bin.txt
+            jq -r '.universe[] | select(.isDelisted != true) | .name' hl.json 2>/dev/null | sort -u > hl.txt
+            cat gate.txt mexc.txt | sort -u > gm.txt
+            cat gate.txt mexc.txt hl.txt | sort -u > all3.txt
+
+            echo ""
+            echo "Gate USDT perps = $(wc -l < gate.txt)"
+            echo "MEXC USDT perps = $(wc -l < mexc.txt)"
+            echo "Hyperliquid crypto perps = $(wc -l < hl.txt)"
+            echo "Binance spot USDT coins (proxy for your list) = $(wc -l < bin.txt)"
+            echo ""
+            echo "Binance spot coins also on Gate perps = $(comm -12 gate.txt bin.txt | wc -l)"
+            echo "Binance spot coins also on MEXC perps = $(comm -12 mexc.txt bin.txt | wc -l)"
+            echo "Binance spot coins also on Hyperliquid = $(comm -12 hl.txt bin.txt | wc -l)"
+            echo "Binance spot coins on Gate OR MEXC = $(comm -12 gm.txt bin.txt | wc -l)"
+            echo "Binance spot coins on Gate OR MEXC OR Hyperliquid = $(comm -12 all3.txt bin.txt | wc -l)"
+            echo ""
+            echo "Binance spot coins NOT on Gate or MEXC (sample) = $(comm -13 gm.txt bin.txt | head -40 | tr '\n' ' ')"
           } > results.txt
           cat results.txt
 
@@ -32,5 +57,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add results.txt
-          git commit -m "Add test results"
+          git commit -m "Add test results 2"
           git push
