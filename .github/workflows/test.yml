@@ -1,15 +1,36 @@
 name: binance-region-test
-on: workflow_dispatch
+
+on:
+  push:
+    paths:
+      - .github/workflows/test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Spot (market-data host)
-        run: curl -s -o /dev/null -w "spot-vision: %{http_code}\n" "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"
-      - name: Spot (main host)
-        run: curl -s -o /dev/null -w "spot-main: %{http_code}\n" "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"
-      - name: Futures
-        run: curl -s -o /dev/null -w "futures: %{http_code}\n" "https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT"
-      - name: Hyperliquid (fallback)
-        run: curl -s -o /dev/null -w "hyperliquid: %{http_code}\n" -X POST -H "Content-Type: application/json" -d '{"type":"meta"}' "https://api.hyperliquid.xyz/info"
+      - uses: actions/checkout@v4
+
+      - name: Test endpoints
+        run: |
+          {
+            echo "Run at (UTC): $(date -u)"
+            echo "spot-vision (data-api.binance.vision): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT')"
+            echo "spot-main (api.binance.com): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT')"
+            echo "futures (fapi.binance.com): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT')"
+            echo "futures-body: $(curl -s --max-time 15 'https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT' | head -c 200)"
+            echo "hyperliquid (api.hyperliquid.xyz): $(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"type":"meta"}' 'https://api.hyperliquid.xyz/info')"
+          } > results.txt
+          cat results.txt
+
+      - name: Save results to repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add results.txt
+          git commit -m "Add test results"
+          git push
