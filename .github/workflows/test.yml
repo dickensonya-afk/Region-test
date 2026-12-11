@@ -15,47 +15,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test exchanges and compare coverage
+      - name: Save symbol lists
         run: |
-          fetch() {
-            code=$(curl -s --max-time 25 -A 'Mozilla/5.0' -o "$1.json" -w '%{http_code}' "$2")
-            echo "$1 http status = $code"
-          }
-          {
-            echo "Run at (UTC) = $(date -u)"
-            fetch gate 'https://api.gateio.ws/api/v4/futures/usdt/tickers'
-            fetch mexc 'https://contract.mexc.com/api/v1/contract/ticker'
-            fetch binspot 'https://data-api.binance.vision/api/v3/exchangeInfo'
-            code=$(curl -s --max-time 25 -X POST -H 'Content-Type: application/json' -d '{"type":"meta"}' -o hl.json -w '%{http_code}' 'https://api.hyperliquid.xyz/info')
-            echo "hyperliquid http status = $code"
-
-            jq -r '.[].contract | sub("_USDT$";"")' gate.json 2>/dev/null | sort -u > gate.txt
-            jq -r '.data[].symbol | select(endswith("_USDT")) | sub("_USDT$";"")' mexc.json 2>/dev/null | sort -u > mexc.txt
-            jq -r '.symbols[] | select(.quoteAsset=="USDT" and .status=="TRADING") | .baseAsset' binspot.json 2>/dev/null | sort -u > bin.txt
-            jq -r '.universe[] | select(.isDelisted != true) | .name' hl.json 2>/dev/null | sort -u > hl.txt
-            cat gate.txt mexc.txt | sort -u > gm.txt
-            cat gate.txt mexc.txt hl.txt | sort -u > all3.txt
-
-            echo ""
-            echo "Gate USDT perps = $(wc -l < gate.txt)"
-            echo "MEXC USDT perps = $(wc -l < mexc.txt)"
-            echo "Hyperliquid crypto perps = $(wc -l < hl.txt)"
-            echo "Binance spot USDT coins (proxy for your list) = $(wc -l < bin.txt)"
-            echo ""
-            echo "Binance spot coins also on Gate perps = $(comm -12 gate.txt bin.txt | wc -l)"
-            echo "Binance spot coins also on MEXC perps = $(comm -12 mexc.txt bin.txt | wc -l)"
-            echo "Binance spot coins also on Hyperliquid = $(comm -12 hl.txt bin.txt | wc -l)"
-            echo "Binance spot coins on Gate OR MEXC = $(comm -12 gm.txt bin.txt | wc -l)"
-            echo "Binance spot coins on Gate OR MEXC OR Hyperliquid = $(comm -12 all3.txt bin.txt | wc -l)"
-            echo ""
-            echo "Binance spot coins NOT on Gate or MEXC (sample) = $(comm -13 gm.txt bin.txt | head -40 | tr '\n' ' ')"
-          } > results.txt
+          curl -s --max-time 25 -A 'Mozilla/5.0' -o bin.json 'https://data-api.binance.vision/api/v3/exchangeInfo'
+          curl -s --max-time 25 -A 'Mozilla/5.0' -o gate.json 'https://api.gateio.ws/api/v4/futures/usdt/contracts'
+          jq -r '.symbols[] | select(.quoteAsset=="USDT" and .status=="TRADING") | .baseAsset' bin.json | sort -u > bin_all.txt
+          jq -r '.[].name | sub("_USDT$";"")' gate.json | sort -u > gate_all.txt
+          jq '.[0:2]' gate.json > gate_sample.json
+          echo "binance: $(wc -l < bin_all.txt) coins, gate: $(wc -l < gate_all.txt) contracts" > results.txt
           cat results.txt
 
-      - name: Save results to repo
+      - name: Try to get full names
         run: |
+          curl -s --max-time 25 -A 'Mozilla/5.0' -o bin_names.json 'https://www.binance.com/bapi/asset/v2/public/asset/asset/get-all-asset'
+          curl -s --max-time 25 -A 'Mozilla/5.0' -o gate_spot_currencies.json 'https://api.gateio.ws/api/v4/spot/currencies'
+          head -c 600 bin_names.json
+          echo
+          head -c 600 gate_spot_currencies.json
+
+      - name: Save to repo
+        run: |
+          rm -f bin.json gate.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add results.txt
-          git commit -m "Add test results 2"
+          git add -A
+          git commit -m "Add symbol lists and name tests"
           git push
