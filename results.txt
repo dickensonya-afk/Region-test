@@ -1,8 +1,18 @@
-Run at (UTC): Fri Dec 11 22:29:54 UTC 2026
-spot-vision (data-api.binance.vision): 200
-spot-main (api.binance.com): 451
-futures (fapi.binance.com): 451
-futures-body: {
-  "code": 0,
-  "msg": "Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you believe you received t
-hyperliquid (api.hyperliquid.xyz): 200
+Run at (UTC) = Fri Dec 11 22:36:26 UTC 2026
+gate http status = 200
+mexc http status = 200
+binspot http status = 200
+hyperliquid http status = 200
+
+Gate USDT perps = 1036
+MEXC USDT perps = 1125
+Hyperliquid crypto perps = 179
+Binance spot USDT coins (proxy for your list) = 540
+
+Binance spot coins also on Gate perps = 343
+Binance spot coins also on MEXC perps = 347
+Binance spot coins also on Hyperliquid = 144
+Binance spot coins on Gate OR MEXC = 361
+Binance spot coins on Gate OR MEXC OR Hyperliquid = 361
+
+Binance spot coins NOT on Gate or MEXC (sample) = 1000CAT 1000CHEEMS 1000SATS 1MBABYDOGE AAOIB AAPLB ACM ADBEB ADX AGPUB AI ALABB AMATB AMCB AMDB AMP AMZNB ANTB APPB ARMB ARTYB ASMLB ASTSB ATM AUDIO AVGOB AXTIB BABAB BAR BBB BEB BFUSD BMNRB BNCB BNSOL BOTB BRKBB BROCCOLI714 BSPB BTTC 
