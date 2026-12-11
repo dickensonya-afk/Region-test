@@ -1,0 +1,8 @@
+Run at (UTC): Fri Dec 11 22:29:54 UTC 2026
+spot-vision (data-api.binance.vision): 200
+spot-main (api.binance.com): 451
+futures (fapi.binance.com): 451
+futures-body: {
+  "code": 0,
+  "msg": "Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you believe you received t
+hyperliquid (api.hyperliquid.xyz): 200
