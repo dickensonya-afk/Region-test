@@ -1,0 +1,15 @@
+name: binance-region-test
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Spot (market-data host)
+        run: curl -s -o /dev/null -w "spot-vision: %{http_code}\n" "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT"
+      - name: Spot (main host)
+        run: curl -s -o /dev/null -w "spot-main: %{http_code}\n" "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"
+      - name: Futures
+        run: curl -s -o /dev/null -w "futures: %{http_code}\n" "https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT"
+      - name: Hyperliquid (fallback)
+        run: curl -s -o /dev/null -w "hyperliquid: %{http_code}\n" -X POST -H "Content-Type: application/json" -d '{"type":"meta"}' "https://api.hyperliquid.xyz/info"
