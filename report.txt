@@ -1,0 +1,458 @@
+RESEARCH RUN REPORT. Times are Nairobi (UTC+3) unless marked UTC.
+Base = the day's open (00:00 UTC). Confirmation = price 30% above that open.
+Trigger Pp/Vv = price up p% in 10 minutes AND volume v times the prior 60 minutes.
+early<=10 / early<=20 = the trigger fired while price was no more than 10% / 20% above the day's open.
+Runners analysed: 15 of 16. All-coin scan: 1554 of 1554 coins, window 12-07 00:00 to 12-12 00:00 UTC, 0 without data, 0 skipped for time.
+Alert counts include tokenized stocks and ETFs, which the live scanner would drop at the market-cap check.
+
+== SUMMARY ==
+trigger  early<=10 early<=20 fired | med%open at fire  med%left | alerts/day  reach+30%  reach+100% | top10/day  reach+30%  reach+100%
+P1 V2      15/15     15/15   15/15  |          +1.1       120% |    1449.8         6%          0% |      10.0         6%          0%
+P1 V3      12/15     14/15   15/15  |          +1.2       119% |    1100.4         6%          0% |      10.0         6%          0%
+P1 V5      10/15     11/15   14/15  |          +1.3       106% |     721.0         6%          0% |      10.0         6%          0%
+P1 V8       9/15      9/15   12/15  |          +1.9       106% |     478.4         6%          0% |      10.0         6%          0%
+P2 V2      12/15     13/15   15/15  |          +4.0        91% |     498.6        11%          1% |      10.0         8%          0%
+P2 V3       9/15     12/15   15/15  |          +5.0        91% |     402.0        11%          1% |      10.0         8%          0%
+P2 V5       9/15     10/15   14/15  |          +5.5        78% |     277.6        11%          1% |      10.0         8%          0%
+P2 V8       8/15      8/15   11/15  |          +3.1       110% |     196.6        11%          1% |      10.0         8%          0%
+P3 V2       8/15     11/15   14/15  |          +8.1        89% |     262.2        14%          1% |      10.0         8%          0%
+P3 V3       6/15      9/15   13/15  |         +12.1        88% |     215.4        14%          1% |      10.0         8%          0%
+P3 V5       6/15      8/15   11/15  |          +8.6        88% |     156.0        14%          1% |      10.0         8%          0%
+P3 V8       5/15      7/15   10/15  |         +10.4        73% |     115.8        14%          1% |      10.0         8%          0%
+P5 V2       4/15      9/15   12/15  |         +12.8        80% |      98.0        20%          2% |      10.0        20%          2%
+P5 V3       3/15      7/15   10/15  |         +12.8        73% |      85.4        19%          1% |      10.0        20%          2%
+P5 V5       3/15      7/15   10/15  |         +12.8        73% |      65.2        21%          2% |      10.0        20%          2%
+P5 V8       3/15      7/15   10/15  |         +12.8        73% |      53.0        19%          2% |      10.0        20%          2%
+
+== RUNNERS ==
+-- IRYS (scan dates 2026-10-18 to 2026-10-23) source: binance_vision_futures  coverage 100%
+   runner day 10-21 UTC, open 0.01302, confirmation (+30%) 10-21 12:00 Nairobi, day peak +72%
+   climb began about 10-21 09:25 Nairobi, +1% vs the open (information only)
+   P1V2: 10-21 09:23 at +1.2% above open | upside left +70% | dip30 -0% | buy 3 min later: +1.6% above open, left +69% | quiet-days false/day 0.3
+   P1V3: 10-21 09:23 at +1.2% above open | upside left +70% | dip30 -0% | buy 3 min later: +1.6% above open, left +69% | quiet-days false/day 0.0
+   P1V5: 10-21 09:23 at +1.2% above open | upside left +70% | dip30 -0% | buy 3 min later: +1.6% above open, left +69% | quiet-days false/day 0.0
+   P1V8: 10-21 09:23 at +1.2% above open | upside left +70% | dip30 -0% | buy 3 min later: +1.6% above open, left +69% | quiet-days false/day 0.0
+   P2V2: 10-21 09:31 at +3.1% above open | upside left +67% | dip30 +0% | buy 3 min later: +3.6% above open, left +66% | quiet-days false/day 0.0
+   P2V3: 10-21 09:31 at +3.1% above open | upside left +67% | dip30 +0% | buy 3 min later: +3.6% above open, left +66% | quiet-days false/day 0.0
+   P2V5: 10-21 09:31 at +3.1% above open | upside left +67% | dip30 +0% | buy 3 min later: +3.6% above open, left +66% | quiet-days false/day 0.0
+   P2V8: 10-21 09:31 at +3.1% above open | upside left +67% | dip30 +0% | buy 3 min later: +3.6% above open, left +66% | quiet-days false/day 0.0
+   P3V2: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P3V3: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P3V5: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P3V8: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P5V2: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P5V3: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P5V5: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+   P5V8: 10-21 09:54 at +12.1% above open | upside left +53% | dip30 -7% | buy 3 min later: +8.1% above open, left +59% | quiet-days false/day 0.0
+-- FIGHT (scan dates 2026-11-28 to 2026-12-02) source: binance_vision_futures  coverage 100%
+   runner day 11-29 UTC, open 0.002918, confirmation (+30%) 11-29 15:10 Nairobi, day peak +410% (reached +100%)
+   climb began about 11-29 09:44 Nairobi, +1% vs the open (information only)
+   P1V2: 11-29 11:39 at +4.8% above open | upside left +386% | dip30 -0% | buy 3 min later: +5.5% above open, left +383% | quiet-days false/day 2.3
+   P1V3: 11-29 11:40 at +4.9% above open | upside left +386% | dip30 -0% | buy 3 min later: +5.3% above open, left +384% | quiet-days false/day 1.7
+   P1V5: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 1.3
+   P1V8: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.3
+   P2V2: 11-29 11:47 at +6.4% above open | upside left +379% | dip30 -1% | buy 3 min later: +6.4% above open, left +379% | quiet-days false/day 0.0
+   P2V3: 11-29 11:47 at +6.4% above open | upside left +379% | dip30 -1% | buy 3 min later: +6.4% above open, left +379% | quiet-days false/day 0.0
+   P2V5: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P2V8: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P3V2: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P3V3: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P3V5: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P3V8: 11-29 11:53 at +8.6% above open | upside left +369% | dip30 -2% | buy 3 min later: +11.3% above open, left +358% | quiet-days false/day 0.0
+   P5V2: 11-29 11:56 at +11.3% above open | upside left +358% | dip30 -5% | buy 3 min later: +10.2% above open, left +362% | quiet-days false/day 0.0
+   P5V3: 11-29 11:56 at +11.3% above open | upside left +358% | dip30 -5% | buy 3 min later: +10.2% above open, left +362% | quiet-days false/day 0.0
+   P5V5: 11-29 11:56 at +11.3% above open | upside left +358% | dip30 -5% | buy 3 min later: +10.2% above open, left +362% | quiet-days false/day 0.0
+   P5V8: 11-29 11:56 at +11.3% above open | upside left +358% | dip30 -5% | buy 3 min later: +10.2% above open, left +362% | quiet-days false/day 0.0
+-- AIN (scan dates 2026-09-16 to 2026-09-16) source: NONE no data coverage 0%
+   not analysed: no data
+-- ONE (scan dates 2026-09-16 to 2026-09-21) source: binance_vision_futures  coverage 100%
+   runner day 09-16 UTC, open 0.0006862, confirmation (+30%) 09-17 02:28 Nairobi, day peak +60%
+   climb began about 09-16 22:37 Nairobi, -4% vs the open (information only)
+   P1V2: 09-16 20:58 at -4.4% above open | upside left +68% | dip30 -1% | buy 3 min later: -5.0% above open, left +69% | quiet-days false/day 2.0
+   P1V3: 09-16 20:58 at -4.4% above open | upside left +68% | dip30 -1% | buy 3 min later: -5.0% above open, left +69% | quiet-days false/day 0.7
+   P1V5: 09-16 21:03 at -4.1% above open | upside left +67% | dip30 -0% | buy 3 min later: -3.0% above open, left +65% | quiet-days false/day 0.7
+   P1V8: 09-16 21:03 at -4.1% above open | upside left +67% | dip30 -0% | buy 3 min later: -3.0% above open, left +65% | quiet-days false/day 0.3
+   P2V2: 09-16 21:05 at -3.2% above open | upside left +66% | dip30 -1% | buy 3 min later: -2.9% above open, left +65% | quiet-days false/day 0.0
+   P2V3: 09-16 21:05 at -3.2% above open | upside left +66% | dip30 -1% | buy 3 min later: -2.9% above open, left +65% | quiet-days false/day 0.0
+   P2V5: 09-16 21:05 at -3.2% above open | upside left +66% | dip30 -1% | buy 3 min later: -2.9% above open, left +65% | quiet-days false/day 0.0
+   P2V8: 09-16 21:05 at -3.2% above open | upside left +66% | dip30 -1% | buy 3 min later: -2.9% above open, left +65% | quiet-days false/day 0.0
+   P3V2: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P3V3: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P3V5: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P3V8: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P5V2: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P5V3: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P5V5: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+   P5V8: 09-17 01:53 at +1.6% above open | upside left +58% | dip30 +0% | buy 3 min later: +7.0% above open, left +50% | quiet-days false/day 0.0
+-- POWER (scan dates 2026-12-04 to 2026-12-07) source: binance_vision_futures  coverage 100%
+   runner day 12-05 UTC, open 0.04192, confirmation (+30%) 12-05 20:23 Nairobi, day peak +65%
+   climb began about 12-05 13:35 Nairobi, +16% vs the open (information only)
+   P1V2: 12-05 05:17 at +6.4% above open | upside left +55% | dip30 -1% | buy 3 min later: +6.2% above open, left +55% | quiet-days false/day 4.0
+   P1V3: 12-05 13:13 at +18.3% above open | upside left +40% | dip30 -4% | buy 3 min later: +18.2% above open, left +40% | quiet-days false/day 2.0
+   P1V5: 12-05 13:50 at +20.2% above open | upside left +37% | dip30 -2% | buy 3 min later: +18.2% above open, left +40% | quiet-days false/day 0.7
+   P1V8: never fired before confirmation | quiet-days false/day 0.3
+   P2V2: 12-05 05:18 at +6.3% above open | upside left +55% | dip30 -1% | buy 3 min later: +5.9% above open, left +56% | quiet-days false/day 1.0
+   P2V3: 12-05 13:14 at +18.9% above open | upside left +39% | dip30 -4% | buy 3 min later: +18.8% above open, left +39% | quiet-days false/day 1.0
+   P2V5: 12-05 13:50 at +20.2% above open | upside left +37% | dip30 -2% | buy 3 min later: +18.2% above open, left +40% | quiet-days false/day 0.3
+   P2V8: never fired before confirmation | quiet-days false/day 0.3
+   P3V2: 12-05 19:57 at +27.5% above open | upside left +29% | dip30 -3% | buy 3 min later: +24.6% above open, left +32% | quiet-days false/day 1.0
+   P3V3: 12-05 19:57 at +27.5% above open | upside left +29% | dip30 -3% | buy 3 min later: +24.6% above open, left +32% | quiet-days false/day 1.0
+   P3V5: never fired before confirmation | quiet-days false/day 0.3
+   P3V8: never fired before confirmation | quiet-days false/day 0.0
+   P5V2: never fired before confirmation | quiet-days false/day 0.3
+   P5V3: never fired before confirmation | quiet-days false/day 0.3
+   P5V5: never fired before confirmation | quiet-days false/day 0.3
+   P5V8: never fired before confirmation | quiet-days false/day 0.0
+-- EDEN (scan dates 2026-12-04 to 2026-12-10) source: binance_vision_futures  coverage 100%
+   runner day 12-08 UTC, open 0.03932, confirmation (+30%) 12-08 07:56 Nairobi, day peak +140% (reached +100%)
+   climb began about 12-08 04:27 Nairobi, +1% vs the open (information only)
+   P1V2: 12-08 03:59 at +0.9% above open | upside left +138% | dip30 -1% | buy 3 min later: +0.7% above open, left +138% | quiet-days false/day 5.7
+   P1V3: 12-08 03:59 at +0.9% above open | upside left +138% | dip30 -1% | buy 3 min later: +0.7% above open, left +138% | quiet-days false/day 3.7
+   P1V5: 12-08 03:59 at +0.9% above open | upside left +138% | dip30 -1% | buy 3 min later: +0.7% above open, left +138% | quiet-days false/day 3.0
+   P1V8: 12-08 04:00 at +1.1% above open | upside left +137% | dip30 -1% | buy 3 min later: +0.5% above open, left +139% | quiet-days false/day 2.0
+   P2V2: 12-08 05:14 at +5.0% above open | upside left +128% | dip30 -3% | buy 3 min later: +4.9% above open, left +129% | quiet-days false/day 3.3
+   P2V3: 12-08 05:14 at +5.0% above open | upside left +128% | dip30 -3% | buy 3 min later: +4.9% above open, left +129% | quiet-days false/day 2.7
+   P2V5: 12-08 05:15 at +5.7% above open | upside left +127% | dip30 -3% | buy 3 min later: +5.2% above open, left +128% | quiet-days false/day 2.3
+   P2V8: 12-08 05:19 at +6.2% above open | upside left +126% | dip30 -4% | buy 3 min later: +5.6% above open, left +127% | quiet-days false/day 1.7
+   P3V2: 12-08 05:34 at +7.6% above open | upside left +123% | dip30 -3% | buy 3 min later: +5.3% above open, left +128% | quiet-days false/day 0.7
+   P3V3: never fired before confirmation | quiet-days false/day 0.3
+   P3V5: never fired before confirmation | quiet-days false/day 0.3
+   P3V8: never fired before confirmation | quiet-days false/day 0.3
+   P5V2: 12-08 06:44 at +17.3% above open | upside left +104% | dip30 -3% | buy 3 min later: +17.7% above open, left +104% | quiet-days false/day 0.0
+   P5V3: never fired before confirmation | quiet-days false/day 0.0
+   P5V5: never fired before confirmation | quiet-days false/day 0.0
+   P5V8: never fired before confirmation | quiet-days false/day 0.0
+-- ZETA (scan dates 2026-12-04 to 2026-12-08) source: binance_vision_futures  coverage 100%
+   runner day 12-05 UTC, open 0.022, confirmation (+30%) 12-05 23:17 Nairobi, day peak +36%
+   climb began about 12-05 16:23 Nairobi, +7% vs the open (information only)
+   P1V2: 12-05 10:09 at +7.2% above open | upside left +27% | dip30 +0% | buy 3 min later: +8.1% above open, left +25% | quiet-days false/day 3.3
+   P1V3: 12-05 10:27 at +11.0% above open | upside left +22% | dip30 -2% | buy 3 min later: +12.2% above open, left +21% | quiet-days false/day 2.0
+   P1V5: 12-05 10:34 at +11.5% above open | upside left +22% | dip30 -2% | buy 3 min later: +10.0% above open, left +23% | quiet-days false/day 1.3
+   P1V8: never fired before confirmation | quiet-days false/day 0.3
+   P2V2: 12-05 10:15 at +8.5% above open | upside left +25% | dip30 -0% | buy 3 min later: +9.7% above open, left +24% | quiet-days false/day 1.3
+   P2V3: 12-05 10:28 at +12.0% above open | upside left +21% | dip30 -3% | buy 3 min later: +12.9% above open, left +20% | quiet-days false/day 1.0
+   P2V5: 12-05 10:34 at +11.5% above open | upside left +22% | dip30 -2% | buy 3 min later: +10.0% above open, left +23% | quiet-days false/day 0.3
+   P2V8: never fired before confirmation | quiet-days false/day 0.0
+   P3V2: never fired before confirmation | quiet-days false/day 0.3
+   P3V3: never fired before confirmation | quiet-days false/day 0.0
+   P3V5: never fired before confirmation | quiet-days false/day 0.0
+   P3V8: never fired before confirmation | quiet-days false/day 0.0
+   P5V2: never fired before confirmation | quiet-days false/day 0.0
+   P5V3: never fired before confirmation | quiet-days false/day 0.0
+   P5V5: never fired before confirmation | quiet-days false/day 0.0
+   P5V8: never fired before confirmation | quiet-days false/day 0.0
+-- AT (scan dates 2026-12-05 to 2026-12-11) source: binance_vision_futures  coverage 100%
+   runner day 12-11 UTC, open 0.04159, confirmation (+30%) 12-11 08:48 Nairobi, day peak +315% (reached +100%)
+   climb began about 12-11 08:36 Nairobi, -1% vs the open (information only)
+   P1V2: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 2.0
+   P1V3: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 1.7
+   P1V5: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 1.3
+   P1V8: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 1.0
+   P2V2: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 0.3
+   P2V3: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 0.3
+   P2V5: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 0.3
+   P2V8: 12-11 08:37 at +0.9% above open | upside left +311% | dip30 -1% | buy 3 min later: +4.3% above open, left +298% | quiet-days false/day 0.3
+   P3V2: 12-11 08:38 at +2.1% above open | upside left +307% | dip30 -0% | buy 3 min later: +8.2% above open, left +283% | quiet-days false/day 0.3
+   P3V3: 12-11 08:38 at +2.1% above open | upside left +307% | dip30 -0% | buy 3 min later: +8.2% above open, left +283% | quiet-days false/day 0.3
+   P3V5: 12-11 08:38 at +2.1% above open | upside left +307% | dip30 -0% | buy 3 min later: +8.2% above open, left +283% | quiet-days false/day 0.3
+   P3V8: 12-11 08:38 at +2.1% above open | upside left +307% | dip30 -0% | buy 3 min later: +8.2% above open, left +283% | quiet-days false/day 0.3
+   P5V2: 12-11 08:40 at +4.3% above open | upside left +298% | dip30 -1% | buy 3 min later: +15.1% above open, left +261% | quiet-days false/day 0.0
+   P5V3: 12-11 08:40 at +4.3% above open | upside left +298% | dip30 -1% | buy 3 min later: +15.1% above open, left +261% | quiet-days false/day 0.0
+   P5V5: 12-11 08:40 at +4.3% above open | upside left +298% | dip30 -1% | buy 3 min later: +15.1% above open, left +261% | quiet-days false/day 0.0
+   P5V8: 12-11 08:40 at +4.3% above open | upside left +298% | dip30 -1% | buy 3 min later: +15.1% above open, left +261% | quiet-days false/day 0.0
+-- BIRB (scan dates 2026-10-18 to 2026-10-24) source: binance_vision_futures  coverage 100%
+   runner day 10-21 UTC, open 0.05017, confirmation (+30%) 10-21 05:29 Nairobi, day peak +34%
+   climb began about 10-21 03:05 Nairobi, +1% vs the open (information only)
+   P1V2: 10-21 03:04 at +1.5% above open | upside left +32% | dip30 -0% | buy 3 min later: +3.1% above open, left +30% | quiet-days false/day 2.0
+   P1V3: 10-21 03:04 at +1.5% above open | upside left +32% | dip30 -0% | buy 3 min later: +3.1% above open, left +30% | quiet-days false/day 1.0
+   P1V5: 10-21 03:05 at +1.4% above open | upside left +32% | dip30 -0% | buy 3 min later: +3.0% above open, left +30% | quiet-days false/day 0.3
+   P1V8: 10-21 03:06 at +2.7% above open | upside left +30% | dip30 -1% | buy 3 min later: +2.5% above open, left +30% | quiet-days false/day 0.0
+   P2V2: 10-21 03:06 at +2.7% above open | upside left +30% | dip30 -1% | buy 3 min later: +2.5% above open, left +30% | quiet-days false/day 0.0
+   P2V3: 10-21 03:06 at +2.7% above open | upside left +30% | dip30 -1% | buy 3 min later: +2.5% above open, left +30% | quiet-days false/day 0.0
+   P2V5: 10-21 03:06 at +2.7% above open | upside left +30% | dip30 -1% | buy 3 min later: +2.5% above open, left +30% | quiet-days false/day 0.0
+   P2V8: 10-21 03:06 at +2.7% above open | upside left +30% | dip30 -1% | buy 3 min later: +2.5% above open, left +30% | quiet-days false/day 0.0
+   P3V2: 10-21 03:14 at +6.5% above open | upside left +26% | dip30 -1% | buy 3 min later: +7.2% above open, left +25% | quiet-days false/day 0.0
+   P3V3: 10-21 03:14 at +6.5% above open | upside left +26% | dip30 -1% | buy 3 min later: +7.2% above open, left +25% | quiet-days false/day 0.0
+   P3V5: 10-21 03:14 at +6.5% above open | upside left +26% | dip30 -1% | buy 3 min later: +7.2% above open, left +25% | quiet-days false/day 0.0
+   P3V8: 10-21 03:14 at +6.5% above open | upside left +26% | dip30 -1% | buy 3 min later: +7.2% above open, left +25% | quiet-days false/day 0.0
+   P5V2: 10-21 03:15 at +9.3% above open | upside left +22% | dip30 -3% | buy 3 min later: +6.9% above open, left +25% | quiet-days false/day 0.0
+   P5V3: 10-21 03:15 at +9.3% above open | upside left +22% | dip30 -3% | buy 3 min later: +6.9% above open, left +25% | quiet-days false/day 0.0
+   P5V5: 10-21 03:15 at +9.3% above open | upside left +22% | dip30 -3% | buy 3 min later: +6.9% above open, left +25% | quiet-days false/day 0.0
+   P5V8: 10-21 03:15 at +9.3% above open | upside left +22% | dip30 -3% | buy 3 min later: +6.9% above open, left +25% | quiet-days false/day 0.0
+-- MEME (scan dates 2026-11-29 to 2026-12-02) source: binance_vision_futures  coverage 100%
+   runner day 12-02 UTC, open 0.00029, confirmation (+30%) 12-02 13:12 Nairobi, day peak +150% (reached +100%)
+   climb began about 12-02 13:11 Nairobi, -1% vs the open (information only)
+   P1V2: 12-02 11:02 at +1.3% above open | upside left +146% | dip30 -1% | buy 3 min later: +1.0% above open, left +147% | quiet-days false/day 1.0
+   P1V3: 12-02 11:02 at +1.3% above open | upside left +146% | dip30 -1% | buy 3 min later: +1.0% above open, left +147% | quiet-days false/day 1.0
+   P1V5: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.3
+   P1V8: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.3
+   P2V2: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P2V3: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P2V5: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P2V8: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P3V2: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P3V3: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P3V5: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P3V8: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P5V2: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P5V3: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P5V5: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+   P5V8: 12-02 13:12 at +58.7% above open | upside left +57% | dip30 -6% | buy 3 min later: +65.8% above open, left +51% | quiet-days false/day 0.0
+-- RITUAL (scan dates 2026-12-02 to 2026-12-02) source: kucoin_spot  coverage 100%
+   runner day 12-02 UTC, open 0.02279, confirmation (+30%) 12-02 07:34 Nairobi, day peak +1770% (reached +100%)
+   climb began about 12-02 06:49 Nairobi, -19% vs the open (information only)
+   P1V2: 12-02 06:45 at -18.3% above open | upside left +2188% | dip30 -3% | buy 3 min later: -19.5% above open, left +2223% | quiet-days false/day 4.3
+   P1V3: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 2.0
+   P1V5: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.0
+   P1V8: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 0.0
+   P2V2: 12-02 06:51 at -15.9% above open | upside left +2123% | dip30 -1% | buy 3 min later: -14.2% above open, left +2079% | quiet-days false/day 3.0
+   P2V3: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 2.0
+   P2V5: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.0
+   P2V8: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 0.0
+   P3V2: 12-02 06:51 at -15.9% above open | upside left +2123% | dip30 -1% | buy 3 min later: -14.2% above open, left +2079% | quiet-days false/day 2.7
+   P3V3: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.3
+   P3V5: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.0
+   P3V8: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 0.0
+   P5V2: 12-02 06:51 at -15.9% above open | upside left +2123% | dip30 -1% | buy 3 min later: -14.2% above open, left +2079% | quiet-days false/day 1.7
+   P5V3: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.3
+   P5V5: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 1.0
+   P5V8: 12-02 07:34 at +57.5% above open | upside left +1087% | dip30 +1% | buy 3 min later: +91.7% above open, left +876% | quiet-days false/day 0.0
+-- DOOD (scan dates 2026-10-18 to 2026-10-21) source: binance_vision_futures  coverage 100%
+   runner day 10-20 UTC, open 0.001343, confirmation (+30%) 10-20 18:04 Nairobi, day peak +99%
+   climb began about 10-20 11:59 Nairobi, +1% vs the open (information only)
+   P1V2: 10-20 12:01 at +1.0% above open | upside left +97% | dip30 -0% | buy 3 min later: +1.0% above open, left +97% | quiet-days false/day 0.7
+   P1V3: 10-20 12:01 at +1.0% above open | upside left +97% | dip30 -0% | buy 3 min later: +1.0% above open, left +97% | quiet-days false/day 0.3
+   P1V5: 10-20 12:01 at +1.0% above open | upside left +97% | dip30 -0% | buy 3 min later: +1.0% above open, left +97% | quiet-days false/day 0.3
+   P1V8: 10-20 12:03 at +0.9% above open | upside left +97% | dip30 -0% | buy 3 min later: +1.0% above open, left +97% | quiet-days false/day 0.0
+   P2V2: 10-20 12:21 at +4.0% above open | upside left +91% | dip30 -1% | buy 3 min later: +5.0% above open, left +89% | quiet-days false/day 0.0
+   P2V3: 10-20 12:21 at +4.0% above open | upside left +91% | dip30 -1% | buy 3 min later: +5.0% above open, left +89% | quiet-days false/day 0.0
+   P2V5: 10-20 12:25 at +5.2% above open | upside left +89% | dip30 -1% | buy 3 min later: +5.4% above open, left +89% | quiet-days false/day 0.0
+   P2V8: never fired before confirmation | quiet-days false/day 0.0
+   P3V2: 10-20 12:24 at +5.0% above open | upside left +89% | dip30 -1% | buy 3 min later: +5.3% above open, left +89% | quiet-days false/day 0.0
+   P3V3: 10-20 12:24 at +5.0% above open | upside left +89% | dip30 -1% | buy 3 min later: +5.3% above open, left +89% | quiet-days false/day 0.0
+   P3V5: 10-20 12:25 at +5.2% above open | upside left +89% | dip30 -1% | buy 3 min later: +5.4% above open, left +89% | quiet-days false/day 0.0
+   P3V8: never fired before confirmation | quiet-days false/day 0.0
+   P5V2: never fired before confirmation | quiet-days false/day 0.0
+   P5V3: never fired before confirmation | quiet-days false/day 0.0
+   P5V5: never fired before confirmation | quiet-days false/day 0.0
+   P5V8: never fired before confirmation | quiet-days false/day 0.0
+-- IOTX (scan dates 2026-12-04 to 2026-12-09) source: binance_vision_futures  coverage 100%
+   runner day 12-09 UTC, open 0.00191, confirmation (+30%) 12-09 14:40 Nairobi, day peak +146% (reached +100%)
+   climb began about 12-09 14:39 Nairobi, -0% vs the open (information only)
+   P1V2: 12-09 10:09 at -0.1% above open | upside left +146% | dip30 -0% | buy 3 min later: -0.2% above open, left +146% | quiet-days false/day 2.3
+   P1V3: 12-09 10:09 at -0.1% above open | upside left +146% | dip30 -0% | buy 3 min later: -0.2% above open, left +146% | quiet-days false/day 1.0
+   P1V5: 12-09 10:09 at -0.1% above open | upside left +146% | dip30 -0% | buy 3 min later: -0.2% above open, left +146% | quiet-days false/day 0.7
+   P1V8: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.7
+   P2V2: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P2V3: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P2V5: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P2V8: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P3V2: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P3V3: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P3V5: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P3V8: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.3
+   P5V2: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.0
+   P5V3: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.0
+   P5V5: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.0
+   P5V8: 12-09 14:40 at +64.2% above open | upside left +50% | dip30 -8% | buy 3 min later: +72.0% above open, left +43% | quiet-days false/day 0.0
+-- ORDER (scan dates 2026-10-18 to 2026-10-24) source: binance_vision_futures  coverage 100%
+   runner day 10-24 UTC, open 0.03302, confirmation (+30%) 10-24 11:02 Nairobi, day peak +212% (reached +100%)
+   climb began about 10-24 06:02 Nairobi, +1% vs the open (information only)
+   P1V2: 10-24 03:08 at +1.0% above open | upside left +209% | dip30 -0% | buy 3 min later: +1.6% above open, left +208% | quiet-days false/day 2.0
+   P1V3: 10-24 03:08 at +1.0% above open | upside left +209% | dip30 -0% | buy 3 min later: +1.6% above open, left +208% | quiet-days false/day 1.7
+   P1V5: 10-24 03:11 at +1.6% above open | upside left +208% | dip30 -0% | buy 3 min later: +2.5% above open, left +205% | quiet-days false/day 1.0
+   P1V8: 10-24 03:13 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.5% above open, left +205% | quiet-days false/day 1.0
+   P2V2: 10-24 03:12 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.7% above open, left +204% | quiet-days false/day 0.3
+   P2V3: 10-24 03:12 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.7% above open, left +204% | quiet-days false/day 0.3
+   P2V5: 10-24 03:12 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.7% above open, left +204% | quiet-days false/day 0.3
+   P2V8: 10-24 03:13 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.5% above open, left +205% | quiet-days false/day 0.3
+   P3V2: 10-24 03:14 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.6% above open, left +205% | quiet-days false/day 0.0
+   P3V3: 10-24 03:14 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.6% above open, left +205% | quiet-days false/day 0.0
+   P3V5: 10-24 03:14 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.6% above open, left +205% | quiet-days false/day 0.0
+   P3V8: 10-24 03:14 at +2.5% above open | upside left +205% | dip30 -0% | buy 3 min later: +2.6% above open, left +205% | quiet-days false/day 0.0
+   P5V2: 10-24 10:57 at +13.4% above open | upside left +175% | dip30 -0% | buy 3 min later: +28.5% above open, left +143% | quiet-days false/day 0.0
+   P5V3: 10-24 10:57 at +13.4% above open | upside left +175% | dip30 -0% | buy 3 min later: +28.5% above open, left +143% | quiet-days false/day 0.0
+   P5V5: 10-24 10:57 at +13.4% above open | upside left +175% | dip30 -0% | buy 3 min later: +28.5% above open, left +143% | quiet-days false/day 0.0
+   P5V8: 10-24 10:57 at +13.4% above open | upside left +175% | dip30 -0% | buy 3 min later: +28.5% above open, left +143% | quiet-days false/day 0.0
+-- MANTRA (scan dates 2026-11-25 to 2026-11-25) source: binance_vision_futures  coverage 100%
+   runner day 11-25 UTC, open 0.001656, confirmation (+30%) 11-25 11:03 Nairobi, day peak +125% (reached +100%)
+   climb began about 11-25 04:51 Nairobi, +1% vs the open (information only)
+   P1V2: 11-25 05:02 at +2.3% above open | upside left +120% | dip30 -0% | buy 3 min later: +2.5% above open, left +119% | quiet-days false/day 2.7
+   P1V3: 11-25 05:09 at +2.4% above open | upside left +119% | dip30 -0% | buy 3 min later: +2.3% above open, left +120% | quiet-days false/day 1.7
+   P1V5: never fired before confirmation | quiet-days false/day 0.7
+   P1V8: never fired before confirmation | quiet-days false/day 0.0
+   P2V2: 11-25 07:59 at +15.9% above open | upside left +94% | dip30 -2% | buy 3 min later: +14.5% above open, left +96% | quiet-days false/day 0.3
+   P2V3: 11-25 08:01 at +15.6% above open | upside left +94% | dip30 -2% | buy 3 min later: +14.9% above open, left +96% | quiet-days false/day 0.3
+   P2V5: never fired before confirmation | quiet-days false/day 0.3
+   P2V8: never fired before confirmation | quiet-days false/day 0.0
+   P3V2: 11-25 07:59 at +15.9% above open | upside left +94% | dip30 -2% | buy 3 min later: +14.5% above open, left +96% | quiet-days false/day 0.3
+   P3V3: 11-25 08:01 at +15.6% above open | upside left +94% | dip30 -2% | buy 3 min later: +14.9% above open, left +96% | quiet-days false/day 0.3
+   P3V5: never fired before confirmation | quiet-days false/day 0.3
+   P3V8: never fired before confirmation | quiet-days false/day 0.0
+   P5V2: 11-25 11:03 at +30.9% above open | upside left +72% | dip30 -1% | buy 3 min later: +36.6% above open, left +64% | quiet-days false/day 0.0
+   P5V3: never fired before confirmation | quiet-days false/day 0.0
+   P5V5: never fired before confirmation | quiet-days false/day 0.0
+   P5V8: never fired before confirmation | quiet-days false/day 0.0
+-- EUL (scan dates 2026-11-29 to 2026-11-30) source: binance_vision_futures  coverage 100%
+   runner day 11-30 UTC, open 0.6856, confirmation (+30%) 11-30 03:49 Nairobi, day peak +117% (reached +100%)
+   climb began about 11-30 03:04 Nairobi, +1% vs the open (information only)
+   P1V2: 11-30 03:04 at +1.1% above open | upside left +114% | dip30 -0% | buy 3 min later: +20.7% above open, left +79% | quiet-days false/day 1.7
+   P1V3: 11-30 03:04 at +1.1% above open | upside left +114% | dip30 -0% | buy 3 min later: +20.7% above open, left +79% | quiet-days false/day 0.7
+   P1V5: 11-30 03:04 at +1.1% above open | upside left +114% | dip30 -0% | buy 3 min later: +20.7% above open, left +79% | quiet-days false/day 0.3
+   P1V8: 11-30 03:04 at +1.1% above open | upside left +114% | dip30 -0% | buy 3 min later: +20.7% above open, left +79% | quiet-days false/day 0.0
+   P2V2: 11-30 03:05 at +3.1% above open | upside left +110% | dip30 -1% | buy 3 min later: +17.7% above open, left +84% | quiet-days false/day 0.3
+   P2V3: 11-30 03:05 at +3.1% above open | upside left +110% | dip30 -1% | buy 3 min later: +17.7% above open, left +84% | quiet-days false/day 0.3
+   P2V5: 11-30 03:05 at +3.1% above open | upside left +110% | dip30 -1% | buy 3 min later: +17.7% above open, left +84% | quiet-days false/day 0.3
+   P2V8: 11-30 03:05 at +3.1% above open | upside left +110% | dip30 -1% | buy 3 min later: +17.7% above open, left +84% | quiet-days false/day 0.0
+   P3V2: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P3V3: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P3V5: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P3V8: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P5V2: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P5V3: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P5V5: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+   P5V8: 11-30 03:06 at +15.4% above open | upside left +88% | dip30 -7% | buy 3 min later: +18.4% above open, left +83% | quiet-days false/day 0.0
+
+== SAMPLE ALERTS, trigger P2 V3, the latest 60 in the window ==
+time Nairobi  coin  %above open  10m rise  volume x  reached+30%  reached+100%
+12-11 20:09  FORM         +4.5%    +2.2%     5.4x     no     no
+12-11 20:09  NES         -17.0%    +2.7%     5.0x     no     no
+12-11 20:12  BSV          +3.7%    +2.3%     3.8x     no     no
+12-11 20:17  MITO         +2.1%    +2.1%     6.1x     no     no
+12-11 20:18  PLAY        +10.6%    +2.1%   311.7x     no     no
+12-11 20:20  TST          +6.5%    +2.2%     5.0x     no     no
+12-11 20:27  PARTI        +0.7%    +2.2%    20.4x     no     no
+12-11 20:30  AGT         -20.2%    +4.2%     3.9x     no     no
+12-11 20:32  ALLO         +9.4%    +2.5%    16.0x     no     no
+12-11 20:33  NFLXB        +4.2%    +2.3%     4.4x     no     no
+12-11 20:59  SOPH         +6.5%    +3.1%    10.1x     no     no
+12-11 21:00  ZAMA         -3.5%    +2.0%     7.5x     no     no
+12-11 21:19  APE          +8.6%    +2.6%     4.2x     no     no
+12-11 21:29  BULLA       +10.8%    +3.8%     3.1x     no     no
+12-11 21:33  WLFI         +0.0%    +3.0%     7.6x     no     no
+12-11 21:34  HUMA         +2.5%    +2.3%     9.5x     no     no
+12-11 21:37  EDEN        -25.6%    +2.2%     3.1x     no     no
+12-11 21:46  FARTCOIN     +0.6%    +2.2%     4.8x     no     no
+12-11 21:57  WIN          +3.4%    +3.3%   116.7x     no     no
+12-11 21:58  STRN        -14.4%    +2.3%     7.7x     no     no
+12-11 22:05  ERA          +6.9%    +2.6%     5.9x     no     no
+12-11 22:25  AGT         -20.7%    +2.5%     4.7x     no     no
+12-11 22:27  PARTI        +2.5%    +2.2%     4.9x     no     no
+12-11 22:28  SXT          +6.4%    +4.0%    19.0x     no     no
+12-11 22:37  CNPY         +5.4%    +6.4%    35.4x     no     no
+12-11 22:51  PORTO        +6.3%    +2.2%    19.8x    yes    yes
+12-11 22:53  LAZIO        +2.9%    +2.1%    29.0x    yes     no
+12-11 22:57  JUV          +3.1%    +3.6%    21.7x    yes     no
+12-11 22:58  ATM          +3.4%    +2.5%    37.9x     no     no
+12-11 22:58  PSG          +4.1%    +2.0%    18.3x     no     no
+12-11 22:59  ACM          +3.0%    +2.4%    10.4x     no     no
+12-11 22:59  BAR          +3.7%    +2.5%     7.6x     no     no
+12-11 23:04  CITY         +3.4%    +2.2%    38.5x    yes     no
+12-11 23:13  STRAX        +5.6%    +2.7%    13.4x    yes     no
+12-11 23:18  XNO         +16.1%   +10.6%   105.1x     no     no
+12-11 23:19  AUDIO        -0.7%    +2.1%     5.1x     no     no
+12-11 23:19  OSMO         +5.4%    +3.3%    91.8x     no     no
+12-11 23:20  IQ           +1.7%    +2.7%    71.8x     no     no
+12-11 23:24  AXL          +4.7%    +2.1%    30.1x     no     no
+12-11 23:32  AI           +6.9%    +5.9%    42.6x     no     no
+12-11 23:35  SQD         -24.7%    +2.8%     5.0x     no     no
+12-11 23:36  SNXX         +6.3%    +2.3%     3.2x     no     no
+12-11 23:43  MITO         +4.0%    +4.0%    19.5x     no     no
+12-11 23:55  SPCX         +5.1%    +2.2%     8.9x     no     no
+12-11 23:55  SPCXB        +5.1%    +2.1%    19.3x     no     no
+12-11 23:57  WIN          +3.2%    +2.3%     3.8x     no     no
+12-12 00:00  GNS          -9.8%    +2.5%     6.3x     no     no
+12-12 00:02  SOPH         +6.5%    +3.1%     5.8x     no     no
+12-12 00:14  TRUTH       -17.3%    +4.6%     5.9x     no     no
+12-12 00:48  DOS          +8.8%    +2.1%    26.6x     no     no
+12-12 01:02  XPL          +3.0%    +2.4%     7.2x     no     no
+12-12 01:07  PREDICT     +17.6%    +2.2%     3.2x     no     no
+12-12 01:17  BIO          +4.3%    +2.2%   269.2x     no     no
+12-12 01:44  WIN          +5.8%    +2.2%    10.9x     no     no
+12-12 01:47  ORCA         +3.3%    +2.4%     4.3x     no     no
+12-12 02:09  MOVR         -6.2%    +2.1%     8.6x     no     no
+12-12 02:47  GWEI        +14.1%    +2.1%     3.7x     no     no
+12-12 02:48  BTTC         +8.6%    +2.7%   169.7x     no     no
+12-12 02:53  HEI          +1.9%    +2.2%     4.5x    yes     no
+12-12 02:56  BIO         +14.4%    +2.2%     3.2x     no     no
+
+== SOURCE LOG ==
+IRYS:
+   binance_vision_futures: 14760 candles, coverage 100%, best day +2348%
+FIGHT:
+   binance_vision_futures: 13320 candles, coverage 100%, best day +410%
+AIN:
+   binance_vision_futures: 7560 candles, coverage 100%, best day +5% (does not match the daily scan, rejected)
+   mexc_futures: no data
+   okx_swap: no data
+   okx_spot: no data
+   bybit_linear: no data
+   kucoin_spot: 7560 candles, coverage 100%, best day +4% (does not match the daily scan, rejected)
+   bitfinex: no data
+   gate_spot: no data
+   gate_futures: no data
+   binance_spot: no data
+   coinbase: no data
+ONE:
+   binance_vision_futures: 14760 candles, coverage 100%, best day +159%
+POWER:
+   binance_vision_futures: 11880 candles, coverage 100%, best day +221%
+EDEN:
+   binance_vision_futures: 16200 candles, coverage 100%, best day +140%
+ZETA:
+   binance_vision_futures: 13320 candles, coverage 100%, best day +126%
+AT:
+   binance_vision_futures: 15840 candles, coverage 100%, best day +315%
+BIRB:
+   binance_vision_futures: 16200 candles, coverage 100%, best day +175%
+MEME:
+   binance_vision_futures: 11880 candles, coverage 100%, best day +150%
+RITUAL:
+   binance_vision_futures: no data
+   mexc_futures: 1080 candles, coverage 50%, best day +49%
+   okx_swap: no data
+   okx_spot: no data
+   bybit_linear: no data
+   kucoin_spot: 7560 candles, coverage 100%, best day +1770%
+DOOD:
+   binance_vision_futures: 11880 candles, coverage 100%, best day +102%
+IOTX:
+   binance_vision_futures: 14760 candles, coverage 100%, best day +146%
+ORDER:
+   binance_vision_futures: 16200 candles, coverage 100%, best day +212%
+MANTRA:
+   binance_vision_futures: 7560 candles, coverage 100%, best day +125%
+EUL:
+   binance_vision_futures: 9000 candles, coverage 100%, best day +117%
+
+== ERRORS BY HOST (count) ==
+   data.binance.vision: HTTP 404 x3
+   api.bybit.com: HTTP 403 x2
+   api.gateio.ws: HTTP 400 x2
+   api.exchange.coinbase.com: HTTP 404 x2
+   data-api.binance.vision: HTTP 400 x1
+
+== LOG (tail) ==
+IRYS: binance_vision_futures 
+FIGHT: binance_vision_futures 
+AIN: no source no data
+ONE: binance_vision_futures 
+POWER: binance_vision_futures 
+EDEN: binance_vision_futures 
+ZETA: binance_vision_futures 
+AT: binance_vision_futures 
+BIRB: binance_vision_futures 
+MEME: binance_vision_futures 
+RITUAL: kucoin_spot 
+DOOD: binance_vision_futures 
+IOTX: binance_vision_futures 
+ORDER: binance_vision_futures 
+MANTRA: binance_vision_futures 
+EUL: binance_vision_futures 
+stage 3: 200/1554 coins done
+stage 3: 400/1554 coins done
+stage 3: 600/1554 coins done
+stage 3: 800/1554 coins done
+stage 3: 1000/1554 coins done
+stage 3: 1200/1554 coins done
+stage 3: 1400/1554 coins done
