@@ -10,260 +10,583 @@ permissions:
   contents: write
 
 jobs:
-  scan:
+  research:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
-      - name: Minute-level analysis of the runners
+      - name: Research run (data, trigger timing, all-coin false alerts)
         run: |
           python3 - <<'PY'
-          """Minute-level look at 16 hand-picked runners.
+          """One research run for the early-runner scanner.
 
-          For each runner (Gate perp and/or Binance spot) it pulls 1-minute candles from 3 days before
-          the run until the day after the peak, finds the "ignition hour" (the fastest 60 minutes of
-          the run), then asks: if the scanner had used trigger X (price up P% in 10 minutes AND volume
-          V times the prior hour), when would it first have fired, how much of the move was already
-          done, how much upside was left, and how often would the same trigger have fired in the 3
-          quiet days before the run (false triggers per day)?
+          Stage 1: minute data for the 16 hand-picked runners, from the first exchange that has it.
+          Stage 2: for each runner, when would each trigger first have fired, measured against the
+                   day's open (00:00 UTC)? A run is confirmed when price is 30% above the day's open.
+          Stage 3: the same triggers over every Binance spot and Gate perp coin for the last 5 days,
+                   to count alerts per day and how many reached +30% / +100% from the day's open.
+          Output: report.txt and data/*.csv.gz
           """
+          import csv
           import datetime as dt
+          import gzip
+          import io
           import json
+          import os
           import statistics as st
           import time
+          import traceback
           import urllib.error
           import urllib.parse
           import urllib.request
+          import zipfile
+          from collections import Counter, defaultdict
+          from concurrent.futures import ThreadPoolExecutor, as_completed
 
           UA = {"User-Agent": "Mozilla/5.0"}
           UTC = dt.timezone.utc
+          NBO = 10800
 
-          # coin, venues, first day of run, peak day  (dates from runners.txt)
+          # coin, first day of run, peak day, best single-day gain (%) seen in the daily scan (0 = skip check)
           RUNS = [
-              ("IRYS", ["gate"], "2026-10-18", "2026-10-23"),
-              ("FIGHT", ["gate"], "2026-11-28", "2026-12-02"),
-              ("AIN", ["gate"], "2026-09-16", "2026-09-16"),
-              ("ONE", ["gate", "binance"], "2026-09-16", "2026-09-21"),
-              ("POWER", ["gate"], "2026-12-04", "2026-12-07"),
-              ("EDEN", ["gate", "binance"], "2026-12-04", "2026-12-10"),
-              ("ZETA", ["gate"], "2026-12-04", "2026-12-08"),
-              ("AT", ["gate", "binance"], "2026-12-05", "2026-12-11"),
-              ("BIRB", ["gate"], "2026-10-18", "2026-10-24"),
-              ("MEME", ["gate", "binance"], "2026-11-29", "2026-12-02"),
-              ("RITUAL", ["gate"], "2026-12-02", "2026-12-02"),
-              ("DOOD", ["gate"], "2026-10-18", "2026-10-21"),
-              ("IOTX", ["gate", "binance"], "2026-12-04", "2026-12-09"),
-              ("ORDER", ["gate"], "2026-10-18", "2026-10-24"),
-              ("MANTRA", ["gate", "binance"], "2026-11-25", "2026-11-25"),
-              ("EUL", ["gate", "binance"], "2026-11-29", "2026-11-30"),
+              ("IRYS", "2026-10-18", "2026-10-23", 1987), ("FIGHT", "2026-11-28", "2026-12-02", 405),
+              ("AIN", "2026-09-16", "2026-09-16", 139), ("ONE", "2026-09-16", "2026-09-21", 155),
+              ("POWER", "2026-12-04", "2026-12-07", 219), ("EDEN", "2026-12-04", "2026-12-10", 139),
+              ("ZETA", "2026-12-04", "2026-12-08", 135), ("AT", "2026-12-05", "2026-12-11", 307),
+              ("BIRB", "2026-10-18", "2026-10-24", 174), ("MEME", "2026-11-29", "2026-12-02", 278),
+              ("RITUAL", "2026-12-02", "2026-12-02", 0), ("DOOD", "2026-10-18", "2026-10-21", 100),
+              ("IOTX", "2026-12-04", "2026-12-09", 214), ("ORDER", "2026-10-18", "2026-10-24", 214),
+              ("MANTRA", "2026-11-25", "2026-11-25", 125), ("EUL", "2026-11-29", "2026-11-30", 133),
           ]
-          GRID_P = (1, 2, 3, 5)       # % rise over 10 minutes
-          GRID_V = (2, 3, 5, 8)       # volume vs the prior 60 minutes
-          MIN_USD = 5000              # volume in the 10-minute window, when the exchange gives it
-          COOL = 60                   # minutes between counted false triggers
-          BASE_DAYS = 3
-          WARM = 70                   # minutes needed before a signal exists
+          GRID_P = (1, 2, 3, 5)        # % rise over 10 minutes
+          GRID_V = (2, 3, 5, 8)        # volume vs the prior 60 minutes
+          CELLS = [(p, v) for p in GRID_P for v in GRID_V]
+          MIN_USD = 5000               # volume in the 10-minute window, when the exchange reports it
+          COOL = 60                    # minutes between alerts for the same coin
+          WARM = 70                    # minutes of history needed before a signal exists
+          X_EARLY = 20.0               # an alert only counts while price is within this % of the day's open
+          X_TIGHT = 10.0
+          CAP_PER_DAY = 10
+          S3_DAYS = 5
+          S3_MAX_MIN = 70              # stop starting new coins in stage 3 after this many minutes
+          PAUSE = 0.12
+          SKIP = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "USDE", "USD1", "RLUSD", "EUR", "AEUR",
+                  "BFUSD", "PAXG", "XAUT", "WBTC", "WBETH", "BNSOL"}
+          LOG, ERRS = [], Counter()
 
 
-          def get(url):
-              for i in range(4):
+          def log(m):
+              print(m, flush=True)
+              if len(LOG) < 4000:
+                  LOG.append(str(m))
+
+
+          def get(url, binary=False):
+              last = "?"
+              for i in range(3):
                   try:
-                      req = urllib.request.Request(url, headers=UA)
-                      with urllib.request.urlopen(req, timeout=25) as r:
-                          return json.loads(r.read())
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                          body = r.read()
+                      return body if binary else json.loads(body)
                   except urllib.error.HTTPError as e:
+                      last = f"HTTP {e.code}"
                       if e.code in (418, 429):
-                          time.sleep(20 * (i + 1))
-                      elif e.code in (403, 451):
-                          return None
+                          time.sleep(15 * (i + 1))
+                      elif e.code in (400, 403, 404, 451):
+                          break
                       else:
                           time.sleep(2)
-                  except Exception:
+                  except Exception as e:
+                      last = type(e).__name__
                       time.sleep(2)
+              ERRS[(urllib.parse.urlparse(url).netloc, last)] += 1
               return None
+
+
+          def fl(x):
+              return None if x in (None, "") else float(x)
+
+
+          def R(t, o, h, l, c, v, q=None, n=None, tb=None):
+              """One candle: (minute, open, high, low, close, volume, quote volume, trades, taker buy)."""
+              return (int(t) // 60 * 60, float(o), float(h), float(l), float(c), float(v), fl(q), fl(n), fl(tb))
+
+
+          def rows_from(items, fn):
+              out = []
+              for x in items or []:
+                  try:
+                      out.append(fn(x))
+                  except Exception:
+                      pass
+              return out
+
+
+          # ---- sources: each returns candles with a <= t < b ------------------------------------------
+          def s_bin_vision(coin, a, b):
+              out = []
+              for d in range(a // 86400, (b - 1) // 86400 + 1):
+                  day = dt.datetime.fromtimestamp(d * 86400, UTC).strftime("%Y-%m-%d")
+                  sym = f"{coin}USDT"
+                  raw = get(f"https://data.binance.vision/data/futures/um/daily/klines/{sym}/1m/{sym}-1m-{day}.zip", True)
+                  if not raw:
+                      continue
+                  try:
+                      z = zipfile.ZipFile(io.BytesIO(raw))
+                      text = z.read(z.namelist()[0]).decode()
+                  except Exception:
+                      continue
+                  for line in text.splitlines():
+                      p = line.split(",")
+                      try:
+                          t = int(p[0])
+                      except ValueError:
+                          continue
+                      t = t // 10 ** 6 if t > 10 ** 14 else t // 1000 if t > 10 ** 11 else t
+                      if a <= t < b:
+                          try:
+                              out.append(R(t, p[1], p[2], p[3], p[4], p[5], p[7], p[8], p[9]))
+                          except Exception:
+                              pass
+              return out
+
+
+          def s_mexc(coin, a, b):
+              d = get(f"https://contract.mexc.com/api/v1/contract/kline/{coin}_USDT?interval=Min1&start={a}&end={b - 60}")
+              x = d.get("data") if isinstance(d, dict) else None
+              if not isinstance(x, dict) or not x.get("time"):
+                  return []
+              return rows_from(range(len(x["time"])), lambda i: R(
+                  x["time"][i], x["open"][i], x["high"][i], x["low"][i], x["close"][i], x["vol"][i],
+                  x["amount"][i] if x.get("amount") else None))
+
+
+          def s_okx(suffix):
+              def run(coin, a, b):
+                  d = get(f"https://www.okx.com/api/v5/market/history-candles?instId={coin}-USDT{suffix}"
+                          f"&bar=1m&after={b * 1000}&limit=100")
+                  items = d.get("data") if isinstance(d, dict) else None
+                  return [r for r in rows_from(items, lambda x: R(int(x[0]) // 1000, x[1], x[2], x[3], x[4], x[5], x[7]))
+                          if a <= r[0] < b]
+              return run
+
+
+          def s_bybit(coin, a, b):
+              d = get(f"https://api.bybit.com/v5/market/kline?category=linear&symbol={coin}USDT&interval=1"
+                      f"&start={a * 1000}&end={(b - 60) * 1000}&limit=1000")
+              items = ((d.get("result") or {}).get("list")) if isinstance(d, dict) else None
+              return rows_from(items, lambda x: R(int(x[0]) // 1000, x[1], x[2], x[3], x[4], x[5], x[6]))
+
+
+          def s_kucoin(coin, a, b):
+              d = get(f"https://api.kucoin.com/api/v1/market/candles?type=1min&symbol={coin}-USDT&startAt={a}&endAt={b}")
+              items = d.get("data") if isinstance(d, dict) else None
+              # kucoin order: time, open, close, high, low, volume, turnover
+              return [r for r in rows_from(items, lambda x: R(x[0], x[1], x[3], x[4], x[2], x[5], x[6])) if a <= r[0] < b]
+
+
+          def s_bitfinex(coin, a, b):
+              for q in ("USD", "UST"):
+                  d = get(f"https://api-pub.bitfinex.com/v2/candles/trade:1m:t{coin}{q}/hist"
+                          f"?start={a * 1000}&end={(b - 60) * 1000}&limit=10000&sort=1")
+                  # bitfinex order: time, open, close, high, low, volume
+                  rows = rows_from(d if isinstance(d, list) else [], lambda x: R(int(x[0]) // 1000, x[1], x[3], x[4], x[2], x[5]))
+                  if rows:
+                      return rows
+              return []
+
+
+          def s_gate_spot(coin, a, b):
+              d = get(f"https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair={coin}_USDT&interval=1m&from={a}&to={b - 60}")
+              # gate spot order: time, quote volume, close, high, low, open, base volume
+              return rows_from(d if isinstance(d, list) else [], lambda x: R(x[0], x[5], x[3], x[4], x[2], x[6], x[1]))
+
+
+          def s_gate_fut(coin, a, b):
+              d = get(f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={coin}_USDT&interval=1m&from={a}&to={b - 60}")
+              return rows_from(d if isinstance(d, list) else [],
+                               lambda x: R(x["t"], x["o"], x["h"], x["l"], x["c"], x["v"], x.get("sum")))
+
+
+          def s_bin_spot(coin, a, b):
+              d = get(f"https://data-api.binance.vision/api/v3/klines?symbol={coin}USDT&interval=1m"
+                      f"&startTime={a * 1000}&endTime={(b - 60) * 1000}&limit=1000")
+              return rows_from(d if isinstance(d, list) else [],
+                               lambda x: R(int(x[0]) // 1000, x[1], x[2], x[3], x[4], x[5], x[7], x[8], x[9]))
+
+
+          def s_coinbase(coin, a, b):
+              iso = lambda t: dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+              for q in ("USD", "USDT"):
+                  d = get(f"https://api.exchange.coinbase.com/products/{coin}-{q}/candles?granularity=60&start={iso(a)}&end={iso(b - 60)}")
+                  # coinbase order: time, low, high, open, close, volume
+                  rows = rows_from(d if isinstance(d, list) else [], lambda x: R(x[0], x[3], x[2], x[1], x[4], x[5]))
+                  if rows:
+                      return rows
+              return []
+
+
+          # name, function, minutes covered per request
+          SOURCES = [("binance_vision_futures", s_bin_vision, 2880), ("mexc_futures", s_mexc, 1999),
+                     ("okx_swap", s_okx("-SWAP"), 100), ("okx_spot", s_okx(""), 100),
+                     ("bybit_linear", s_bybit, 1000), ("kucoin_spot", s_kucoin, 1499),
+                     ("bitfinex", s_bitfinex, 5000), ("gate_spot", s_gate_spot, 999),
+                     ("gate_futures", s_gate_fut, 1999), ("binance_spot", s_bin_spot, 999),
+                     ("coinbase", s_coinbase, 299)]
+
+
+          # ---- helpers --------------------------------------------------------------------------------
+          def pull(fn, step, coin, t0, t1, run_s):
+              if not fn(coin, run_s, min(run_s + step * 60, t1)):    # cheap probe at the start of the run
+                  return []
+              rows, cur = {}, t0
+              while cur < t1:
+                  b = min(cur + step * 60, t1)
+                  for r in fn(coin, cur, b):
+                      rows[r[0]] = r
+                  cur = b
+                  time.sleep(PAUSE)
+              return [rows[k] for k in sorted(rows)]
+
+
+          def fill(rows, t1):
+              """One candle per minute; empty minutes repeat the last close with zero volume."""
+              if not rows:
+                  return []
+              by = {r[0]: r for r in rows}
+              out, prev = [], None
+              for t in range(min(by), t1, 60):
+                  r = by.get(t)
+                  if r:
+                      out.append(r)
+                      prev = r[4]
+                  else:
+                      out.append((t, prev, prev, prev, prev, 0.0, 0.0, None, None))
+              return out
+
+
+          def signals(rows):
+              """(10-minute price change %, 10-minute volume / prior-hour average, 10-minute quote volume)."""
+              n = len(rows)
+              cv, cq = [0.0] * (n + 1), [0.0] * (n + 1)
+              for i, r in enumerate(rows):
+                  cv[i + 1] = cv[i] + r[5]
+                  cq[i + 1] = cq[i] + (r[6] or 0.0)
+              sig = [None] * n
+              for i in range(WARM, n):
+                  base = (cv[i - 9] - cv[i - 69]) / 60
+                  if base <= 0 or rows[i - 10][4] <= 0:
+                      continue
+                  sig[i] = ((rows[i][4] / rows[i - 10][4] - 1) * 100, ((cv[i + 1] - cv[i - 9]) / 10) / base,
+                            cq[i + 1] - cq[i - 9])
+              return sig
+
+
+          def hhmm(ts, add=NBO):
+              return dt.datetime.fromtimestamp(ts + add, UTC).strftime("%m-%d %H:%M")
 
 
           def epoch(day):
               return int(dt.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
 
 
-          def hhmm(ts, add=0):
-              return dt.datetime.fromtimestamp(ts + add, UTC).strftime("%m-%d %H:%M")
+          def norm(base):
+              import re
+              return re.sub(r"^(1000000|100000|10000|1000|1M)", "", base.upper())
 
 
-          def fetch_gate(coin, t0, t1):
-              rows, cur = [], t0
-              while cur < t1:
-                  to = min(cur + 1999 * 60, t1)
-                  d = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract="
-                          f"{urllib.parse.quote(coin)}_USDT&interval=1m&from={cur}&to={to}")
-                  for x in d or []:
-                      try:
-                          rows.append((int(x["t"]), float(x["o"]), float(x["h"]), float(x["l"]),
-                                       float(x["c"]), float(x["v"]), float(x["sum"]) if "sum" in x else None))
-                      except Exception:
-                          pass
-                  cur = to + 60
-                  time.sleep(0.15)
-              return rows
+          def med(xs, fmt="{:.0f}"):
+              xs = [x for x in xs if x is not None]
+              return fmt.format(st.median(xs)) if xs else "n/a"
 
 
-          def fetch_binance(coin, t0, t1):
-              rows, cur = [], t0
-              while cur < t1:
-                  to = min(cur + 999 * 60, t1)
-                  d = get("https://data-api.binance.vision/api/v3/klines?symbol="
-                          f"{urllib.parse.quote(coin)}USDT&interval=1m&startTime={cur * 1000}"
-                          f"&endTime={to * 1000}&limit=1000")
-                  for x in d or []:
-                      try:
-                          rows.append((int(x[0]) // 1000, float(x[1]), float(x[2]), float(x[3]),
-                                       float(x[4]), float(x[5]), float(x[7])))
-                      except Exception:
-                          pass
-                  cur = to + 60
-                  time.sleep(0.15)
-              return rows
+          def check(rows, run_s, run_e, expect):
+              """-> (share of run-window minutes present, matches the daily scan?, best single-day gain %)"""
+              inw = [r for r in rows if run_s <= r[0] < run_e]
+              cov = len(inw) / max(1, (run_e - run_s) // 60)
+              best, day_open = 0.0, {}
+              for r in inw:
+                  d = r[0] // 86400
+                  day_open.setdefault(d, r[1])
+                  best = max(best, (r[2] / day_open[d] - 1) * 100)
+              return cov, (expect == 0 or best >= 0.5 * expect), best
 
 
-          def fill(rows, t1):
-              """One candle per minute from the first trade to t1; empty minutes repeat the last close."""
-              by = {r[0] // 60 * 60: r for r in rows}
-              if not by:
-                  return []
-              out, prev = [], None
-              for t in range(min(by), t1, 60):
-                  r = by.get(t)
-                  if r:
-                      out.append((t,) + tuple(r[1:]))
-                      prev = r[4]
-                  else:
-                      out.append((t, prev, prev, prev, prev, 0.0, 0.0))
-              return out
-
-
-          def signals(rows):
-              sig = [None] * len(rows)
-              for i in range(WARM, len(rows)):
-                  base = sum(rows[k][5] for k in range(i - 69, i - 9)) / 60
-                  if base <= 0:
+          def get_data(coin, run_s, run_e, expect, t0, t1):
+              tried, best = [], None
+              for name, fn, step in SOURCES:
+                  rows = pull(fn, step, coin, t0, t1, run_s)
+                  if not rows:
+                      tried.append(f"{name}: no data")
                       continue
-                  cur = sum(rows[k][5] for k in range(i - 9, i + 1)) / 10
-                  usd = sum((rows[k][6] or 0) for k in range(i - 9, i + 1))
-                  sig[i] = ((rows[i][4] / rows[i - 10][4] - 1) * 100, cur / base, usd)
-              return sig
+                  cov, ok, gain = check(rows, run_s, run_e, expect)
+                  tried.append(f"{name}: {len(rows)} candles, coverage {cov:.0%}, best day +{gain:.0f}%"
+                               + ("" if ok else " (does not match the daily scan, rejected)"))
+                  if ok and cov >= 0.8:
+                      return name, rows, cov, tried, ""
+                  if ok and (best is None or cov > best[2]):
+                      best = (name, rows, cov)
+              if best and best[2] >= 0.5:
+                  return best[0], best[1], best[2], tried, "PARTIAL"
+              return None, [], 0.0, tried, "no data"
 
 
-          def evaluate(rows, run_s, run_e):
+          def save_raw(coin, source, rows):
+              os.makedirs("data", exist_ok=True)
+              with gzip.open(f"data/{coin}_{source}.csv.gz", "wt", newline="") as f:
+                  w = csv.writer(f)
+                  w.writerow(["t", "open", "high", "low", "close", "volume", "quote_volume", "trades", "taker_buy"])
+                  w.writerows(rows)
+
+
+          # ---- stage 2 --------------------------------------------------------------------------------
+          def analyze(rows, run_s, run_e):
               n = len(rows)
-              if n < 200:
+              if n < 300:
                   return {"error": f"only {n} minutes of data"}
               t0 = rows[0][0]
-              clip = lambda ts: min(max((ts - t0) // 60, 0), n - 1)
-              i_s, i_e = clip(run_s), clip(run_e) - 1
-              if i_e - i_s < 65:
-                  return {"error": "run window too short"}
-              sig = signals(rows)
-              has_q = any(r[6] for r in rows)
-
-              best = None
-              for i in range(i_s, i_e - 59):
-                  g = rows[i + 60][4] / rows[i][1] - 1
-                  if best is None or g > best[0]:
-                      best = (g, i)
-              g60, i0 = best
-              pk = max(range(i0, i_e + 1), key=lambda k: rows[k][2])
-              peak, base_px = rows[pk][2], rows[i0][1]
-
-              res = {"t0": rows[i0][0], "g60": g60 * 100, "tpk": rows[pk][0],
-                     "peak_gain": (peak / base_px - 1) * 100, "to_peak_min": pk - i0,
-                     "has_q": has_q, "cells": {}}
-              pre = rows[max(0, i_s - BASE_DAYS * 1440):i_s]
-              if len(pre) > 1440:
-                  res["pre_range"] = (max(r[2] for r in pre) / min(r[3] for r in pre) - 1) * 100
-                  res["pre_drift"] = (pre[-1][4] / pre[0][1] - 1) * 100
-              bdays = (i_s - WARM) / 1440
-
-              for P in GRID_P:
-                  for V in GRID_V:
-                      def fires(i):
-                          s = sig[i]
-                          return bool(s) and s[0] >= P and s[1] >= V and (not has_q or s[2] >= MIN_USD)
-                      first = next((i for i in range(max(i_s, i0 - 60, WARM), pk + 1) if fires(i)), None)
-                      fc, last = 0, -10 ** 9
-                      for i in range(WARM, i_s):
-                          if fires(i) and i - last >= COOL:
-                              fc, last = fc + 1, i
-                      cell = {"fpd": fc / bdays if bdays >= 1 else None}
-                      if first is not None:
-                          px = rows[first][4]
-                          tail = rows[first + 1:first + 31]
-                          cell.update(t=rows[first][0], mins=(rows[first][0] - rows[i0][0]) / 60,
-                                      moved=(px / base_px - 1) * 100, left=(peak / px - 1) * 100,
-                                      dd30=(min(r[3] for r in tail) / px - 1) * 100 if tail else 0.0)
-                      res["cells"][(P, V)] = cell
+              sig, has_q = signals(rows), any(r[6] for r in rows)
+              days, d = [], run_s
+              while d < run_e:
+                  a, e = max(0, (d - t0) // 60), min(n, (d + 86400 - t0) // 60)
+                  if e - a > 120 and rows[a][0] < d + 86400:
+                      op = rows[a][1]
+                      conf = next((i for i in range(a, e) if rows[i][4] >= op * 1.30), None)
+                      pk = max(range(a, e), key=lambda k: rows[k][2])
+                      days.append((d, a, e, op, conf, pk, rows[pk][2] / op - 1))
+                  d += 86400
+              if not days:
+                  return {"error": "run window is outside the data"}
+              hit = [x for x in days if x[4] is not None]
+              d, a, e, op, conf, pk, g = hit[0] if hit else max(days, key=lambda x: x[6])
+              end_i, peak = (conf if conf is not None else pk), rows[pk][2]
+              w0 = max(a, end_i - 720)
+              low = min(rows[i][4] for i in range(w0, end_i + 1))
+              start_i = max(i for i in range(w0, end_i + 1) if rows[i][4] <= low * 1.02)
+              res = {"day": d, "open": op, "conf": rows[conf][0] if conf is not None else None, "peak_t": rows[pk][0],
+                     "peak_gain": g * 100, "to100": peak >= 2 * op, "start_t": rows[start_i][0],
+                     "start_pct": (rows[start_i][4] / op - 1) * 100, "has_q": has_q, "cells": {}}
+              for P, V in CELLS:
+                  def fires(s):
+                      return bool(s) and s[0] >= P and s[1] >= V and (not has_q or s[2] >= MIN_USD)
+                  first = next((i for i in range(max(a, WARM), end_i + 1) if fires(sig[i])), None)
+                  lo, cnt, last = max(WARM, a - 3 * 1440), 0, -10 ** 9
+                  for i in range(lo, a):
+                      if fires(sig[i]) and i - last >= COOL:
+                          cnt, last = cnt + 1, i
+                  c = {"fpd": cnt / ((a - lo) / 1440) if a - lo >= 1440 else None}
+                  if first is not None:
+                      px, i3 = rows[first][4], min(first + 3, n - 1)
+                      tail = rows[first + 1:first + 31]
+                      c.update(t=rows[first][0], pct=(px / op - 1) * 100, left=(peak / px - 1) * 100,
+                               dd=(min(r[3] for r in tail) / px - 1) * 100 if tail else 0.0,
+                               pct3=(rows[i3][4] / op - 1) * 100, left3=(peak / rows[i3][4] - 1) * 100)
+                  res["cells"][(P, V)] = c
               return res
 
 
-          def med(xs):
-              xs = [x for x in xs if x is not None]
-              return f"{st.median(xs):.1f}" if xs else "n/a"
+          def stage12(now, out):
+              for coin, low_day, peak_day, expect in RUNS:
+                  run_s, run_e = epoch(low_day), epoch(peak_day) + 86400
+                  t0, t1 = run_s - 4 * 86400, min(run_e + 6 * 3600, now - 180)
+                  item = {"coin": coin, "low_day": low_day, "peak_day": peak_day}
+                  out["coins"].append(item)
+                  try:
+                      src, rows, cov, tried, flag = get_data(coin, run_s, run_e, expect, t0, t1)
+                      item.update(source=src, cov=cov, tried=tried, flag=flag)
+                      log(f"{coin}: {src or 'no source'} {flag}")
+                      if src:
+                          save_raw(coin, src, rows)
+                          item["res"] = analyze(fill(rows, t1), run_s, run_e)
+                  except Exception:
+                      item["tried"] = item.get("tried", []) + ["crashed: " + traceback.format_exc()[-300:]]
+                      log(traceback.format_exc())
+
+
+          # ---- stage 3 --------------------------------------------------------------------------------
+          def scan_series(venue, coin, w0, w1, t_end, deadline):
+              if time.time() > deadline:
+                  return "late", None
+              fn, step = (s_gate_fut, 1999) if venue == "gate" else (s_bin_spot, 999)
+              rows, cur = {}, w0 - 7200
+              while cur < t_end:
+                  b = min(cur + step * 60, t_end)
+                  for r in fn(coin, cur, b):
+                      rows[r[0]] = r
+                  cur = b
+                  time.sleep(PAUSE)
+              rows = fill([rows[k] for k in sorted(rows)], t_end)
+              if len(rows) < 400:
+                  return "nodata", None
+              sig, has_q, t0 = signals(rows), any(r[6] for r in rows), rows[0][0]
+              opens = {}
+              for r in rows:
+                  opens.setdefault(r[0] // 86400, r[1])
+              cand = []
+              for i in range(max(WARM, (w0 - t0) // 60), len(rows)):
+                  s, t = sig[i], rows[i][0]
+                  if not s or t >= w1 or s[0] < GRID_P[0] or s[1] < GRID_V[0] or (has_q and s[2] < MIN_USD):
+                      continue
+                  op = opens[t // 86400]
+                  if (rows[i][4] / op - 1) * 100 <= X_EARLY:
+                      cand.append((i, op))
+              ev = {}
+              for P, V in CELLS:
+                  last, lst = -10 ** 9, []
+                  for i, op in cand:
+                      s = sig[i]
+                      if s[0] >= P and s[1] >= V and i - last >= COOL:
+                          last = i
+                          hi = max(r[2] for r in rows[i + 1:i + 1441]) if i + 1 < len(rows) else rows[i][2]
+                          lst.append((rows[i][0], norm(coin), venue, (rows[i][4] / op - 1) * 100, s[0], s[1],
+                                      int(hi >= op * 1.30), int(hi >= op * 2.0)))
+                  ev[(P, V)] = lst
+              return "ok", ev
+
+
+          def rates(evs, days):
+              n = len(evs)
+              if not n:
+                  return 0.0, None, None
+              return n / days, sum(e[6] for e in evs) / n * 100, sum(e[7] for e in evs) / n * 100
+
+
+          def stage3(now, out):
+              w1 = now // 86400 * 86400
+              w0, t_end = w1 - S3_DAYS * 86400, min(w1 + 86400, now - 180)
+              jobs = []
+              info = get("https://data-api.binance.vision/api/v3/exchangeInfo") or {}
+              for s in info.get("symbols", []):
+                  if s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING" and s["baseAsset"].isascii() \
+                          and s["baseAsset"] not in SKIP:
+                      jobs.append(("binance", s["baseAsset"]))
+              for c in get("https://api.gateio.ws/api/v4/futures/usdt/contracts") or []:
+                  try:
+                      if c["name"].endswith("_USDT") and not c.get("in_delisting") and c["name"][:-5].isascii() \
+                              and c["name"][:-5] not in SKIP:
+                          jobs.append(("gate", c["name"][:-5]))
+                  except Exception:
+                      pass
+              s3 = {"universe": len(jobs), "ok": 0, "nodata": 0, "late": 0, "events": defaultdict(list),
+                    "window": f"{hhmm(w0, 0)} to {hhmm(w1, 0)} UTC"}
+              out["s3"] = s3
+              deadline = time.time() + S3_MAX_MIN * 60
+              with ThreadPoolExecutor(4) as pool:
+                  futs = [pool.submit(scan_series, v, c, w0, w1, t_end, deadline) for v, c in jobs]
+                  for k, f in enumerate(as_completed(futs), 1):
+                      try:
+                          status, ev = f.result()
+                      except Exception:
+                          status, ev = "nodata", None
+                      s3[status] += 1
+                      if ev:
+                          for cell, lst in ev.items():
+                              s3["events"][cell].extend(lst)
+                      if k % 200 == 0:
+                          log(f"stage 3: {k}/{len(jobs)} coins done")
+              merged = {}
+              for cell, lst in s3["events"].items():
+                  last, kept = {}, []
+                  for e in sorted(lst):
+                      if e[0] - last.get(e[1], -10 ** 9) >= COOL * 60:
+                          kept.append(e)
+                          last[e[1]] = e[0]
+                  merged[cell] = kept
+              s3["merged"] = merged
+
+
+          # ---- report ---------------------------------------------------------------------------------
+          def capped(evs):
+              byday = defaultdict(list)
+              for e in evs:
+                  byday[e[0] // 86400].append(e)
+              keep = []
+              for lst in byday.values():
+                  keep += sorted(lst, key=lambda e: -(e[4] * e[5]))[:CAP_PER_DAY]
+              return keep
+
+
+          def write_report(out):
+              coins = [c for c in out["coins"] if isinstance(c.get("res"), dict) and "error" not in c["res"]]
+              s3 = out.get("s3") or {}
+              L = ["RESEARCH RUN REPORT. Times are Nairobi (UTC+3) unless marked UTC.",
+                   "Base = the day's open (00:00 UTC). Confirmation = price 30% above that open.",
+                   "Trigger Pp/Vv = price up p% in 10 minutes AND volume v times the prior 60 minutes.",
+                   f"early<=10 / early<=20 = the trigger fired while price was no more than 10% / 20% above the day's open.",
+                   f"Runners analysed: {len(coins)} of {len(out['coins'])}. "
+                   + (f"All-coin scan: {s3.get('ok', 0)} of {s3.get('universe', 0)} coins, window {s3.get('window')}, "
+                      f"{s3.get('nodata', 0)} without data, {s3.get('late', 0)} skipped for time." if s3 else
+                      "All-coin scan: not completed."),
+                   "Alert counts include tokenized stocks and ETFs, which the live scanner would drop at the market-cap check.",
+                   "", "== SUMMARY ==",
+                   "trigger  early<=10 early<=20 fired | med%open at fire  med%left | alerts/day  reach+30%  reach+100% "
+                   "| top10/day  reach+30%  reach+100%"]
+              merged = s3.get("merged", {})
+              for P, V in CELLS:
+                  cs = [c["res"]["cells"][(P, V)] for c in coins]
+                  fired = [c for c in cs if "t" in c]
+                  e10 = sum(1 for c in fired if c["pct"] <= X_TIGHT)
+                  e20 = sum(1 for c in fired if c["pct"] <= X_EARLY)
+                  tail = ""
+                  if merged:
+                      ev = merged.get((P, V), [])
+                      a, h30, h100 = rates(ev, S3_DAYS)
+                      cp = capped(ev)
+                      ca, c30, c100 = rates(cp, S3_DAYS)
+                      f = lambda x: "n/a" if x is None else f"{x:.0f}%"
+                      tail = f" | {a:>9.1f}  {f(h30):>9}  {f(h100):>10} | {ca:>9.1f}  {f(c30):>9}  {f(c100):>10}"
+                  L.append(f"P{P} V{V:<2}  {e10:>5}/{len(cs):<3} {e20:>5}/{len(cs):<3} {len(fired):>3}/{len(cs):<3} | "
+                           f"{med([c['pct'] for c in fired], '{:+.1f}'):>13} {med([c['left'] for c in fired]):>9}%{tail}")
+              L.append("")
+              L.append("== RUNNERS ==")
+              for c in out["coins"]:
+                  L.append(f"-- {c['coin']} (scan dates {c['low_day']} to {c['peak_day']}) source: {c.get('source') or 'NONE'} "
+                           f"{c.get('flag', '')} coverage {c.get('cov', 0):.0%}")
+                  r = c.get("res")
+                  if not isinstance(r, dict) or "error" in (r or {}):
+                      L.append(f"   not analysed: {(r or {}).get('error', 'no data')}")
+                      continue
+                  L.append(f"   runner day {hhmm(r['day'], 0)[:5]} UTC, open {r['open']:.6g}, "
+                           f"confirmation (+30%) {hhmm(r['conf']) if r['conf'] else 'never reached'} Nairobi, "
+                           f"day peak +{r['peak_gain']:.0f}%{' (reached +100%)' if r['to100'] else ''}")
+                  L.append(f"   climb began about {hhmm(r['start_t'])} Nairobi, {r['start_pct']:+.0f}% vs the open (information only)")
+                  for (P, V), x in r["cells"].items():
+                      fp = "n/a" if x["fpd"] is None else f"{x['fpd']:.1f}"
+                      if "t" in x:
+                          L.append(f"   P{P}V{V}: {hhmm(x['t'])} at {x['pct']:+.1f}% above open | upside left {x['left']:+.0f}% | "
+                                   f"dip30 {x['dd']:+.0f}% | buy 3 min later: {x['pct3']:+.1f}% above open, left {x['left3']:+.0f}% "
+                                   f"| quiet-days false/day {fp}")
+                      else:
+                          L.append(f"   P{P}V{V}: never fired before confirmation | quiet-days false/day {fp}")
+              if merged:
+                  L += ["", "== SAMPLE ALERTS, trigger P2 V3, the latest 60 in the window ==",
+                        "time Nairobi  coin  %above open  10m rise  volume x  reached+30%  reached+100%"]
+                  recent = sorted(merged.get((2, 3), []))[-60:]
+                  for e in recent:
+                      L.append(f"{hhmm(e[0])}  {e[1]:<10} {e[3]:+6.1f}%  {e[4]:+6.1f}%  {e[5]:>6.1f}x  "
+                               f"{'yes' if e[6] else 'no':>5}  {'yes' if e[7] else 'no':>5}")
+              L += ["", "== SOURCE LOG =="]
+              for c in out["coins"]:
+                  L.append(f"{c['coin']}:")
+                  L += [f"   {t}" for t in c.get("tried", [])]
+              L += ["", "== ERRORS BY HOST (count) =="]
+              L += [f"   {h}: {e} x{n}" for (h, e), n in ERRS.most_common(40)]
+              L += ["", "== LOG (tail) =="] + LOG[-60:]
+              with open("report.txt", "w") as f:
+                  f.write("\n".join(L) + "\n")
 
 
           def main():
               now = int(time.time())
-              blocks = []
-              for coin, venues, low_day, peak_day in RUNS:
-                  run_s, run_e = epoch(low_day), epoch(peak_day) + 86400
-                  t0 = run_s - BASE_DAYS * 86400 - 2 * 3600
-                  t1 = min(run_e + 2 * 3600, now - 120)
-                  for v in venues:
-                      rows = (fetch_gate if v == "gate" else fetch_binance)(coin, t0, t1)
-                      rows = fill(rows, t1)
-                      r = evaluate(rows, run_s, run_e) if rows else {"error": "no data"}
-                      blocks.append((coin, v, low_day, peak_day, r))
-                      print(coin, v, "ok" if "error" not in r else r["error"], flush=True)
-
-              L = ["Minute-level analysis of the hand-picked runners. Times are UTC; Nairobi is UTC+3.",
-                   "Ignition hour = the fastest 60 minutes of the run (biggest 60-minute gain).",
-                   "Trigger Pp/Vv = price up p% over 10 minutes AND volume v times the prior 60 minutes.",
-                   "mins = minutes after the ignition hour began (negative = fired before it).",
-                   "moved = how far price had already risen from the ignition-hour open when it fired.",
-                   "left = upside still available from the trigger price to the peak.",
-                   "dd30 = worst dip in the 30 minutes after firing. fpd = false triggers per day in the 3 days before.",
-                   ""]
-              good = [b for b in blocks if "error" not in b[4]]
-              L.append("== SUMMARY across %d runner/exchange series (medians) ==" % len(good))
-              L.append("trigger   fired   mins   moved%   left%   dd30%   false/day")
-              for (P, V) in [(p, v) for p in GRID_P for v in GRID_V]:
-                  cs = [b[4]["cells"][(P, V)] for b in good]
-                  hit = [c for c in cs if "t" in c]
-                  L.append(f"P{P} V{V:<3}  {len(hit):>3}/{len(cs):<3} {med([c['mins'] for c in hit]):>6} "
-                           f"{med([c['moved'] for c in hit]):>8} {med([c['left'] for c in hit]):>7} "
-                           f"{med([c['dd30'] for c in hit]):>7} {med([c['fpd'] for c in cs]):>10}")
-              L.append("")
-              for coin, v, low_day, peak_day, r in blocks:
-                  L.append(f"== {coin} {v}  run {low_day} to {peak_day} ==")
-                  if "error" in r:
-                      L += [f"   skipped: {r['error']}", ""]
-                      continue
-                  pre = (f"  | 3 days before: range {r['pre_range']:.0f}%, drift {r['pre_drift']:+.0f}%"
-                         if "pre_range" in r else "  | no 3-day history (new listing)")
-                  L.append(f"   ignition {hhmm(r['t0'])} UTC ({hhmm(r['t0'], 10800)} Nairobi): +{r['g60']:.0f}% in 60 min; "
-                           f"peak {hhmm(r['tpk'])} UTC, +{r['peak_gain']:.0f}% from ignition open, "
-                           f"{r['to_peak_min'] / 60:.1f}h later{pre}")
-                  for (P, V), c in r["cells"].items():
-                      fp = "n/a" if c["fpd"] is None else f"{c['fpd']:.1f}"
-                      if "t" in c:
-                          L.append(f"   P{P} V{V}: fired {c['mins']:+.0f}m ({hhmm(c['t'], 10800)} Nairobi) moved {c['moved']:+.0f}% "
-                                   f"left {c['left']:+.0f}% dd30 {c['dd30']:+.0f}% | false/day {fp}")
-                      else:
-                          L.append(f"   P{P} V{V}: never fired before the peak | false/day {fp}")
-                  L.append("")
-              with open("minute_analysis.txt", "w") as f:
-                  f.write("\n".join(L) + "\n")
-              print("\n".join(L[:40]), flush=True)
+              out = {"coins": [], "s3": None}
+              for stage in (stage12, stage3):
+                  try:
+                      stage(now, out)
+                  except Exception:
+                      log(traceback.format_exc())
+                  write_report(out)
+              print("\n".join(open("report.txt").read().splitlines()[:45]), flush=True)
 
 
           if __name__ == "__main__":
@@ -271,9 +594,10 @@ jobs:
           PY
 
       - name: Save results to repo
+        if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add minute_analysis.txt
-          git commit -m "Add minute-level analysis"
+          git add -A
+          git commit -m "Add research report and raw data" || echo "nothing to commit"
           git push
