@@ -16,21 +16,54 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Scan 3 months of daily candles
+      - name: Minute-level analysis of the runners
         run: |
           python3 - <<'PY'
+          """Minute-level look at 16 hand-picked runners.
+
+          For each runner (Gate perp and/or Binance spot) it pulls 1-minute candles from 3 days before
+          the run until the day after the peak, finds the "ignition hour" (the fastest 60 minutes of
+          the run), then asks: if the scanner had used trigger X (price up P% in 10 minutes AND volume
+          V times the prior hour), when would it first have fired, how much of the move was already
+          done, how much upside was left, and how often would the same trigger have fired in the 3
+          quiet days before the run (false triggers per day)?
+          """
+          import datetime as dt
           import json
+          import statistics as st
           import time
           import urllib.error
           import urllib.parse
           import urllib.request
-          import datetime as dt
 
           UA = {"User-Agent": "Mozilla/5.0"}
-          DAYS = 92          # about 3 months of daily candles
-          WIN = 7            # a run can take up to 7 days from low to peak
-          MIN_GAIN = 100.0   # list runs of at least this many percent
-          EXAMPLES = {"AT", "RITUAL", "IRYS"}
+          UTC = dt.timezone.utc
+
+          # coin, venues, first day of run, peak day  (dates from runners.txt)
+          RUNS = [
+              ("IRYS", ["gate"], "2026-10-18", "2026-10-23"),
+              ("FIGHT", ["gate"], "2026-11-28", "2026-12-02"),
+              ("AIN", ["gate"], "2026-09-16", "2026-09-16"),
+              ("ONE", ["gate", "binance"], "2026-09-16", "2026-09-21"),
+              ("POWER", ["gate"], "2026-12-04", "2026-12-07"),
+              ("EDEN", ["gate", "binance"], "2026-12-04", "2026-12-10"),
+              ("ZETA", ["gate"], "2026-12-04", "2026-12-08"),
+              ("AT", ["gate", "binance"], "2026-12-05", "2026-12-11"),
+              ("BIRB", ["gate"], "2026-10-18", "2026-10-24"),
+              ("MEME", ["gate", "binance"], "2026-11-29", "2026-12-02"),
+              ("RITUAL", ["gate"], "2026-12-02", "2026-12-02"),
+              ("DOOD", ["gate"], "2026-10-18", "2026-10-21"),
+              ("IOTX", ["gate", "binance"], "2026-12-04", "2026-12-09"),
+              ("ORDER", ["gate"], "2026-10-18", "2026-10-24"),
+              ("MANTRA", ["gate", "binance"], "2026-11-25", "2026-11-25"),
+              ("EUL", ["gate", "binance"], "2026-11-29", "2026-11-30"),
+          ]
+          GRID_P = (1, 2, 3, 5)       # % rise over 10 minutes
+          GRID_V = (2, 3, 5, 8)       # volume vs the prior 60 minutes
+          MIN_USD = 5000              # volume in the 10-minute window, when the exchange gives it
+          COOL = 60                   # minutes between counted false triggers
+          BASE_DAYS = 3
+          WARM = 70                   # minutes needed before a signal exists
 
 
           def get(url):
@@ -51,104 +84,186 @@ jobs:
               return None
 
 
-          def day(ts):
-              return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
+          def epoch(day):
+              return int(dt.datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
 
 
-          def binance_candles(sym):
-              k = get("https://data-api.binance.vision/api/v3/klines?symbol="
-                      f"{urllib.parse.quote(sym)}&interval=1d&limit={DAYS}")
-              out = []
-              for x in k or []:
-                  try:
-                      o, h, l, c = float(x[1]), float(x[2]), float(x[3]), float(x[4])
-                      if l > 0 and o > 0:
-                          out.append((int(x[0]) // 1000, o, h, l, c, float(x[7])))
-                  except Exception:
-                      pass
+          def hhmm(ts, add=0):
+              return dt.datetime.fromtimestamp(ts + add, UTC).strftime("%m-%d %H:%M")
+
+
+          def fetch_gate(coin, t0, t1):
+              rows, cur = [], t0
+              while cur < t1:
+                  to = min(cur + 1999 * 60, t1)
+                  d = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract="
+                          f"{urllib.parse.quote(coin)}_USDT&interval=1m&from={cur}&to={to}")
+                  for x in d or []:
+                      try:
+                          rows.append((int(x["t"]), float(x["o"]), float(x["h"]), float(x["l"]),
+                                       float(x["c"]), float(x["v"]), float(x["sum"]) if "sum" in x else None))
+                      except Exception:
+                          pass
+                  cur = to + 60
+                  time.sleep(0.15)
+              return rows
+
+
+          def fetch_binance(coin, t0, t1):
+              rows, cur = [], t0
+              while cur < t1:
+                  to = min(cur + 999 * 60, t1)
+                  d = get("https://data-api.binance.vision/api/v3/klines?symbol="
+                          f"{urllib.parse.quote(coin)}USDT&interval=1m&startTime={cur * 1000}"
+                          f"&endTime={to * 1000}&limit=1000")
+                  for x in d or []:
+                      try:
+                          rows.append((int(x[0]) // 1000, float(x[1]), float(x[2]), float(x[3]),
+                                       float(x[4]), float(x[5]), float(x[7])))
+                      except Exception:
+                          pass
+                  cur = to + 60
+                  time.sleep(0.15)
+              return rows
+
+
+          def fill(rows, t1):
+              """One candle per minute from the first trade to t1; empty minutes repeat the last close."""
+              by = {r[0] // 60 * 60: r for r in rows}
+              if not by:
+                  return []
+              out, prev = [], None
+              for t in range(min(by), t1, 60):
+                  r = by.get(t)
+                  if r:
+                      out.append((t,) + tuple(r[1:]))
+                      prev = r[4]
+                  else:
+                      out.append((t, prev, prev, prev, prev, 0.0, 0.0))
               return out
 
 
-          def gate_candles(name):
-              k = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract="
-                      f"{urllib.parse.quote(name)}&interval=1d&limit={DAYS}")
-              out = []
-              for x in k or []:
-                  try:
-                      o, h, l, c = float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"])
-                      if l > 0 and o > 0:
-                          out.append((int(x["t"]), o, h, l, c, float(x.get("sum") or 0)))
-                  except Exception:
-                      pass
-              out.sort()
-              return out
+          def signals(rows):
+              sig = [None] * len(rows)
+              for i in range(WARM, len(rows)):
+                  base = sum(rows[k][5] for k in range(i - 69, i - 9)) / 60
+                  if base <= 0:
+                      continue
+                  cur = sum(rows[k][5] for k in range(i - 9, i + 1)) / 10
+                  usd = sum((rows[k][6] or 0) for k in range(i - 9, i + 1))
+                  sig[i] = ((rows[i][4] / rows[i - 10][4] - 1) * 100, cur / base, usd)
+              return sig
 
 
-          def analyze(cs):
-              """cs: [(ts, open, high, low, close, quote_vol)] oldest first."""
-              if len(cs) < 2:
-                  return None
+          def evaluate(rows, run_s, run_e):
+              n = len(rows)
+              if n < 200:
+                  return {"error": f"only {n} minutes of data"}
+              t0 = rows[0][0]
+              clip = lambda ts: min(max((ts - t0) // 60, 0), n - 1)
+              i_s, i_e = clip(run_s), clip(run_e) - 1
+              if i_e - i_s < 65:
+                  return {"error": "run window too short"}
+              sig = signals(rows)
+              has_q = any(r[6] for r in rows)
+
               best = None
-              for j in range(len(cs)):
-                  a = max(0, j - WIN)
-                  i = min(range(a, j + 1), key=lambda k: (cs[k][3], -k))   # lowest low; latest day if tied
-                  gain = (cs[j][2] / cs[i][3] - 1) * 100
-                  if best is None or gain > best[0]:
-                      best = (gain, i, j)
-              gain, i, j = best
-              return {
-                  "gain": gain, "low": day(cs[i][0]), "peak": day(cs[j][0]), "days": j - i + 1,
-                  "vol": cs[j][5], "now": (cs[-1][4] / cs[j][2] - 1) * 100,
-                  "listed": day(cs[0][0]), "new": len(cs) < DAYS - 2,
-                  "maxday": max((c[2] / c[1] - 1) * 100 for c in cs),
-              }
+              for i in range(i_s, i_e - 59):
+                  g = rows[i + 60][4] / rows[i][1] - 1
+                  if best is None or g > best[0]:
+                      best = (g, i)
+              g60, i0 = best
+              pk = max(range(i0, i_e + 1), key=lambda k: rows[k][2])
+              peak, base_px = rows[pk][2], rows[i0][1]
+
+              res = {"t0": rows[i0][0], "g60": g60 * 100, "tpk": rows[pk][0],
+                     "peak_gain": (peak / base_px - 1) * 100, "to_peak_min": pk - i0,
+                     "has_q": has_q, "cells": {}}
+              pre = rows[max(0, i_s - BASE_DAYS * 1440):i_s]
+              if len(pre) > 1440:
+                  res["pre_range"] = (max(r[2] for r in pre) / min(r[3] for r in pre) - 1) * 100
+                  res["pre_drift"] = (pre[-1][4] / pre[0][1] - 1) * 100
+              bdays = (i_s - WARM) / 1440
+
+              for P in GRID_P:
+                  for V in GRID_V:
+                      def fires(i):
+                          s = sig[i]
+                          return bool(s) and s[0] >= P and s[1] >= V and (not has_q or s[2] >= MIN_USD)
+                      first = next((i for i in range(max(i_s, i0 - 60, WARM), pk + 1) if fires(i)), None)
+                      fc, last = 0, -10 ** 9
+                      for i in range(WARM, i_s):
+                          if fires(i) and i - last >= COOL:
+                              fc, last = fc + 1, i
+                      cell = {"fpd": fc / bdays if bdays >= 1 else None}
+                      if first is not None:
+                          px = rows[first][4]
+                          tail = rows[first + 1:first + 31]
+                          cell.update(t=rows[first][0], mins=(rows[first][0] - rows[i0][0]) / 60,
+                                      moved=(px / base_px - 1) * 100, left=(peak / px - 1) * 100,
+                                      dd30=(min(r[3] for r in tail) / px - 1) * 100 if tail else 0.0)
+                      res["cells"][(P, V)] = cell
+              return res
 
 
-          def fmt(venue, coin, r):
-              flag = "NEW-LISTING" if r["new"] else ""
-              return (f"{r['gain']:7.0f}% {r['maxday']:7.0f}%  {coin:<14} {venue:<8} {r['low']} {r['peak']} "
-                      f"{r['days']:>3}d  ${r['vol']:>13,.0f}  {r['now']:>6.0f}%  {r['listed']}  {flag}")
+          def med(xs):
+              xs = [x for x in xs if x is not None]
+              return f"{st.median(xs):.1f}" if xs else "n/a"
 
 
           def main():
-              jobs = []   # (venue, coin, loader argument)
-              info = get("https://data-api.binance.vision/api/v3/exchangeInfo") or {}
-              for s in info.get("symbols", []):
-                  if s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING":
-                      jobs.append(("binance", s["baseAsset"], s["symbol"]))
-              for c in get("https://api.gateio.ws/api/v4/futures/usdt/contracts") or []:
-                  if c["name"].endswith("_USDT") and not c.get("in_delisting"):
-                      jobs.append(("gate", c["name"][:-5], c["name"]))
-              print("coins to scan:", len(jobs), flush=True)
+              now = int(time.time())
+              blocks = []
+              for coin, venues, low_day, peak_day in RUNS:
+                  run_s, run_e = epoch(low_day), epoch(peak_day) + 86400
+                  t0 = run_s - BASE_DAYS * 86400 - 2 * 3600
+                  t1 = min(run_e + 2 * 3600, now - 120)
+                  for v in venues:
+                      rows = (fetch_gate if v == "gate" else fetch_binance)(coin, t0, t1)
+                      rows = fill(rows, t1)
+                      r = evaluate(rows, run_s, run_e) if rows else {"error": "no data"}
+                      blocks.append((coin, v, low_day, peak_day, r))
+                      print(coin, v, "ok" if "error" not in r else r["error"], flush=True)
 
-              rows = []
-              for n, (venue, coin, arg) in enumerate(jobs, 1):
-                  cs = binance_candles(arg) if venue == "binance" else gate_candles(arg)
-                  r = analyze(cs)
-                  if r:
-                      rows.append((venue, coin, r))
-                  time.sleep(0.12)
-                  if n % 200 == 0:
-                      print(f"{n}/{len(jobs)} done", flush=True)
-
-              rows.sort(key=lambda x: -x[2]["gain"])
-              hits = [x for x in rows if x[2]["gain"] >= MIN_GAIN]
-              head = ("gain%  maxday%  coin           venue    low_day    peak_day   span  "
-                      "peak_day_vol_usd  now_vs_peak  listed      flags")
-              lines = [
-                  f"Scanned {len(rows)} coins with data, {DAYS} days of daily candles.",
-                  f"Runs of {MIN_GAIN:.0f}% or more (low to peak within {WIN} days): {len(hits)}",
-                  f"  of those 200% or more: {sum(1 for x in hits if x[2]['gain'] >= 200)}",
-                  "gain% = lowest low to highest high within the window. maxday% = best single-day open to high.",
-                  "now_vs_peak = current price vs the peak (negative means it has faded). Dates are UTC.",
-                  "", "== RUNS ==", head,
-              ]
-              lines += [fmt(v, c, r) for v, c, r in hits]
-              lines += ["", "== YOUR EXAMPLES (shown whatever their size) ==", head]
-              lines += [fmt(v, c, r) for v, c, r in rows if c in EXAMPLES]
-              with open("runners.txt", "w") as f:
-                  f.write("\n".join(lines) + "\n")
-              print("\n".join(lines[:40]), flush=True)
+              L = ["Minute-level analysis of the hand-picked runners. Times are UTC; Nairobi is UTC+3.",
+                   "Ignition hour = the fastest 60 minutes of the run (biggest 60-minute gain).",
+                   "Trigger Pp/Vv = price up p% over 10 minutes AND volume v times the prior 60 minutes.",
+                   "mins = minutes after the ignition hour began (negative = fired before it).",
+                   "moved = how far price had already risen from the ignition-hour open when it fired.",
+                   "left = upside still available from the trigger price to the peak.",
+                   "dd30 = worst dip in the 30 minutes after firing. fpd = false triggers per day in the 3 days before.",
+                   ""]
+              good = [b for b in blocks if "error" not in b[4]]
+              L.append("== SUMMARY across %d runner/exchange series (medians) ==" % len(good))
+              L.append("trigger   fired   mins   moved%   left%   dd30%   false/day")
+              for (P, V) in [(p, v) for p in GRID_P for v in GRID_V]:
+                  cs = [b[4]["cells"][(P, V)] for b in good]
+                  hit = [c for c in cs if "t" in c]
+                  L.append(f"P{P} V{V:<3}  {len(hit):>3}/{len(cs):<3} {med([c['mins'] for c in hit]):>6} "
+                           f"{med([c['moved'] for c in hit]):>8} {med([c['left'] for c in hit]):>7} "
+                           f"{med([c['dd30'] for c in hit]):>7} {med([c['fpd'] for c in cs]):>10}")
+              L.append("")
+              for coin, v, low_day, peak_day, r in blocks:
+                  L.append(f"== {coin} {v}  run {low_day} to {peak_day} ==")
+                  if "error" in r:
+                      L += [f"   skipped: {r['error']}", ""]
+                      continue
+                  pre = (f"  | 3 days before: range {r['pre_range']:.0f}%, drift {r['pre_drift']:+.0f}%"
+                         if "pre_range" in r else "  | no 3-day history (new listing)")
+                  L.append(f"   ignition {hhmm(r['t0'])} UTC ({hhmm(r['t0'], 10800)} Nairobi): +{r['g60']:.0f}% in 60 min; "
+                           f"peak {hhmm(r['tpk'])} UTC, +{r['peak_gain']:.0f}% from ignition open, "
+                           f"{r['to_peak_min'] / 60:.1f}h later{pre}")
+                  for (P, V), c in r["cells"].items():
+                      fp = "n/a" if c["fpd"] is None else f"{c['fpd']:.1f}"
+                      if "t" in c:
+                          L.append(f"   P{P} V{V}: fired {c['mins']:+.0f}m ({hhmm(c['t'], 10800)} Nairobi) moved {c['moved']:+.0f}% "
+                                   f"left {c['left']:+.0f}% dd30 {c['dd30']:+.0f}% | false/day {fp}")
+                      else:
+                          L.append(f"   P{P} V{V}: never fired before the peak | false/day {fp}")
+                  L.append("")
+              with open("minute_analysis.txt", "w") as f:
+                  f.write("\n".join(L) + "\n")
+              print("\n".join(L[:40]), flush=True)
 
 
           if __name__ == "__main__":
@@ -159,6 +274,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add runners.txt
-          git commit -m "Add runner scan results"
+          git add minute_analysis.txt
+          git commit -m "Add minute-level analysis"
           git push
