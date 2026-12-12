@@ -10,34 +10,155 @@ permissions:
   contents: write
 
 jobs:
-  test:
+  scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Save symbol lists
+      - name: Scan 3 months of daily candles
         run: |
-          curl -s --max-time 25 -A 'Mozilla/5.0' -o bin.json 'https://data-api.binance.vision/api/v3/exchangeInfo'
-          curl -s --max-time 25 -A 'Mozilla/5.0' -o gate.json 'https://api.gateio.ws/api/v4/futures/usdt/contracts'
-          jq -r '.symbols[] | select(.quoteAsset=="USDT" and .status=="TRADING") | .baseAsset' bin.json | sort -u > bin_all.txt
-          jq -r '.[].name | sub("_USDT$";"")' gate.json | sort -u > gate_all.txt
-          jq '.[0:2]' gate.json > gate_sample.json
-          echo "binance: $(wc -l < bin_all.txt) coins, gate: $(wc -l < gate_all.txt) contracts" > results.txt
-          cat results.txt
+          python3 - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import datetime as dt
 
-      - name: Try to get full names
-        run: |
-          curl -s --max-time 25 -A 'Mozilla/5.0' -o bin_names.json 'https://www.binance.com/bapi/asset/v2/public/asset/asset/get-all-asset'
-          curl -s --max-time 25 -A 'Mozilla/5.0' -o gate_spot_currencies.json 'https://api.gateio.ws/api/v4/spot/currencies'
-          head -c 600 bin_names.json
-          echo
-          head -c 600 gate_spot_currencies.json
+          UA = {"User-Agent": "Mozilla/5.0"}
+          DAYS = 92          # about 3 months of daily candles
+          WIN = 7            # a run can take up to 7 days from low to peak
+          MIN_GAIN = 100.0   # list runs of at least this many percent
+          EXAMPLES = {"AT", "RITUAL", "IRYS"}
 
-      - name: Save to repo
+
+          def get(url):
+              for i in range(4):
+                  try:
+                      req = urllib.request.Request(url, headers=UA)
+                      with urllib.request.urlopen(req, timeout=25) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      if e.code in (418, 429):
+                          time.sleep(20 * (i + 1))
+                      elif e.code in (403, 451):
+                          return None
+                      else:
+                          time.sleep(2)
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def day(ts):
+              return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
+
+
+          def binance_candles(sym):
+              k = get("https://data-api.binance.vision/api/v3/klines?symbol="
+                      f"{urllib.parse.quote(sym)}&interval=1d&limit={DAYS}")
+              out = []
+              for x in k or []:
+                  try:
+                      o, h, l, c = float(x[1]), float(x[2]), float(x[3]), float(x[4])
+                      if l > 0 and o > 0:
+                          out.append((int(x[0]) // 1000, o, h, l, c, float(x[7])))
+                  except Exception:
+                      pass
+              return out
+
+
+          def gate_candles(name):
+              k = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract="
+                      f"{urllib.parse.quote(name)}&interval=1d&limit={DAYS}")
+              out = []
+              for x in k or []:
+                  try:
+                      o, h, l, c = float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"])
+                      if l > 0 and o > 0:
+                          out.append((int(x["t"]), o, h, l, c, float(x.get("sum") or 0)))
+                  except Exception:
+                      pass
+              out.sort()
+              return out
+
+
+          def analyze(cs):
+              """cs: [(ts, open, high, low, close, quote_vol)] oldest first."""
+              if len(cs) < 2:
+                  return None
+              best = None
+              for j in range(len(cs)):
+                  a = max(0, j - WIN)
+                  i = min(range(a, j + 1), key=lambda k: (cs[k][3], -k))   # lowest low; latest day if tied
+                  gain = (cs[j][2] / cs[i][3] - 1) * 100
+                  if best is None or gain > best[0]:
+                      best = (gain, i, j)
+              gain, i, j = best
+              return {
+                  "gain": gain, "low": day(cs[i][0]), "peak": day(cs[j][0]), "days": j - i + 1,
+                  "vol": cs[j][5], "now": (cs[-1][4] / cs[j][2] - 1) * 100,
+                  "listed": day(cs[0][0]), "new": len(cs) < DAYS - 2,
+                  "maxday": max((c[2] / c[1] - 1) * 100 for c in cs),
+              }
+
+
+          def fmt(venue, coin, r):
+              flag = "NEW-LISTING" if r["new"] else ""
+              return (f"{r['gain']:7.0f}% {r['maxday']:7.0f}%  {coin:<14} {venue:<8} {r['low']} {r['peak']} "
+                      f"{r['days']:>3}d  ${r['vol']:>13,.0f}  {r['now']:>6.0f}%  {r['listed']}  {flag}")
+
+
+          def main():
+              jobs = []   # (venue, coin, loader argument)
+              info = get("https://data-api.binance.vision/api/v3/exchangeInfo") or {}
+              for s in info.get("symbols", []):
+                  if s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING":
+                      jobs.append(("binance", s["baseAsset"], s["symbol"]))
+              for c in get("https://api.gateio.ws/api/v4/futures/usdt/contracts") or []:
+                  if c["name"].endswith("_USDT") and not c.get("in_delisting"):
+                      jobs.append(("gate", c["name"][:-5], c["name"]))
+              print("coins to scan:", len(jobs), flush=True)
+
+              rows = []
+              for n, (venue, coin, arg) in enumerate(jobs, 1):
+                  cs = binance_candles(arg) if venue == "binance" else gate_candles(arg)
+                  r = analyze(cs)
+                  if r:
+                      rows.append((venue, coin, r))
+                  time.sleep(0.12)
+                  if n % 200 == 0:
+                      print(f"{n}/{len(jobs)} done", flush=True)
+
+              rows.sort(key=lambda x: -x[2]["gain"])
+              hits = [x for x in rows if x[2]["gain"] >= MIN_GAIN]
+              head = ("gain%  maxday%  coin           venue    low_day    peak_day   span  "
+                      "peak_day_vol_usd  now_vs_peak  listed      flags")
+              lines = [
+                  f"Scanned {len(rows)} coins with data, {DAYS} days of daily candles.",
+                  f"Runs of {MIN_GAIN:.0f}% or more (low to peak within {WIN} days): {len(hits)}",
+                  f"  of those 200% or more: {sum(1 for x in hits if x[2]['gain'] >= 200)}",
+                  "gain% = lowest low to highest high within the window. maxday% = best single-day open to high.",
+                  "now_vs_peak = current price vs the peak (negative means it has faded). Dates are UTC.",
+                  "", "== RUNS ==", head,
+              ]
+              lines += [fmt(v, c, r) for v, c, r in hits]
+              lines += ["", "== YOUR EXAMPLES (shown whatever their size) ==", head]
+              lines += [fmt(v, c, r) for v, c, r in rows if c in EXAMPLES]
+              with open("runners.txt", "w") as f:
+                  f.write("\n".join(lines) + "\n")
+              print("\n".join(lines[:40]), flush=True)
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+      - name: Save results to repo
         run: |
-          rm -f bin.json gate.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A
-          git commit -m "Add symbol lists and name tests"
+          git add runners.txt
+          git commit -m "Add runner scan results"
           git push
