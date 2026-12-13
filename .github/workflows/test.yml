@@ -1,30 +1,44 @@
-name: binance-region-test
+name: early-runner-scanner
 
 on:
-  push:
-    paths:
-      - .github/workflows/test.yml
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "30 5 * * 1"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "scan, review or test"
+        default: "test"
 
 permissions:
   contents: write
 
+concurrency:
+  group: scanner
+  cancel-in-progress: false
+
 jobs:
-  research:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Gate calibration of the scanner rules
+      - name: Run scanner
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '30 5 * * 1' && 'review' || 'scan') }}
         run: |
           python3 - <<'PY'
           """Early-runner scanner on Gate USDT perpetuals (runs on GitHub Actions every ~5 minutes) + weekly review.
 
           Trigger  : price up >= P% in 10 min AND the 10-min dollar volume >= V x the average 10-min volume of the prior 60 min.
           Filters  : open interest (Gate contract_stats) and the previous-runner flag, from the research on Binance data.
-          Priority : P>=5, V>=2, a +50% day in the last 120 days, and OI up >=10% in 24h or in 4h  -> Telegram (max 10 a day).
-          Secondary: P>=3, V>=2, OI up >=10% in 4h, price >=30% below its 90-day high             -> Telegram only while budget remains.
+          Rule A   : P>=5, V>=2, a +50% day in the last 120 days, OI up >=10% in 24h.
+          Rule B   : P>=5, V>=2, a +50% day in the last 120 days, OI up >=10% in 4h.
+          Rule C   : P>=3, V>=2, OI up >=10% in 4h, price >=30% below its 90-day high.
+          Any rule -> Telegram (max 10 a day, liquid coins first). Thin coins are scanned too and flagged THIN.
           Everything that passes the wide trigger (P>=2, V>=2) is logged to live/events.csv with all features for the weekly review.
           Nothing here trades, and no threshold is ever changed automatically: the review only recommends.
           """
@@ -50,15 +64,17 @@ jobs:
               "send": True,                 # set to false to log only
               "daily_budget": 10,           # Telegram alerts per UTC day
               "cooldown_min": 60,           # per coin
-              "min_q10_usd": 5000,          # minimum 10-minute dollar volume
-              "min_vol24_usd": 300000,      # coins below this 24h dollar volume are ignored
+              "min_q10_usd": 500,           # scan floor: minimum 10-minute dollar volume (thin coins are scanned too)
+              "min_vol24_usd": 50000,       # scan floor: coins below this 24h dollar volume are ignored
+              "liquid_q10_usd": 5000,       # at or above both of these a coin counts as "liquid" (the Binance-style floors)
+              "liquid_vol24_usd": 300000,
               "x_gate_pct": 20.0,           # only coins still within this % above the day's open (00:00 UTC)
               "log_p": 2, "log_v": 2,       # wide trigger that is logged
               "priority": {"p": 5, "v": 2, "oi24h": 10, "oi4h": 10},
               "secondary": {"p": 3, "v": 2, "oi4h": 10, "dist90": -30},
           }
           EVENT_COLS = ["ts_utc", "day", "sym", "price", "open", "pct_above_open", "p10", "vm", "q10", "vol24", "oi1h", "oi4h", "oi24h",
-                        "prev50", "dist90", "adr14", "taker_lsr", "rules", "sent"]
+                        "prev50", "dist90", "adr14", "taker_lsr", "rules", "liquid", "sent"]
           MULT = {}
 
 
@@ -238,12 +254,12 @@ jobs:
           def message(ev, n_today, budget):
               sym = ev["sym"].replace("_USDT", "")
               f = lambda x, fmt="%.1f": (fmt % x) if x is not None else "n/a"
-              tier = "PRIORITY" if ("A" in ev["rules"] or "B" in ev["rules"]) else "secondary"
-              return (f"[{tier}] {sym} +{ev['p10']:.1f}% in 10 min, volume x{ev['vm']:.1f}  (validation week, not advice)\n"
+              thin = "" if ev["liquid"] else "THIN COIN: low volume, expect wide spreads and slippage\n"
+              return (f"[rule {','.join(ev['rules'])}] {sym} +{ev['p10']:.1f}% in 10 min, volume x{ev['vm']:.1f}  (validation week, not advice)\n{thin}"
                       f"Price {ev['price']:.6g} = {ev['pct_above_open']:+.1f}% vs day open (00:00 UTC)\n"
                       f"OI 1h {f(ev['oi1h'])}% | 4h {f(ev['oi4h'])}% | 24h {f(ev['oi24h'])}%\n"
                       f"Previous +50% day (120d): {'yes' if ev['prev50'] else 'no'} | vs 90d high {f(ev['dist90'], '%.0f')}% | ADR14 {f(ev['adr14'])}%\n"
-                      f"10m volume ${ev['q10'] / 1000:.0f}k | 24h volume ${ev['vol24'] / 1e6:.1f}M | rules {','.join(ev['rules']) or 'wide only'}\n"
+                      f"10m volume ${ev['q10'] / 1000:.1f}k | 24h volume ${ev['vol24'] / 1e6:.2f}M\n"
                       f"Alert {n_today}/{budget} today\n"
                       f"Chart: https://www.tradingview.com/chart/?symbol=GATEIO:{sym}USDT.P\n"
                       f"Trade page: https://www.gate.com/futures/USDT/{ev['sym']}")
@@ -285,12 +301,13 @@ jobs:
                   if not e or e["pct_above_open"] > cfg["x_gate_pct"]:
                       return None
                   e["rules"] = match_rules(e, cfg)
+                  e["liquid"] = int(e["q10"] >= cfg["liquid_q10_usd"] and e["vol24"] >= cfg["liquid_vol24_usd"])
                   e["day"] = e["ts"] // 86400
                   return e
 
               with ThreadPoolExecutor(THREADS) as pool:
                   evs = [e for e in pool.map(work, syms) if e]
-              evs.sort(key=lambda e: (0 if ("A" in e["rules"] or "B" in e["rules"]) else 1 if "C" in e["rules"] else 2, e["ts"]))
+              evs.sort(key=lambda e: (0 if e["rules"] else 1, 0 if e["liquid"] else 1, e["ts"]))
               today = str(now // 86400)
               sent_today = state["sent"].get(today, 0)
               rows = []
@@ -316,7 +333,7 @@ jobs:
                           wr.writerow([dt.datetime.fromtimestamp(e["ts"], UTC).strftime("%Y-%m-%d %H:%M"), e["day"], e["sym"], f"{e['price']:.8g}",
                                        f"{e['open']:.8g}"] + [("" if e.get(k) is None else round(e[k], 3)) for k in
                                                               ("pct_above_open", "p10", "vm", "q10", "vol24", "oi1h", "oi4h", "oi24h", "prev50", "dist90", "adr14", "taker_lsr")]
-                                      + ["".join(e["rules"]), e["sent"]])
+                                      + ["".join(e["rules"]), e["liquid"], e["sent"]])
                   with open(f"{LIVE}/state.json", "w") as f:
                       json.dump(state, f)
               log(f"{len(rows)} events logged, {sum(e['sent'] for e in rows)} sent, {sent_today}/{cfg['daily_budget']} today")
@@ -389,7 +406,9 @@ jobs:
               for name, sel in (("rule A (P5V2+prev run+OI24h)", [r for r in week if "A" in r["rules"]]),
                                 ("rule B (P5V2+prev run+OI4h)", [r for r in week if "B" in r["rules"]]),
                                 ("rule C (P3V2+OI4h+dist90)", [r for r in week if "C" in r["rules"]]),
-                                ("sent to Telegram", [r for r in week if r["sent"] == "1"])):
+                                ("sent to Telegram", [r for r in week if r["sent"] == "1"]),
+                                ("  of which liquid coins", [r for r in week if r["sent"] == "1" and r.get("liquid") == "1"]),
+                                ("  of which THIN coins", [r for r in week if r["sent"] == "1" and r.get("liquid") == "0"])):
                   L.append(f"  {name:28s}{len(sel) / 7:5.1f}/day  {rate(sel)}")
               L.append("")
               # BTC tag and market-wide flag
@@ -439,13 +458,13 @@ jobs:
                   L.append(f"  {r['ts_utc']} {r['sym'].replace('_USDT', ''):10s}peak {out[(r['ts_utc'], r['sym'])]:+.0f}%  rules {r['rules']}  OI4h {r['oi4h'] or 'n/a'}%")
               L.append("")
               L.append("Suggested retune (recommendation only):")
-              pri = len([r for r in week if "A" in r["rules"] or "B" in r["rules"]]) / 7
+              pri = len([r for r in week if r["rules"]]) / 7
               if pri > cfg["daily_budget"]:
-                  L.append(f"  - Priority rules fired {pri:.1f}/day, above the {cfg['daily_budget']}/day budget: consider raising P or the OI thresholds.")
+                  L.append(f"  - Rules A/B/C fired {pri:.1f}/day, above the {cfg['daily_budget']}/day budget: consider raising P or the OI thresholds.")
               elif pri < 2:
-                  L.append(f"  - Priority rules fired only {pri:.1f}/day: consider P4 or OI 5% (watch the hit rates).")
+                  L.append(f"  - Rules A/B/C fired only {pri:.1f}/day: consider P4 or OI 5% (watch the hit rates).")
               else:
-                  L.append(f"  - Priority volume ({pri:.1f}/day) is within budget; judge it on the hit rates above once 3+ weeks are in.")
+                  L.append(f"  - Rule volume ({pri:.1f}/day) is within budget; judge it on the hit rates above once 3+ weeks are in.")
               if len(week) / 7 > 400:
                   L.append("  - Wide events exceed 400/day: the market was busy; check the MARKET-WIDE days before drawing conclusions.")
               L.append("  - Gate OI and Binance OI differ; compare the OI columns of caught vs missed runners above before touching any threshold.")
@@ -479,262 +498,17 @@ jobs:
                   sys.exit(0)
 
 
-
-
-          # ======================= GATE CALIBRATION (one-off) =======================================================
-          import threading
-          import math
-
-          _lock = threading.Lock()
-          _next = [0.0]
-          _raw_get = get
-
-
-          def get(path, params=None, tries=3):          # rate-limited wrapper (about 14 requests a second)
-              with _lock:
-                  t = max(time.time(), _next[0])
-                  _next[0] = t + 0.07
-              time.sleep(max(0.0, t - time.time()))
-              return _raw_get(path, params, tries)
-
-
-          PAGES = 6
-          RUNNERS = ["IRYS", "FIGHT", "ONE", "POWER", "EDEN", "ZETA", "AT", "BIRB", "MEME", "DOOD", "IOTX", "ORDER", "MANTRA", "EUL", "RITUAL", "AIN"]
-
-
-          def paged(sym, interval, secs):
-              out, to = {}, int(time.time()) // 60 * 60
-              for _ in range(PAGES):
-                  rows = candles(sym, interval, frm=to - secs * 1990, to=to)
-                  if not rows:
-                      break
-                  for r in rows:
-                      out[r[0]] = r
-                  to = rows[0][0] - secs
-              return [out[k] for k in sorted(out)]
-
-
-          def oi_history(sym, start):
-              rows, frm = {}, start
-              for _ in range(4):
-                  r = get("/futures/usdt/contract_stats", {"contract": sym, "interval": "1h", "from": frm, "limit": 100})
-                  got = 0
-                  for x in r or []:
-                      oi = fnum(x.get("open_interest"))
-                      if oi and oi > 0:
-                          rows[int(x.get("time", 0))] = (oi, fnum(x.get("lsr_taker")))
-                          got += 1
-                  if got < 90:
-                      break
-                  frm = max(rows) + 1
-              return rows
-
-
-          def replay(sym, m, daily, cfg, lo_t, hi_t):
-              """All wide trigger events for one coin over complete UTC days in [lo_t, hi_t)."""
-              ts = [r[0] for r in m]
-              idx = {t: i for i, t in enumerate(ts)}
-              n = len(m)
-              c = [r[4] for r in m]
-              q = [r[5] for r in m]
-              S = [0.0]
-              for v in q:
-                  S.append(S[-1] + v)
-              dmap = {d[0]: d for d in daily}
-              out, cool_until = [], 0
-              for i in range(70, n):
-                  t = ts[i]
-                  if t < lo_t or t >= hi_t or t < cool_until:
-                      continue
-                  if ts[i] - ts[i - 10] != 600 or ts[i - 70] != t - 4200:        # require an unbroken hour and ten minutes
-                      continue
-                  if not c[i - 10]:
-                      continue
-                  p10 = (c[i] / c[i - 10] - 1) * 100
-                  if p10 < cfg["log_p"]:
-                      continue
-                  q10 = S[i + 1] - S[i - 9]
-                  q60 = S[i - 9] - S[i - 69]
-                  vm = q10 / (q60 / 6) if q60 > 0 else (999.0 if q10 > 0 else 0.0)
-                  if vm < cfg["log_v"] or q10 < cfg["min_q10_usd"]:
-                      continue
-                  d0 = t // 86400 * 86400
-                  dc = dmap.get(d0)
-                  if not dc:
-                      continue
-                  op = dc[1]
-                  pct_open = (c[i] / op - 1) * 100
-                  if pct_open > cfg["x_gate_pct"]:
-                      continue
-                  prior = [d for d in daily if d[0] < d0]
-                  if len(prior) < 20:
-                      continue
-                  h90 = max(d[2] for d in prior[-90:])
-                  r14 = [(d[2] / d[3] - 1) * 100 for d in prior[-14:] if d[3] > 0]
-                  peak = None
-                  if i + 1440 < n and ts[i + 1440] - t == 86400:
-                      peak = (max(r[2] for r in m[i + 1:i + 1441]) / op - 1) * 100
-                  out.append(dict(sym=sym, ts=t, day=d0, price=c[i], open=op, pct_above_open=pct_open, p10=p10, vm=vm, q10=q10,
-                                  prev50=int(any(d[2] >= 1.5 * d[1] for d in prior[-120:])), dist90=(c[i] / h90 - 1) * 100,
-                                  adr14=st.mean(r14) if r14 else None, peak=peak, oi1h=None, oi4h=None, oi24h=None))
-                  cool_until = t + cfg["cooldown_min"] * 60
-              return out
-
-
-          def analysis(L, label, cfg, symset, data, lo, hi, days):
-              L.append('=' * 100)
-              L.append(label)
-              L.append('=' * 100)
-              events = []
-              for sym, (m, d) in data.items():
-                  if m and d and sym in symset:
-                      events += replay(sym, m, d, cfg, lo, hi)
-              log(f"{len(events)} wide events; fetching open interest")
-              by_sym = {}
-              for e in events:
-                  by_sym.setdefault(e["sym"], []).append(e)
-
-              def addoi(sym):
-                  rows = oi_history(sym, lo - 2 * 86400)
-                  ks = sorted(rows)
-                  for e in by_sym[sym]:
-                      j = [k for k in ks if k <= e["ts"]]
-                      if not j:
-                          continue
-                      cur = rows[j[-1]][0]
-                      for key, hrs in (("oi1h", 1), ("oi4h", 4), ("oi24h", 24)):
-                          tgt = j[-1] - hrs * 3600
-                          prev = [k for k in ks if k <= tgt]
-                          if prev and abs(prev[-1] - tgt) <= 3600:
-                              e[key] = (cur / rows[prev[-1]][0] - 1) * 100
-                  return sym
-              with ThreadPoolExecutor(THREADS) as pool:
-                  list(pool.map(addoi, list(by_sym)))
-              for e in events:
-                  e["rules"] = match_rules(e, cfg)
-              have_oi = sum(1 for e in events if e["oi4h"] is not None)
-              L.append(f"Wide events (P>={cfg['log_p']}, V>={cfg['log_v']}, within {cfg['x_gate_pct']:.0f}% of the open, 60 min cooldown): {len(events)}; with open interest: {have_oi}.")
-              L.append("")
-
-              def rate(sel):
-                  lab = [e["peak"] for e in sel if e["peak"] is not None]
-                  if not lab:
-                      return "no 24h outcomes"
-                  f = lambda x: 100 * sum(1 for v in lab if v >= x) / len(lab)
-                  return f"reach +30/50/100%: {f(30):.0f}/{f(50):.0f}/{f(100):.0f}%  (n={len(lab)})"
-              L.append("Per-rule alerts per day and hit rate on Gate (peak within 24h after the alert, from the day's open):")
-              sets = [("wide P2V2 (no filter)", events),
-                      ("P3V2", [e for e in events if e["p10"] >= 3]),
-                      ("P5V2", [e for e in events if e["p10"] >= 5]),
-                      ("rule A  P5V2 + prev +50% day + OI24h>=10%", [e for e in events if "A" in e["rules"]]),
-                      ("rule B  P5V2 + prev +50% day + OI4h>=10%", [e for e in events if "B" in e["rules"]]),
-                      ("rule C  P3V2 + OI4h>=10% + 30% below 90d high", [e for e in events if "C" in e["rules"]]),
-                      ("A or B (priority)", [e for e in events if "A" in e["rules"] or "B" in e["rules"]]),
-                      ("A, B or C", [e for e in events if e["rules"]])]
-              for name, sel in sets:
-                  L.append(f"  {name:48s}{len(sel) / days:7.1f}/day  {rate(sel)}")
-              L.append("Binance reference (run 4, development / holdout days): A 9.4 / 11.7 per day, reach 36/21/8%; B 9.3 / 7.5, 46/23/9%; C 13.9 / 20.7, 27/12/6%; P2V3 no filter 233 / 367.")
-              L.append("")
-              pri = sorted([e for e in events if "A" in e["rules"] or "B" in e["rules"]], key=lambda e: e["ts"])
-              per = {}
-              for e in pri:
-                  per.setdefault(e["day"], []).append(e)
-              L.append("Priority (A or B) alerts per UTC day, with the 10-a-day cap applied first come, first served:")
-              capped = []
-              for d_ in range(lo, hi, 86400):
-                  es = per.get(d_, [])
-                  capped += es[:10]
-                  L.append(f"  {dt.datetime.fromtimestamp(d_, UTC):%a %m-%d}: {len(es):3d} fired, {min(10, len(es)):2d} sent")
-              L.append(f"  After the cap: {len(capped) / days:.1f}/day, {rate(capped)}")
-              L.append("")
-              runners = []
-              for sym, (m, d) in data.items():
-                  for r in d:
-                      if lo <= r[0] < hi and r[1] > 0 and r[2] >= 2 * r[1]:
-                          runners.append((sym, r[0], (r[2] / r[1] - 1) * 100))
-              got = lambda sym, day, sel: any(e["sym"] == sym and e["day"] == day for e in sel)
-              L.append(f"Coins that reached +100% from the day's open in the window: {len(runners)}.")
-              L.append(f"  early wide event (within 20% of the open): {sum(1 for s, d_, p in runners if got(s, d_, events))};  "
-                       f"priority A/B: {sum(1 for s, d_, p in runners if got(s, d_, pri))};  any rule A/B/C: {sum(1 for s, d_, p in runners if got(s, d_, [e for e in events if e['rules']]))}")
-              for s, d_, p in sorted(runners, key=lambda x: -x[2])[:12]:
-                  es = [e for e in events if e["sym"] == s and e["day"] == d_]
-                  L.append(f"  {s.replace('_USDT', ''):10s}{dt.datetime.fromtimestamp(d_, UTC):%m-%d} peak +{p:.0f}%  " +
-                           (f"first event {dt.datetime.fromtimestamp(es[0]['ts'], UTC):%H:%M} at {es[0]['pct_above_open']:+.0f}% vs open, rules '{''.join(es[0]['rules']) or 'none'}', "
-                            f"OI4h {es[0]['oi4h'] if es[0]['oi4h'] is None else round(es[0]['oi4h'], 1)}%, prev run {es[0]['prev50']}" if es else "no early trigger"))
-              L.append("")
-              L.append("Reading guide: if rule A/B fires 3 to 15 times a day after the cap and the reach rates are in the same range as Binance, the thresholds transfer.")
-              L.append("If it fires far more or less, say so in the weekly review and retune manually; nothing here is changed automatically.")
-
-
-          def calib():
-              now = int(time.time())
-              cfg = load_cfg()
-              L = ["GATE CALIBRATION: how the scanner's rules behave on Gate USDT perpetuals", f"Run {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d %H:%M} UTC.", ""]
-              contracts = get("/futures/usdt/contracts") or []
-              tick = get("/futures/usdt/tickers") or []
-              live = {}
-              for c_ in contracts:
-                  n_ = c_.get("name", "")
-                  if n_.endswith("_USDT") and not c_.get("in_delisting") and c_.get("status", "trading") == "trading":
-                      MULT[n_] = fnum(c_.get("quanto_multiplier"), 1.0) or 1.0
-                      live[n_] = 0.0
-              for t_ in tick:
-                  if t_.get("contract") in live:
-                      live[t_["contract"]] = fnum(t_.get("volume_24h_quote")) or fnum(t_.get("volume_24h_settle")) or 0.0
-              syms = sorted(s for s, v in live.items() if v >= 50000)
-              L.append(f"Gate USDT perpetuals trading: {len(live)}; downloaded the {len(syms)} with at least $50k 24h volume.")
-              L.append("Your runners on Gate perps (24h volume): " + ", ".join(
-                  f"{r} ${live[r + '_USDT'] / 1e6:.1f}M" if r + "_USDT" in live else f"{r} NOT LISTED" for r in RUNNERS))
-              L.append("")
-              lo = (now - 8 * 86400) // 86400 * 86400 + 86400
-              hi = now // 86400 * 86400                         # complete UTC days only
-              t0 = time.time()
-              data = {}
-
-              def load(sym):
-                  return sym, paged(sym, "1m", 60), candles(sym, "1d", 140)
-              with ThreadPoolExecutor(THREADS) as pool:
-                  for k, (sym, m, d) in enumerate(pool.map(load, syms), 1):
-                      data[sym] = (m, d)
-                      if k % 100 == 0:
-                          log(f"{k}/{len(syms)} coins downloaded ({(time.time() - t0) / 60:.1f} min)")
-              cover = [(m[-1][0] - m[0][0]) / 86400 for m, d in data.values() if m]
-              L.append(f"1-minute history obtained: median {st.median(cover):.1f} days per coin (max {max(cover):.1f}).")
-              first_ok = sorted(m[0][0] for m, d in data.values() if m)
-              lo = max(lo, ((first_ok[len(first_ok) // 2] // 86400) + 1) * 86400)
-              days = max(1, (hi - lo) // 86400)
-              L.append(f"Replay window: {dt.datetime.fromtimestamp(lo, UTC):%Y-%m-%d} to {dt.datetime.fromtimestamp(hi, UTC):%Y-%m-%d} = {days} complete days.")
-              L.append("")
-              nv = sorted(live[s] for s in syms)
-              L.append("24h dollar volume of Gate perps: " + ", ".join(f"at least ${x / 1e3:.0f}k: {sum(1 for v in live.values() if v >= x)}" for x in (20e3, 50e3, 100e3, 300e3, 1e6, 10e6)) + " coins.")
-              L.append("")
-              cfg_b = dict(cfg)
-              analysis(L, "VARIANT 1: Binance-style floors (10-min volume >= $5,000; coin 24h volume >= $300,000)", cfg_b,
-                       {s for s in syms if live[s] >= 300000}, data, lo, hi, days)
-              cfg_s = dict(cfg, min_q10_usd=500)
-              analysis(L, "VARIANT 2: floors scaled down for Gate's thinner volume (10-min volume >= $500; coin 24h volume >= $50,000)", cfg_s,
-                       {s for s in syms if live[s] >= 50000}, data, lo, hi, days)
-              L.append(f"Finished in {(time.time() - t0) / 60:.1f} min of data work.")
-              with open("report_gate.txt", "w") as f:
-                  f.write("\n".join(L))
-              log("\n".join(L))
-
-
           if __name__ == "__main__":
-              try:
-                  calib()
-              except Exception:
-                  with open("report_gate.txt", "w") as f:
-                      f.write("GATE CHECK CRASHED\n" + traceback.format_exc())
-                  raise
+              main()
           PY
-          head -70 report_gate.txt
 
-      - name: Save results to repo
-        if: always()
+      - name: Save logs
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add report_gate.txt
-          git commit -m "Add Gate calibration report" || echo "nothing to commit"
-          git push
+          mkdir -p live
+          git add -A live
+          if ! git diff --cached --quiet; then
+            git commit -m "scanner update"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
