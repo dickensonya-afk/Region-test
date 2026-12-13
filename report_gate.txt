@@ -1,0 +1,82 @@
+GATE CALIBRATION: how the scanner's rules behave on Gate USDT perpetuals
+Run 2026-12-13 20:23 UTC.
+
+Gate USDT perpetuals trading: 1036; downloaded the 331 with at least $50k 24h volume.
+Your runners on Gate perps (24h volume): IRYS $0.1M, FIGHT $6.6M, ONE $0.0M, POWER $32.5M, EDEN $22.9M, ZETA $1.0M, AT $19.3M, BIRB $0.1M, MEME $0.1M, DOOD $0.1M, IOTX $0.5M, ORDER $0.0M, MANTRA $0.1M, EUL $1.7M, RITUAL $0.8M, AIN $0.1M
+
+1-minute history obtained: median 6.9 days per coin (max 6.9).
+Replay window: 2026-12-07 to 2026-12-13 = 6 complete days.
+
+24h dollar volume of Gate perps: at least $20k: 435, at least $50k: 331, at least $100k: 256, at least $300k: 179, at least $1000k: 108, at least $10000k: 37 coins.
+
+====================================================================================================
+VARIANT 1: Binance-style floors (10-min volume >= $5,000; coin 24h volume >= $300,000)
+====================================================================================================
+Wide events (P>=2, V>=2, within 20% of the open, 60 min cooldown): 854; with open interest: 854.
+
+Per-rule alerts per day and hit rate on Gate (peak within 24h after the alert, from the day's open):
+  wide P2V2 (no filter)                             142.3/day  reach +30/50/100%: 18/7/2%  (n=843)
+  P3V2                                               47.5/day  reach +30/50/100%: 21/8/2%  (n=281)
+  P5V2                                               13.3/day  reach +30/50/100%: 26/10/4%  (n=80)
+  rule A  P5V2 + prev +50% day + OI24h>=10%           4.7/day  reach +30/50/100%: 29/11/4%  (n=28)
+  rule B  P5V2 + prev +50% day + OI4h>=10%            1.8/day  reach +30/50/100%: 18/18/9%  (n=11)
+  rule C  P3V2 + OI4h>=10% + 30% below 90d high       4.5/day  reach +30/50/100%: 28/20/16%  (n=25)
+  A or B (priority)                                   4.8/day  reach +30/50/100%: 28/10/3%  (n=29)
+  A, B or C                                           8.5/day  reach +30/50/100%: 31/16/10%  (n=49)
+Binance reference (run 4, development / holdout days): A 9.4 / 11.7 per day, reach 36/21/8%; B 9.3 / 7.5, 46/23/9%; C 13.9 / 20.7, 27/12/6%; P2V3 no filter 233 / 367.
+
+Priority (A or B) alerts per UTC day, with the 10-a-day cap applied first come, first served:
+  Mon 12-07:   7 fired,  7 sent
+  Tue 12-08:   8 fired,  8 sent
+  Wed 12-09:   3 fired,  3 sent
+  Thu 12-10:   3 fired,  3 sent
+  Fri 12-11:   5 fired,  5 sent
+  Sat 12-12:   3 fired,  3 sent
+  After the cap: 4.8/day, reach +30/50/100%: 28/10/3%  (n=29)
+
+Coins that reached +100% from the day's open in the window: 5.
+  early wide event (within 20% of the open): 4;  priority A/B: 1;  any rule A/B/C: 3
+  SNXX      12-08 peak +788%  first event 00:15 at +3% vs open, rules 'none', OI4h 51.0%, prev run 0
+  AT        12-11 peak +308%  first event 05:39 at +4% vs open, rules 'C', OI4h 62.8%, prev run 0
+  IOTX      12-09 peak +156%  no early trigger
+  EDEN      12-08 peak +139%  first event 02:33 at +7% vs open, rules 'C', OI4h 21.8%, prev run 1
+  ZETA      12-08 peak +135%  first event 00:08 at +2% vs open, rules 'none', OI4h -2.3%, prev run 1
+
+Reading guide: if rule A/B fires 3 to 15 times a day after the cap and the reach rates are in the same range as Binance, the thresholds transfer.
+If it fires far more or less, say so in the weekly review and retune manually; nothing here is changed automatically.
+====================================================================================================
+VARIANT 2: floors scaled down for Gate's thinner volume (10-min volume >= $500; coin 24h volume >= $50,000)
+====================================================================================================
+Wide events (P>=2, V>=2, within 20% of the open, 60 min cooldown): 1614; with open interest: 1614.
+
+Per-rule alerts per day and hit rate on Gate (peak within 24h after the alert, from the day's open):
+  wide P2V2 (no filter)                             269.0/day  reach +30/50/100%: 12/5/1%  (n=1602)
+  P3V2                                               70.5/day  reach +30/50/100%: 17/5/1%  (n=421)
+  P5V2                                               17.0/day  reach +30/50/100%: 26/9/2%  (n=102)
+  rule A  P5V2 + prev +50% day + OI24h>=10%           5.8/day  reach +30/50/100%: 26/9/3%  (n=35)
+  rule B  P5V2 + prev +50% day + OI4h>=10%            2.5/day  reach +30/50/100%: 13/13/7%  (n=15)
+  rule C  P3V2 + OI4h>=10% + 30% below 90d high       6.3/day  reach +30/50/100%: 21/11/5%  (n=38)
+  A or B (priority)                                   6.0/day  reach +30/50/100%: 25/8/3%  (n=36)
+  A, B or C                                          10.8/day  reach +30/50/100%: 26/11/5%  (n=65)
+Binance reference (run 4, development / holdout days): A 9.4 / 11.7 per day, reach 36/21/8%; B 9.3 / 7.5, 46/23/9%; C 13.9 / 20.7, 27/12/6%; P2V3 no filter 233 / 367.
+
+Priority (A or B) alerts per UTC day, with the 10-a-day cap applied first come, first served:
+  Mon 12-07:   8 fired,  8 sent
+  Tue 12-08:  10 fired, 10 sent
+  Wed 12-09:   4 fired,  4 sent
+  Thu 12-10:   3 fired,  3 sent
+  Fri 12-11:   5 fired,  5 sent
+  Sat 12-12:   6 fired,  6 sent
+  After the cap: 6.0/day, reach +30/50/100%: 25/8/3%  (n=36)
+
+Coins that reached +100% from the day's open in the window: 5.
+  early wide event (within 20% of the open): 4;  priority A/B: 1;  any rule A/B/C: 2
+  SNXX      12-08 peak +788%  first event 00:15 at +3% vs open, rules 'none', OI4h 51.0%, prev run 0
+  AT        12-11 peak +308%  first event 05:37 at +1% vs open, rules 'none', OI4h 62.8%, prev run 0
+  IOTX      12-09 peak +156%  no early trigger
+  EDEN      12-08 peak +139%  first event 02:16 at +5% vs open, rules 'none', OI4h 21.8%, prev run 1
+  ZETA      12-08 peak +135%  first event 00:08 at +2% vs open, rules 'none', OI4h -2.3%, prev run 1
+
+Reading guide: if rule A/B fires 3 to 15 times a day after the cap and the reach rates are in the same range as Binance, the thresholds transfer.
+If it fires far more or less, say so in the weekly review and retune manually; nothing here is changed automatically.
+Finished in 5.5 min of data work.
