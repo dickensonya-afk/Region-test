@@ -12,17 +12,17 @@ permissions:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
-      - name: Research run 4 (daily-chart criteria and open interest)
+      - name: Research run 5 (smoothness score, 6-month tight range, coin list)
         run: |
           python3 - <<'PY'
-          """Research run 4: does the daily-chart picture you describe (smooth action parallel to the 10 SMA, tight range,
-          compression, previous runner, price near multiweek low) separate real runners, alone and combined with open interest?
+          """Research run 5: a mathematical score for the "orderly, linear, tight-channel downtrend riding the 10 SMA" picture, the tightest
+          range in the past 180 days, a ranked list of every coin by 2-month smoothness, and the same tests combined with open interest.
           Inputs: data3/events.csv.gz and data3/coindays.csv.gz (saved by run 3) + daily candles from data.binance.vision.
-          Output: report4.txt
+          Output: report5.txt, data5/smooth_list.csv, data5/coinday_features.csv.gz
           """
           import csv
           import datetime as dt
@@ -30,6 +30,7 @@ jobs:
           import io
           import itertools
           import json
+          import math
           import os
           import statistics as st
           import time
@@ -44,6 +45,7 @@ jobs:
           UTC = dt.timezone.utc
           VIS = "https://data.binance.vision/data/futures/um"
           IN = "data3"
+          OUT = "data5"
           THREADS = 32
           SLOTS = 10
           KEY_CELLS = [(1, 3), (2, 2), (2, 3), (3, 2), (3, 3), (5, 2)]
@@ -54,6 +56,8 @@ jobs:
           FRESH = ["2026-09-14", "2026-09-25", "2026-09-28", "2026-10-09", "2026-10-12", "2026-10-23", "2026-10-26",
                    "2026-11-06", "2026-11-09", "2026-11-20", "2026-11-23", "2026-12-04", "2026-12-07"]
           LOG = []
+          TIGHT_L = (14, 30, 60)
+          SM_W = (20, 30, 45, 60)
 
 
           def log(m):
@@ -102,10 +106,10 @@ jobs:
                   for line in lines:
                       p = line.split(",")
                       try:
-                          out[tsec(int(p[0])) // 86400] = (float(p[1]), float(p[2]), float(p[3]), float(p[4]))
+                          out[tsec(int(p[0])) // 86400] = (float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[7]) if len(p) > 7 else 0.0)
                       except (ValueError, IndexError):
                           pass
-              for m in ("2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"):
+              for m in ("2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"):
                   add(get(f"{VIS}/monthly/klines/{sym}/1d/{sym}-1d-{m}.zip"))
               for d in range(dnum("2026-12-01"), last_day + 1):
                   add(get(f"{VIS}/daily/klines/{sym}/1d/{sym}-1d-{dstr(d)}.zip"))
@@ -184,6 +188,98 @@ jobs:
               return f
 
 
+
+          # ---- smoothness score and tightest-range features --------------------------------------------
+          def linfit(ys):
+              n = len(ys)
+              mx, my = (n - 1) / 2, sum(ys) / n
+              sxx = sum((x - mx) ** 2 for x in range(n))
+              b = sum((x - mx) * (y - my) for x, y in enumerate(ys)) / sxx
+              a = my - b * mx
+              tot = sum((y - my) ** 2 for y in ys)
+              res = sum((y - (a + b * x)) ** 2 for x, y in enumerate(ys))
+              return b, (1 - res / tot if tot > 0 else 0.0), (res / n) ** 0.5
+
+
+          def clip(x):
+              return max(0.0, min(1.0, x))
+
+
+          def smooth(daily, d, W):
+              """Orderly-linear-channel measures over the W days before d, on log closes. None if too little history."""
+              xs = [x for x in range(d - W, d) if x in daily and daily[x][3] > 0]
+              if len(xs) < 0.9 * W or len(xs) < 15:
+                  return None
+              cl = [daily[x][3] for x in xs]
+              lg = [math.log(c) for c in cl]
+              b, r2, sd = linfit(lg)
+              steps = [abs(lg[i] - lg[i - 1]) for i in range(1, len(lg))]
+              er = abs(lg[-1] - lg[0]) / sum(steps) if sum(steps) > 0 else 0.0
+              sm = [sum(cl[i - 9:i + 1]) / 10 for i in range(9, len(cl))]
+              c2 = cl[9:]
+              below = [c < m for c, m in zip(c2, sm)]
+              sb = sum(below) / len(below)
+              side = max(sb, 1 - sb)
+              x10 = sum(1 for i in range(1, len(below)) if below[i] != below[i - 1])
+              gp = sum(abs(c / m - 1) for c, m in zip(c2, sm)) / len(sm) * 100
+              _, sr2, _ = linfit([math.log(m) for m in sm]) if len(sm) >= 8 else (0, 0, 0)
+              smax = max(abs(sm[i] / sm[i - 1] - 1) * 100 for i in range(1, len(sm))) if len(sm) > 1 else 0
+              mj = max(abs(math.exp(lg[i] - lg[i - 1]) - 1) * 100 for i in range(1, len(lg)))
+              rngs = [(daily[x][1] / daily[x][2] - 1) * 100 for x in xs if daily[x][2] > 0]
+              comps = [clip(r2), clip(er), clip(side), clip(1 - x10 / (W / 4)), clip(1 - sd * 100 / 8), clip(1 - gp / 8), clip(1 - mj / 20), clip(sr2)]
+              return dict(score=100 * sum(comps) / len(comps), slope=(math.exp(b) - 1) * 100, r2=r2, er=er, sd=sd * 100, side=side,
+                          x10=x10, gap=gp, smar2=sr2, smax=smax, mj=mj, rmed=st.median(rngs), rmax=max(rngs))
+
+
+          def roll_ranges(daily):
+              """For L in 14/30/60: range % of the window ending on each day, and that window's high."""
+              out = {L: ({}, {}) for L in TIGHT_L}
+              if not daily:
+                  return out
+              for L in TIGHT_L:
+                  rr, hh = out[L]
+                  for x in range(min(daily) + L - 1, max(daily) + 1):
+                      xs = [y for y in range(x - L + 1, x + 1) if y in daily]
+                      if len(xs) >= 0.8 * L:
+                          hi = max(daily[y][1] for y in xs)
+                          lo = min(daily[y][2] for y in xs)
+                          if lo > 0:
+                              rr[x] = (hi / lo - 1) * 100
+                              hh[x] = hi
+              return out
+
+
+          def tightest(rolls, d, px):
+              out = {}
+              for L in TIGHT_L:
+                  rr, hh = rolls[L]
+                  cands = [(rr[x], x) for x in range(d - 180 + L - 1, d) if x in rr]
+                  if len(cands) < 60:
+                      out.update({f"t{L}": None, f"ago{L}": None, f"up{L}": None})
+                      continue
+                  v, x = min(cands)
+                  out[f"t{L}"] = v
+                  out[f"ago{L}"] = d - 1 - x
+                  out[f"up{L}"] = (px / hh[x] - 1) * 100 if px else None
+              return out
+
+
+          def new_features(daily, rolls, d, px):
+              f = {}
+              best = None
+              for W in SM_W:
+                  r = smooth(daily, d, W)
+                  f[f"score{W}"] = r["score"] if r else None
+                  if r:
+                      best = r["score"] if best is None else max(best, r["score"])
+                      if W in (30, 60):
+                          for k in ("slope", "r2", "er", "sd", "side", "x10", "gap", "smar2", "smax", "mj", "rmed", "rmax"):
+                              f[(f"{k}_{W}" if k in ("r2", "smar2") else f"{k}{W}")] = r[k]
+              f["best"] = best
+              f.update(tightest(rolls, d, px))
+              return f
+
+
           def ok(f, k, fn):
               return f is not None and f.get(k) is not None and fn(f[k])
 
@@ -223,7 +319,12 @@ jobs:
           ]
           FEAT_ROWS = [("crossings of 10SMA in 30d", "x10_30"), ("avg gap to 10SMA %", "gap10"), ("biggest daily move 30d %", "mj30"),
                        ("60d range %", "w60"), ("last-10d vs prior range", "comp"), ("open above 30d low %", "low30"),
-                       ("distance to 90d high %", "d90"), ("ADR14 %", "adr14")]
+                       ("distance to 90d high %", "d90"), ("ADR14 %", "adr14"),
+                       ("smooth score 30d", "score30"), ("smooth score 60d", "score60"), ("best smooth score", "best"),
+                       ("slope 60d %/day", "slope60"), ("R2 of line 60d", "r2_60"), ("efficiency ratio 60d", "er60"),
+                       ("channel sd 60d %", "sd60"), ("share on one side of SMA10 60d", "side60"),
+                       ("tightest 14d range in 180d %", "t14"), ("tightest 30d range in 180d %", "t30"),
+                       ("tightest 60d range in 180d %", "t60"), ("days since tightest 30d", "ago30"), ("price vs its high %", "up30")]
 
 
           # ---- loading ---------------------------------------------------------------------------------
@@ -502,6 +603,101 @@ jobs:
               return {k[1] for k in pickset}
 
 
+          def quantile(v, q):
+              v = sorted(v)
+              return v[min(len(v) - 1, int(q * len(v)))] if v else None
+
+
+          def add_filters(feats, dev):
+              """Fixed-threshold tests for the new features; score cut-offs are taken from the development-day population only."""
+              pop = [f for (s, d), f in feats.items() if d in set(dev) and f]
+              for key, lab in (("score30", "smooth score 30d"), ("score60", "smooth score 60d"), ("best", "best smooth score")):
+                  vals = [f[key] for f in pop if f.get(key) is not None]
+                  for q in (0.80, 0.90, 0.95):
+                      cut = quantile(vals, q)
+                      if cut is not None:
+                          DAILY_FILTERS.append((f"{lab} in top {int(round((1 - q) * 100))}% (>= {cut:.0f})",
+                                                lambda f, key=key, cut=cut: ok(f, key, lambda v: v >= cut)))
+              cut60 = quantile([f["score60"] for f in pop if f.get("score60") is not None], 0.90)
+              DAILY_FILTERS.extend([
+                  ("bleed: slope60 <= -0.3%/day", lambda f: ok(f, "slope60", lambda v: v <= -0.3)),
+                  ("flat: |slope60| < 0.3%/day", lambda f: ok(f, "slope60", lambda v: abs(v) < 0.3)),
+                  ("bleed and score60 in top 10%", lambda f: ok(f, "slope60", lambda v: v <= -0.3) and ok(f, "score60", lambda v: cut60 is not None and v >= cut60)),
+                  ("channel sd 60d <= 3%", lambda f: ok(f, "sd60", lambda v: v <= 3)),
+                  ("R2 of 60d line >= 0.8", lambda f: ok(f, "r2_60", lambda v: v >= 0.8)),
+                  ("tightest 14d range in 180d <= 12%", lambda f: ok(f, "t14", lambda v: v <= 12)),
+                  ("tightest 14d range in 180d <= 20%", lambda f: ok(f, "t14", lambda v: v <= 20)),
+                  ("tightest 30d range in 180d <= 25%", lambda f: ok(f, "t30", lambda v: v <= 25)),
+                  ("tightest 30d range in 180d <= 40%", lambda f: ok(f, "t30", lambda v: v <= 40)),
+                  ("tightest 60d range in 180d <= 40%", lambda f: ok(f, "t60", lambda v: v <= 40)),
+                  ("tightest 60d range in 180d <= 60%", lambda f: ok(f, "t60", lambda v: v <= 60)),
+              ])
+
+
+          def pick_table(L, feats, cd, pickkeys):
+              L.append("PART C. YOUR 14 RUNNERS: smoothness score the day before the run, and rank among every coin that day")
+              L.append(f"{'coin':8s}{'day':>11s}{'s30':>5s}{'s60':>5s}{'best':>5s}{'rank60':>8s}{'slope60':>9s}{'R2':>6s}{'ER':>6s}{'sd%':>6s}{'t30%':>7s}{'ago':>5s}")
+              pr = []
+              for k in pickkeys:
+                  f = feats.get(k) or {}
+                  same = [feats[x].get("score60") for x in feats if x[1] == k[1] and feats[x] and feats[x].get("score60") is not None]
+                  sc = f.get("score60")
+                  rank = 100 * sum(1 for v in same if v > sc) / len(same) if sc is not None and same else None
+                  if rank is not None:
+                      pr.append(rank)
+                  g = lambda key, fmt: (fmt % f[key]) if f.get(key) is not None else "-"
+                  L.append(f"{k[0][:-4]:8s}{dstr(k[1]):>11s}{g('score30', '%.0f'):>5s}{g('score60', '%.0f'):>5s}{g('best', '%.0f'):>5s}"
+                           f"{('top %.0f%%' % rank) if rank is not None else '-':>8s}{g('slope60', '%.2f'):>9s}{g('r2_60', '%.2f'):>6s}{g('er60', '%.2f'):>6s}"
+                           f"{g('sd60', '%.1f'):>6s}{g('t30', '%.0f'):>7s}{g('ago30', '%.0f'):>5s}")
+              if pr:
+                  L.append(f"Median rank of your runners: top {st.median(pr):.0f}% of coins that day (50% would mean no better than random).")
+              L.append("")
+
+
+          def smooth_list(L, daily, rolls, today):
+              rows = []
+              for sym, dd in daily.items():
+                  if not dd:
+                      continue
+                  last = max(dd)
+                  if last < today - 3:
+                      continue
+                  f = new_features(dd, rolls[sym], last + 1, dd[last][3])
+                  if f.get("score60") is None:
+                      continue
+                  q3 = [dd[x][4] for x in range(last - 2, last + 1) if x in dd]
+                  sl = f.get("slope60")
+                  pat = "bleed" if sl is not None and sl <= -0.3 else "flat" if sl is not None and abs(sl) < 0.3 else "up"
+                  rows.append(dict(sym=sym, price=dd[last][3], qvol=(sum(q3) / len(q3) / 1e6) if q3 else 0, pattern=pat, **f))
+              rows.sort(key=lambda r: -r["score60"])
+              os.makedirs(OUT, exist_ok=True)
+              cols = ["sym", "price", "qvol", "pattern", "score60", "score30", "score20", "score45", "best", "slope60", "r2_60", "er60", "sd60", "side60",
+                      "x1060", "gap60", "smar2_60", "smax60", "mj60", "rmed60", "t14", "ago14", "t30", "ago30", "up30", "t60", "ago60"]
+              with open(f"{OUT}/smooth_list.csv", "w", newline="") as fh:
+                  wr = csv.writer(fh)
+                  wr.writerow(["symbol", "last_price", "avg_3d_volume_usd_m", "pattern", "score_60d", "score_30d", "score_20d", "score_45d", "best_score",
+                               "slope_60d_pct_per_day", "r2_60d", "efficiency_60d", "channel_sd_60d_pct", "share_one_side_of_sma10", "sma10_crossings_60d",
+                               "avg_gap_to_sma10_pct", "sma10_linearity", "sma10_max_daily_change_pct", "biggest_daily_move_pct", "median_daily_range_pct",
+                               "tightest_14d_range_pct", "days_ago_14d", "tightest_30d_range_pct", "days_ago_30d", "price_vs_that_30d_high_pct",
+                               "tightest_60d_range_pct", "days_ago_60d"])
+                  for r in rows:
+                      wr.writerow([r["sym"][:-4] if r["sym"].endswith("USDT") else r["sym"], f"{r['price']:.6g}", f"{r['qvol']:.2f}", r["pattern"]] +
+                                  [("" if r.get(c) is None else round(r[c], 3)) for c in cols[4:]])
+              liq = [r for r in rows if r["qvol"] >= 0.2]
+              L.append(f"PART D. EVERY COIN RANKED BY 2-MONTH SMOOTHNESS (as of {dstr(today - 1)}; full list of {len(rows)} coins in data5/smooth_list.csv)")
+              L.append("Score 0-100 blends: line fit, efficiency, one-sided vs the 10 SMA, few SMA crossings, tight channel, small gap to the SMA, no spikes, smooth SMA.")
+              L.append("Below: coins with at least $0.2M average daily volume over the last 3 days.")
+              for label, sel, n in (("TOP 40 OVERALL", liq, 40), ("TOP 30 BLEEDS (downtrend)", [r for r in liq if r["pattern"] == "bleed"], 30),
+                                    ("TOP 20 FLAT (sideways)", [r for r in liq if r["pattern"] == "flat"], 20)):
+                  L.append(f"-- {label} --")
+                  L.append(f"{'coin':10s}{'score60':>8s}{'score30':>8s}{'slope%/d':>9s}{'R2':>6s}{'sd%':>6s}{'x10':>5s}{'t30%':>7s}{'ago':>5s}{'vol $M':>8s}")
+                  for r in sel[:n]:
+                      gv = lambda k, fmt: (fmt % r[k]) if r.get(k) is not None else "-"
+                      L.append(f"{r['sym'][:-4]:10s}{r['score60']:8.0f}{gv('score30', '%.0f'):>8s}{gv('slope60', '%.2f'):>9s}{gv('r2_60', '%.2f'):>6s}"
+                               f"{gv('sd60', '%.1f'):>6s}{gv('x1060', '%.0f'):>5s}{gv('t30', '%.0f'):>7s}{gv('ago30', '%.0f'):>5s}{r['qvol']:8.1f}")
+              L.append("")
+
+
           def main():
               t0 = time.time()
               cd, cells = load()
@@ -511,7 +707,7 @@ jobs:
               pickkeys = [(c + "USDT", dnum(s)) for c, s in PICKS]
               syms = sorted({k[0] for k in cd})
               log(f"{len(cd)} coin-days, {len(syms)} symbols, events per cell: " + ", ".join(f"P{c[0]}V{c[1]}={len(v)}" for c, v in sorted(cells.items())))
-              daily = {}
+              daily, rolls = {}, {}
               with ThreadPoolExecutor(THREADS) as pool:
                   futs = {pool.submit(fetch_daily, s, today - 1): s for s in syms}
                   for i, f in enumerate(as_completed(futs), 1):
@@ -521,47 +717,52 @@ jobs:
                           daily[futs[f]] = {}
                       if i % 100 == 0:
                           log(f"{i}/{len(syms)} symbols of daily candles downloaded")
+              for s in syms:
+                  rolls[s] = roll_ranges(daily.get(s, {}))
+              log("rolling ranges done")
               feats = {}
               for (s, d) in cd:
+                  dd = daily.get(s, {})
                   try:
-                      feats[(s, d)] = coin_features(daily.get(s, {}), d)
+                      base = coin_features(dd, d) or {}
+                      px = dd[d][0] if d in dd else None
+                      base.update(new_features(dd, rolls[s], d, px))
+                      feats[(s, d)] = base
                   except Exception:
                       feats[(s, d)] = None
               log(f"features for {sum(1 for v in feats.values() if v)} of {len(feats)} coin-days")
-              L = ["RESEARCH RUN 4: your daily-chart criteria, measured", f"Built {dt.datetime.now(UTC):%Y-%m-%d %H:%M} UTC. Dev days {len(dev)} / holdout days {len(hold)}.", ""]
-              try:
-                  coin_report(L, cd, feats, pickkeys, dev, hold)
-              except Exception:
-                  L.append("PART A CRASHED\n" + traceback.format_exc())
-              try:
-                  alert_report(L, cd, cells, feats, pickkeys, dev, hold)
-              except Exception:
-                  L.append("PART B CRASHED\n" + traceback.format_exc())
+              add_filters(feats, dev)
+              L = ["RESEARCH RUN 5: smoothness score, 180-day tightest range, ranked coin list", f"Built {dt.datetime.now(UTC):%Y-%m-%d %H:%M} UTC. Dev days {len(dev)} / holdout days {len(hold)}.", ""]
+              for name, fn in (("PART C", lambda: pick_table(L, feats, cd, pickkeys)), ("PART D", lambda: smooth_list(L, daily, rolls, today)),
+                               ("PART A", lambda: coin_report(L, cd, feats, pickkeys, dev, hold)), ("PART B", lambda: alert_report(L, cd, cells, feats, pickkeys, dev, hold))):
+                  try:
+                      fn()
+                  except Exception:
+                      L.append(name + " CRASHED\n" + traceback.format_exc())
+                  with open("report5.txt", "w") as f:
+                      f.write("\n".join(L))
               L.append(f"Finished in {(time.time() - t0) / 60:.1f} min.")
-              L.append("")
-              L += LOG[-8:]
-              with open("report4.txt", "w") as f:
+              with open("report5.txt", "w") as f:
                   f.write("\n".join(L))
-              # keep the per-coin-day daily features for the next step
-              os.makedirs("data4", exist_ok=True)
-              keys = ["x10_30", "x10_45", "x20_30", "gap10", "mj30", "w30", "w60", "comp", "low30", "low60", "prev100", "prev50", "slope10", "adr14", "d90"]
-              with gzip.open("data4/dailyfeatures.csv.gz", "wt", newline="") as fh:
+              os.makedirs(OUT, exist_ok=True)
+              keys = sorted({k for f in feats.values() if f for k in f})
+              with gzip.open(f"{OUT}/coinday_features.csv.gz", "wt", newline="") as fh:
                   wr = csv.writer(fh)
                   wr.writerow(["sym", "day", "peak_pct"] + keys)
-                  for (s, d), f in feats.items():
+                  for (sy, d), f in feats.items():
                       if f:
-                          wr.writerow([s, dstr(d), round(cd[(s, d)][1], 1)] + [("" if f[k] is None else round(f[k], 3) if isinstance(f[k], float) else int(f[k])) for k in keys])
+                          wr.writerow([sy, dstr(d), round(cd[(sy, d)][1], 1)] + [("" if f.get(k) is None else round(f[k], 3) if isinstance(f[k], float) else int(f[k])) for k in keys])
 
 
           if __name__ == "__main__":
               try:
                   main()
               except Exception:
-                  with open("report4.txt", "w") as f:
-                      f.write("RUN 4 CRASHED\n" + traceback.format_exc() + "\n" + "\n".join(LOG[-20:]))
+                  with open("report5.txt", "w") as f:
+                      f.write("RUN 5 CRASHED\n" + traceback.format_exc() + "\n" + "\n".join(LOG[-20:]))
                   raise
           PY
-          head -80 report4.txt
+          head -60 report5.txt
 
       - name: Save results to repo
         if: always()
@@ -569,5 +770,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "Add research report 4" || echo "nothing to commit"
+          git commit -m "Add research report 5 and smoothness list" || echo "nothing to commit"
           git push
