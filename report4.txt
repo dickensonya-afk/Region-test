@@ -1,0 +1,163 @@
+RESEARCH RUN 4: your daily-chart criteria, measured
+Built 2026-12-13 14:48 UTC. Dev days 7 / holdout days 6.
+
+PART A. DAILY-CHART FEATURES, COIN-DAY LEVEL (no alerts involved)
+Population: every Binance-futures coin on the 13 fresh days = 10946 coin-days; 10805 have 45+ days of history.
+Other +100% coin-days on those days: 7. +30% coin-days: 93. Your hand-picked runners: 14.
+
+Medians (the day before the run):
+feature                            your 14  other +100%  +30% days  all coins
+crossings of 10SMA in 30d              3.0          4.0        4.0        4.0
+avg gap to 10SMA %                     6.6         14.1        9.8        4.9
+biggest daily move 30d %              13.0         47.0       30.1       10.3
+60d range %                          135.8       1041.9      199.3       73.0
+last-10d vs prior range                1.0          2.4        1.3        1.0
+open above 30d low %                   9.8         60.7       40.3        8.2
+distance to 90d high %               -56.3        -74.1      -45.3      -29.5
+ADR14 %                                8.3         34.5       15.4        7.1
+
+Share of each group passing each test (selection is NOT involved here; descriptive only):
+test                                          your 14 other100  +30% d    all  lift14  liftO
+closes cross 10SMA <=2x in 30d                    43%       0%     18%    33%    1.3x   0.0x
+closes cross 10SMA <=4x in 30d                    86%      71%     51%    59%    1.5x   1.2x
+closes cross 10SMA <=6x in 30d                    93%      86%     84%    82%    1.1x   1.0x
+closes cross 10SMA <=6x in 45d                    64%      29%     40%    52%    1.2x   0.6x
+closes cross 20SMA <=2x in 30d                    64%      29%     53%    59%    1.1x   0.5x
+avg gap to 10SMA <=4%                              0%       0%      5%    35%    0.0x   0.0x
+avg gap to 10SMA <=6%                             21%      14%     20%    65%    0.3x   0.2x
+avg gap to 10SMA <=8%                             86%      29%     39%    82%    1.0x   0.3x
+no daily close move >25% in 30d                   93%      14%     43%    88%    1.1x   0.2x
+no daily close move >40% in 30d                  100%      29%     69%    94%    1.1x   0.3x
+30d high/low range <=50%                           7%      14%     10%    52%    0.1x   0.3x
+60d high/low range <=80%                          14%      14%     14%    54%    0.3x   0.3x
+60d high/low range <=120%                         36%      29%     30%    72%    0.5x   0.4x
+compression: last-10d range <=0.7x prior           7%      14%      6%    11%    0.6x   1.3x
+compression: last-10d range <=0.85x prior         21%      14%     12%    26%    0.8x   0.6x
+open within 20% of 30d low                        86%      14%     34%    73%    1.2x   0.2x
+open within 40% of 30d low                       100%      29%     49%    88%    1.1x   0.3x
+open within 25% of 60d low                        93%      14%     31%    68%    1.4x   0.2x
+had a +100% day in last 120d                       0%      43%     28%     6%    0.0x   7.1x
+had a +50% day in last 120d                       36%      86%     62%    20%    1.8x   4.3x
+smooth: <=4 crossings and gap <=6%                14%      14%      6%    37%    0.4x   0.4x
+30%+ below 90d high                               93%      86%     68%    48%    1.9x   1.8x
+ADR14 >=10%                                       36%      86%     74%    20%    1.8x   4.2x
+
+Combination search on development days only (5894 coin-days, 5 other +100%, 14 picks), up to 3 tests;
+holdout = 5052 coin-days with 2 other +100% coin-days (small, treat as a sanity check).
+-- tests that pass at most 10% of all coins on a day --
+  had a +50% day in last 120d + ADR14 >=10%
+     dev: passes 9% of coins, your picks 3/14, other +100% 4/5 | holdout: passes 10%, +100% 2/2, +30% rate among passers 5.2% vs 1.0% overall
+  30%+ below 90d high + ADR14 >=10%
+     dev: passes 10% of coins, your picks 5/14, other +100% 3/5 | holdout: passes 21%, +100% 2/2, +30% rate among passers 3.5% vs 1.0% overall
+  had a +50% day in last 120d + 30%+ below 90d high + ADR14 >=10%
+     dev: passes 7% of coins, your picks 3/14, other +100% 3/5 | holdout: passes 9%, +100% 2/2, +30% rate among passers 5.1% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + had a +50% day in last 120d + ADR14 >=10%
+     dev: passes 7% of coins, your picks 3/14, other +100% 3/5 | holdout: passes 8%, +100% 2/2, +30% rate among passers 4.9% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + 30%+ below 90d high + ADR14 >=10%
+     dev: passes 7% of coins, your picks 5/14, other +100% 2/5 | holdout: passes 17%, +100% 2/2, +30% rate among passers 3.6% vs 1.0% overall
+  closes cross 10SMA <=6x in 45d + avg gap to 10SMA <=8% + 30%+ below 90d high
+     dev: passes 9% of coins, your picks 7/14, other +100% 1/5 | holdout: passes 28%, +100% 0/2, +30% rate among passers 0.2% vs 1.0% overall
+-- tests that pass at most 20% of all coins on a day --
+  closes cross 10SMA <=4x in 30d + 30%+ below 90d high
+     dev: passes 16% of coins, your picks 11/14, other +100% 2/5 | holdout: passes 46%, +100% 2/2, +30% rate among passers 1.0% vs 1.0% overall
+  closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d + 30%+ below 90d high
+     dev: passes 16% of coins, your picks 11/14, other +100% 2/5 | holdout: passes 46%, +100% 2/2, +30% rate among passers 1.0% vs 1.0% overall
+  ADR14 >=10%
+     dev: passes 18% of coins, your picks 5/14, other +100% 4/5 | holdout: passes 23%, +100% 2/2, +30% rate among passers 3.5% vs 1.0% overall
+  had a +50% day in last 120d + ADR14 >=10%
+     dev: passes 9% of coins, your picks 3/14, other +100% 4/5 | holdout: passes 10%, +100% 2/2, +30% rate among passers 5.2% vs 1.0% overall
+  closes cross 10SMA <=4x in 30d + no daily close move >40% in 30d + 30%+ below 90d high
+     dev: passes 14% of coins, your picks 11/14, other +100% 1/5 | holdout: passes 42%, +100% 0/2, +30% rate among passers 0.7% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + no daily close move >25% in 30d + 30%+ below 90d high
+     dev: passes 20% of coins, your picks 11/14, other +100% 1/5 | holdout: passes 52%, +100% 0/2, +30% rate among passers 0.6% vs 1.0% overall
+
+PART B. ALERT LEVEL: price/volume trigger + open interest + daily-chart tests
+Development: 7 fresh days + your 14 pick days; holdout: 6 fresh days (never used to choose).
+Other +100% coin-days: development 22, holdout 2. Counts 'live' = caught with fewer than 10 earlier passing alerts that day.
+
+Reference rules (fixed in advance):
+  P2V3 + no filter
+     dev: 233.4/day, reach 9/4/1%, picks 12/14, other+100% 17/22 | holdout: 366.5/day, reach 7/2/1%, +100% 2/2
+  P3V2 + OI up >=10% in 4h + 30%+ below 90d high (alert time)
+     dev: 13.9/day, reach 27/12/6%, picks 6/14, other+100% 10/22 | holdout: 20.7/day, reach 19/10/3%, +100% 2/2
+
+-- best rules with at most 10 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + OI up >=10% in 24h + had a +50% day in last 120d
+     dev: 9.4/day, reach 36/21/8%, picks 3/14 (live 2), other+100% 14/22 (live 14)
+     holdout: 11.7/day, reach 26/14/6%, +100% 2/2 (live 2), +30% coin-days 12/49
+  P5V2 + OI up >=5% in 4h + closes cross 10SMA <=4x in 30d
+     dev: 8.9/day, reach 34/16/10%, picks 4/14 (live 4), other+100% 11/22 (live 11)
+     holdout: 17.0/day, reach 19/6/2%, +100% 2/2 (live 2), +30% coin-days 13/49
+  P5V2 + OI up >=5% in 4h + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d
+     dev: 8.9/day, reach 34/16/10%, picks 4/14 (live 4), other+100% 11/22 (live 11)
+     holdout: 17.0/day, reach 19/6/2%, +100% 2/2 (live 2), +30% coin-days 13/49
+  P5V2 + OI up >=10% in 4h + had a +50% day in last 120d
+     dev: 9.3/day, reach 46/23/9%, picks 3/14 (live 2), other+100% 12/22 (live 12)
+     holdout: 7.5/day, reach 44/22/7%, +100% 2/2 (live 2), +30% coin-days 13/49
+  P5V2 + OI up >=5% in 4h + had a +50% day in last 120d + 30%+ below 90d high
+     dev: 9.7/day, reach 35/16/10%, picks 3/14 (live 2), other+100% 12/22 (live 12)
+     holdout: 12.3/day, reach 34/12/4%, +100% 2/2 (live 2), +30% coin-days 14/49
+  P5V2 + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 45d
+     dev: 8.6/day, reach 20/12/7%, picks 4/14 (live 3), other+100% 10/22 (live 10)
+     holdout: 42.3/day, reach 11/4/0%, +100% 1/2 (live 1), +30% coin-days 16/49
+
+-- best rules with at most 15 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + closes cross 10SMA <=4x in 30d
+     dev: 14.1/day, reach 25/13/8%, picks 6/14 (live 4), other+100% 13/22 (live 13)
+     holdout: 55.3/day, reach 11/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d
+     dev: 14.1/day, reach 25/13/8%, picks 6/14 (live 4), other+100% 13/22 (live 13)
+     holdout: 55.3/day, reach 11/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d
+     dev: 10.9/day, reach 22/14/8%, picks 6/14 (live 5), other+100% 13/22 (live 13)
+     holdout: 46.7/day, reach 10/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d
+     dev: 10.9/day, reach 22/14/8%, picks 6/14 (live 5), other+100% 13/22 (live 13)
+     holdout: 46.7/day, reach 10/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + OI up >=5% in 4h + had a +50% day in last 120d
+     dev: 14.1/day, reach 38/19/8%, picks 3/14 (live 2), other+100% 17/22 (live 16)
+     holdout: 14.5/day, reach 34/14/3%, +100% 2/2 (live 2), +30% coin-days 17/49
+  P5V2 + OI up >=5% in 4h + 30%+ below 90d high
+     dev: 12.7/day, reach 30/12/8%, picks 5/14 (live 4), other+100% 12/22 (live 12)
+     holdout: 23.5/day, reach 23/8/2%, +100% 2/2 (live 2), +30% coin-days 20/49
+
+-- best rules with at most 25 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + first alert of coin-day + closes cross 10SMA <=6x in 30d
+     dev: 20.3/day, reach 20/12/5%, picks 7/14 (live 3), other+100% 15/22 (live 14)
+     holdout: 65.3/day, reach 12/4/1%, +100% 2/2 (live 2), +30% coin-days 33/49
+  P5V2 + 30%+ below 90d high
+     dev: 21.1/day, reach 22/10/6%, picks 7/14 (live 3), other+100% 14/22 (live 12)
+     holdout: 80.3/day, reach 13/5/1%, +100% 2/2 (live 2), +30% coin-days 34/49
+  P5V2 + first alert of coin-day + 30%+ below 90d high
+     dev: 15.3/day, reach 21/11/7%, picks 7/14 (live 4), other+100% 14/22 (live 13)
+     holdout: 68.5/day, reach 12/4/0%, +100% 2/2 (live 2), +30% coin-days 34/49
+  P5V2 + first alert of coin-day + had a +50% day in last 120d
+     dev: 16.3/day, reach 27/15/7%, picks 3/14 (live 1), other+100% 19/22 (live 17)
+     holdout: 28.0/day, reach 21/9/1%, +100% 2/2 (live 2), +30% coin-days 23/49
+  P5V2 + 30%+ below 90d high (alert time) + 30%+ below 90d high
+     dev: 19.0/day, reach 19/8/5%, picks 6/14 (live 2), other+100% 14/22 (live 13)
+     holdout: 75.8/day, reach 13/5/1%, +100% 2/2 (live 2), +30% coin-days 30/49
+  P5V2 + closes cross 10SMA <=4x in 30d
+     dev: 14.1/day, reach 25/13/8%, picks 6/14 (live 4), other+100% 13/22 (live 13)
+     holdout: 55.3/day, reach 11/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+
+-- adding one daily-chart test to the best open-interest rule (P3V2 + OI up >=10% in 4h + 30%+ below 90d high) --
+  + 30%+ below 90d high: dev 13.4/day, reach 28/13/6%, picks 6/14, other+100% 10/22 | holdout 20.5/day, reach 20/10/3%, +100% 2/2
+  + had a +50% day in last 120d: dev 9.6/day, reach 33/16/9%, picks 3/14, other+100% 10/22 | holdout 11.0/day, reach 27/17/6%, +100% 2/2
+  + closes cross 10SMA <=6x in 30d: dev 10.3/day, reach 26/14/6%, picks 5/14, other+100% 7/22 | holdout 18.5/day, reach 20/9/3%, +100% 2/2
+  + ADR14 >=10%: dev 7.9/day, reach 36/16/7%, picks 2/14, other+100% 9/22 | holdout 12.7/day, reach 25/12/4%, +100% 2/2
+  + closes cross 10SMA <=4x in 30d: dev 7.4/day, reach 27/15/8%, picks 4/14, other+100% 6/22 | holdout 15.2/day, reach 18/8/3%, +100% 2/2
+  + avg gap to 10SMA <=8%: dev 6.0/day, reach 19/10/5%, picks 5/14, other+100% 5/22 | holdout 8.0/day, reach 10/4/2%, +100% 0/2
+  + no daily close move >40% in 30d: dev 9.3/day, reach 25/9/3%, picks 6/14, other+100% 4/22 | holdout 16.3/day, reach 16/7/2%, +100% 0/2
+  + open within 40% of 30d low: dev 8.9/day, reach 24/10/5%, picks 6/14, other+100% 4/22 | holdout 17.2/day, reach 17/10/4%, +100% 2/2
+
+Finished in 1.7 min.
+
+300/842 symbols of daily candles downloaded
+400/842 symbols of daily candles downloaded
+500/842 symbols of daily candles downloaded
+600/842 symbols of daily candles downloaded
+700/842 symbols of daily candles downloaded
+800/842 symbols of daily candles downloaded
+features for 20858 of 21048 coin-days
+scored 11628 candidate rules on development days
