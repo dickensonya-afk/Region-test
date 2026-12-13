@@ -1,0 +1,305 @@
+RESEARCH RUN 5: smoothness score, 180-day tightest range, ranked coin list
+Built 2026-12-13 19:49 UTC. Dev days 7 / holdout days 6.
+
+PART C. YOUR 14 RUNNERS: smoothness score the day before the run, and rank among every coin that day
+coin            day  s30  s60 best  rank60  slope60    R2    ER   sd%   t30%  ago
+IRYS     2026-10-21   67   27   74 top 80%     0.06  0.01  0.06   8.4     23   32
+FIGHT    2026-11-29   50   23   50 top 95%    -0.37  0.20  0.10  12.9     33   73
+ONE      2026-09-16   40   32   57 top 69%    -1.31  0.75  0.21  13.2     25  136
+POWER    2026-12-05   30   42   44 top 73%    -0.96  0.83  0.28   7.6     33   27
+EDEN     2026-12-08   37   44   46 top 67%    -0.92  0.87  0.20   6.1     23  133
+ZETA     2026-12-05   49   62   62 top 24%    -1.12  0.95  0.43   4.6     23  134
+AT       2026-12-11   50   44   50 top 63%    -2.32  0.93  0.41  11.5     21  143
+BIRB     2026-10-21   71   26   71 top 83%    -0.09  0.03  0.06   9.9     28  148
+MEME     2026-12-02   65   67   67  top 5%    -1.39  0.97  0.44   4.2     16  111
+DOOD     2026-10-20   70   23   76 top 90%     0.21  0.08  0.03  12.4     20   85
+IOTX     2026-12-09   49   52   54 top 46%    -1.33  0.92  0.32   6.7     31   49
+ORDER    2026-10-24   64   22   64 top 89%     0.03  0.00  0.04   9.3     26   97
+MANTRA   2026-11-25   63   55   65 top 47%    -1.57  0.88  0.60  10.1     31   27
+EUL      2026-11-30   71   61   71 top 36%    -1.26  0.94  0.37   5.4     16  130
+Median rank of your runners: top 68% of coins that day (50% would mean no better than random).
+
+PART D. EVERY COIN RANKED BY 2-MONTH SMOOTHNESS (as of 2026-12-12; full list of 841 coins in data5/smooth_list.csv)
+Score 0-100 blends: line fit, efficiency, one-sided vs the 10 SMA, few SMA crossings, tight channel, small gap to the SMA, no spikes, smooth SMA.
+Below: coins with at least $0.2M average daily volume over the last 3 days.
+-- TOP 40 OVERALL --
+coin       score60 score30 slope%/d    R2   sd%  x10   t30%  ago  vol $M
+DIS             72      79     0.35  0.91   1.9    8      7   77     2.2
+SUN             71      72    -0.45  0.91   2.5    7      6   50     0.5
+SPELL           70      67    -1.03  0.96   3.4    0     16  116     0.6
+ACH             68      60    -1.10  0.97   3.6    2     18  141     0.7
+ENS             67      68    -1.35  0.97   4.0    2     18  122     1.5
+HD              66      55     0.25  0.71   2.8    3     10  129     0.5
+COPPER          66      51    -0.38  0.86   2.7   10      6   98    17.8
+MASK            66      65    -1.22  0.95   4.9    2     18  118     0.7
+ETH             65      66    -1.05  0.93   4.9    3      9  118  4705.4
+BYD             65      72    -0.57  0.84   4.3    3     15   52     1.2
+SANTOS          65      56    -1.03  0.95   4.0    1     15  116     2.7
+1INCH           65      64    -1.32  0.96   4.4    4     12  114     0.9
+CC              65      60    -0.86  0.94   3.6    7     27  146     4.5
+MANA            65      57    -1.07  0.96   3.8    6     14  117     1.3
+TRX             65      68    -0.39  0.82   3.1    9      4  125    27.9
+SPY             65      54    -0.14  0.69   1.6    8      3   99   160.0
+CTSI            64      59    -1.17  0.96   4.2    1     18  139     1.6
+LUNA2           64      55    -0.95  0.94   4.1    3     21  148     1.4
+1000SHIB        64      57    -0.91  0.94   4.0    4     13  141    12.8
+CHZ             64      59    -1.28  0.97   4.0    2     22   84     2.2
+VTHO            64      59    -1.19  0.96   4.4    2     21  139     0.8
+SLP             64      51    -0.88  0.94   3.9    4     18  131     0.4
+COST            64      68     0.21  0.67   2.5    7      5   70     3.5
+BNT             64      59    -1.02  0.94   4.3    6     12  133     0.3
+ADA             64      57    -1.09  0.96   3.7    6     28  131    62.9
+1000FLOKI       64      69    -1.09  0.94   4.8    4     17  124     2.1
+ILV             64      59    -1.09  0.95   4.1    6     17  121     0.5
+ATOM            63      62    -1.00  0.95   3.9    4     19  139     7.4
+PENDLE          63      62    -1.50  0.97   4.9    0     23  134     4.2
+GMT             63      53    -1.03  0.95   4.0    4     21  143     0.8
+KAIA            63      62    -0.98  0.93   4.7    4     19  147     1.1
+XLM             63      56    -0.86  0.94   3.9    5     22  129    45.3
+KSM             63      56    -1.38  0.97   4.2    2     18  114     0.8
+GAS             63      52    -0.79  0.93   3.8    6     19  115     0.6
+KNC             63      58    -0.82  0.93   4.0    6     15  114     0.4
+PAXG            63      45    -0.25  0.69   2.9    6      6  135    54.8
+OGN             63      58    -1.19  0.96   4.3    5     18   84     0.7
+XAUT            63      45    -0.24  0.68   2.9    6      6  134    32.1
+FLOW            62      61    -1.85  0.97   5.5    1     17  147     0.6
+LPT             62      51    -1.21  0.95   4.7    2     19  142     1.1
+-- TOP 30 BLEEDS (downtrend) --
+coin       score60 score30 slope%/d    R2   sd%  x10   t30%  ago  vol $M
+SUN             71      72    -0.45  0.91   2.5    7      6   50     0.5
+SPELL           70      67    -1.03  0.96   3.4    0     16  116     0.6
+ACH             68      60    -1.10  0.97   3.6    2     18  141     0.7
+ENS             67      68    -1.35  0.97   4.0    2     18  122     1.5
+COPPER          66      51    -0.38  0.86   2.7   10      6   98    17.8
+MASK            66      65    -1.22  0.95   4.9    2     18  118     0.7
+ETH             65      66    -1.05  0.93   4.9    3      9  118  4705.4
+BYD             65      72    -0.57  0.84   4.3    3     15   52     1.2
+SANTOS          65      56    -1.03  0.95   4.0    1     15  116     2.7
+1INCH           65      64    -1.32  0.96   4.4    4     12  114     0.9
+CC              65      60    -0.86  0.94   3.6    7     27  146     4.5
+MANA            65      57    -1.07  0.96   3.8    6     14  117     1.3
+TRX             65      68    -0.39  0.82   3.1    9      4  125    27.9
+CTSI            64      59    -1.17  0.96   4.2    1     18  139     1.6
+LUNA2           64      55    -0.95  0.94   4.1    3     21  148     1.4
+1000SHIB        64      57    -0.91  0.94   4.0    4     13  141    12.8
+CHZ             64      59    -1.28  0.97   4.0    2     22   84     2.2
+VTHO            64      59    -1.19  0.96   4.4    2     21  139     0.8
+SLP             64      51    -0.88  0.94   3.9    4     18  131     0.4
+BNT             64      59    -1.02  0.94   4.3    6     12  133     0.3
+ADA             64      57    -1.09  0.96   3.7    6     28  131    62.9
+1000FLOKI       64      69    -1.09  0.94   4.8    4     17  124     2.1
+ILV             64      59    -1.09  0.95   4.1    6     17  121     0.5
+ATOM            63      62    -1.00  0.95   3.9    4     19  139     7.4
+PENDLE          63      62    -1.50  0.97   4.9    0     23  134     4.2
+GMT             63      53    -1.03  0.95   4.0    4     21  143     0.8
+KAIA            63      62    -0.98  0.93   4.7    4     19  147     1.1
+XLM             63      56    -0.86  0.94   3.9    5     22  129    45.3
+KSM             63      56    -1.38  0.97   4.2    2     18  114     0.8
+GAS             63      52    -0.79  0.93   3.8    6     19  115     0.6
+-- TOP 20 FLAT (sideways) --
+coin       score60 score30 slope%/d    R2   sd%  x10   t30%  ago  vol $M
+HD              66      55     0.25  0.71   2.8    3     10  129     0.5
+SPY             65      54    -0.14  0.69   1.6    8      3   99   160.0
+COST            64      68     0.21  0.67   2.5    7      5   70     3.5
+PAXG            63      45    -0.25  0.69   2.9    6      6  135    54.8
+XAUT            63      45    -0.24  0.68   2.9    6      6  134    32.1
+QQQ             61      48    -0.22  0.71   2.4    8      3   86   465.1
+BRKB            61      54     0.15  0.55   2.3    7      3   91     1.2
+XAU             59      45    -0.24  0.65   3.0    8      6  134  2252.2
+XLE             59      54    -0.24  0.64   3.1    7      9   78     0.8
+EWJ             59      55    -0.14  0.54   2.3    6      5   65     2.0
+JPM             59      65    -0.16  0.58   2.4    8      5   91     0.9
+WMT             59      54     0.14  0.53   2.3    9      7   73     1.6
+V               58      61     0.11  0.54   1.8   11      6   69     0.8
+EBAY            57      80    -0.24  0.69   2.8   13      9   62     0.6
+NFLX            57      45    -0.27  0.65   3.4    9     11   91    10.7
+KO              55      69     0.07  0.29   1.8    6      4   77     1.0
+PDD             54      58     0.20  0.51   3.3    5      8   65     0.6
+GS              54      58    -0.22  0.57   3.3   10      7   98     0.5
+TTWO            54      49     0.29  0.62   4.0    7     10   58     2.6
+LLY             53      52     0.19  0.47   3.4    9      7   59     2.2
+
+PART A. DAILY-CHART FEATURES, COIN-DAY LEVEL (no alerts involved)
+Population: every Binance-futures coin on the 13 fresh days = 10946 coin-days; 10946 have 45+ days of history.
+Other +100% coin-days on those days: 7. +30% coin-days: 93. Your hand-picked runners: 14.
+
+Medians (the day before the run):
+feature                            your 14  other +100%  +30% days  all coins
+crossings of 10SMA in 30d              3.0          4.0        4.0        4.0
+avg gap to 10SMA %                     6.6         14.1        9.8        4.9
+biggest daily move 30d %              13.0         47.0       30.6       10.2
+60d range %                          135.8       1041.9      199.3       73.0
+last-10d vs prior range                1.0          2.4        1.3        1.0
+open above 30d low %                   9.8         60.7       40.3        8.2
+distance to 90d high %               -56.3        -74.1      -45.3      -29.5
+ADR14 %                                8.3         34.5       15.4        7.1
+smooth score 30d                      56.6         39.8       38.0       52.3
+smooth score 60d                      42.9         21.7       32.7       43.1
+best smooth score                     62.8         45.0       47.0       60.7
+slope 60d %/day                       -1.0         -0.3        0.1        0.0
+R2 of line 60d                         0.8          0.2        0.5        0.4
+efficiency ratio 60d                   0.2          0.2        0.2        0.1
+channel sd 60d %                       8.8         24.9       13.0        6.7
+share on one side of SMA10 60d         0.7          0.6        0.6        0.7
+tightest 14d range in 180d %          13.4         21.9       15.0       10.7
+tightest 30d range in 180d %          24.1         38.5       31.6       19.5
+tightest 60d range in 180d %          41.6         68.5       55.0       36.7
+days since tightest 30d              104.0        101.0       85.5       81.0
+price vs its high %                  -45.9          5.0       -0.9       -4.0
+
+Share of each group passing each test (selection is NOT involved here; descriptive only):
+test                                          your 14 other100  +30% d    all  lift14  liftO
+closes cross 10SMA <=2x in 30d                    43%       0%     18%    33%    1.3x   0.0x
+closes cross 10SMA <=4x in 30d                    86%      71%     51%    59%    1.5x   1.2x
+closes cross 10SMA <=6x in 30d                    93%      86%     84%    82%    1.1x   1.0x
+closes cross 10SMA <=6x in 45d                    64%      29%     40%    52%    1.2x   0.6x
+closes cross 20SMA <=2x in 30d                    64%      29%     53%    59%    1.1x   0.5x
+avg gap to 10SMA <=4%                              0%       0%      5%    35%    0.0x   0.0x
+avg gap to 10SMA <=6%                             21%      14%     20%    65%    0.3x   0.2x
+avg gap to 10SMA <=8%                             86%      29%     39%    82%    1.0x   0.3x
+no daily close move >25% in 30d                   93%      14%     43%    89%    1.0x   0.2x
+no daily close move >40% in 30d                  100%      29%     69%    95%    1.1x   0.3x
+30d high/low range <=50%                           7%      14%     10%    52%    0.1x   0.3x
+60d high/low range <=80%                          14%      14%     14%    54%    0.3x   0.3x
+60d high/low range <=120%                         36%      29%     30%    72%    0.5x   0.4x
+compression: last-10d range <=0.7x prior           7%      14%      6%    11%    0.6x   1.3x
+compression: last-10d range <=0.85x prior         21%      14%     12%    26%    0.8x   0.6x
+open within 20% of 30d low                        86%      14%     34%    73%    1.2x   0.2x
+open within 40% of 30d low                       100%      29%     49%    88%    1.1x   0.3x
+open within 25% of 60d low                        93%      14%     31%    68%    1.4x   0.2x
+had a +100% day in last 120d                       0%      43%     28%     6%    0.0x   7.1x
+had a +50% day in last 120d                       36%      86%     62%    20%    1.8x   4.3x
+smooth: <=4 crossings and gap <=6%                14%      14%      6%    37%    0.4x   0.4x
+30%+ below 90d high                               93%      86%     68%    48%    1.9x   1.8x
+ADR14 >=10%                                       36%      86%     74%    20%    1.8x   4.2x
+smooth score 30d in top 20% (>= 62)               50%       0%      4%    31%    1.6x   0.0x
+smooth score 30d in top 10% (>= 65)               36%       0%      4%    13%    2.7x   0.0x
+smooth score 30d in top 5% (>= 70)                14%       0%      0%     6%    2.3x   0.0x
+smooth score 60d in top 20% (>= 58)               21%       0%      1%    25%    0.9x   0.0x
+smooth score 60d in top 10% (>= 62)                7%       0%      0%    18%    0.4x   0.0x
+smooth score 60d in top 5% (>= 62)                 7%       0%      0%    18%    0.4x   0.0x
+best smooth score in top 20% (>= 66)              36%       0%      3%    23%    1.6x   0.0x
+best smooth score in top 10% (>= 72)              14%       0%      1%    10%    1.4x   0.0x
+best smooth score in top 5% (>= 76)                7%       0%      0%     4%    1.8x   0.0x
+bleed: slope60 <= -0.3%/day                       71%      43%     38%    33%    2.2x   1.3x
+flat: |slope60| < 0.3%/day                        29%      43%     23%    43%    0.7x   1.0x
+bleed and score60 in top 10%                       7%       0%      0%     4%    1.9x   0.0x
+channel sd 60d <= 3%                               0%       0%      0%    20%    0.0x   0.0x
+R2 of 60d line >= 0.8                             57%       0%     19%    21%    2.7x   0.0x
+tightest 14d range in 180d <= 12%                 36%       0%     26%    58%    0.6x   0.0x
+tightest 14d range in 180d <= 20%                 93%      43%     74%    90%    1.0x   0.5x
+tightest 30d range in 180d <= 25%                 50%      14%     34%    67%    0.7x   0.2x
+tightest 30d range in 180d <= 40%                100%      57%     75%    89%    1.1x   0.6x
+tightest 60d range in 180d <= 40%                 43%      14%     22%    50%    0.9x   0.3x
+tightest 60d range in 180d <= 60%                 93%      43%     55%    76%    1.2x   0.6x
+
+Combination search on development days only (5894 coin-days, 5 other +100%, 14 picks), up to 3 tests;
+holdout = 5052 coin-days with 2 other +100% coin-days (small, treat as a sanity check).
+-- tests that pass at most 10% of all coins on a day --
+  had a +50% day in last 120d + ADR14 >=10%
+     dev: passes 9% of coins, your picks 3/14, other +100% 4/5 | holdout: passes 10%, +100% 2/2, +30% rate among passers 5.2% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + ADR14 >=10% + tightest 60d range in 180d <= 60%
+     dev: passes 8% of coins, your picks 5/14, other +100% 3/5 | holdout: passes 11%, +100% 0/2, +30% rate among passers 2.5% vs 1.0% overall
+  30%+ below 90d high + ADR14 >=10%
+     dev: passes 10% of coins, your picks 5/14, other +100% 3/5 | holdout: passes 21%, +100% 2/2, +30% rate among passers 3.5% vs 1.0% overall
+  30%+ below 90d high + bleed: slope60 <= -0.3%/day + tightest 30d range in 180d <= 40%
+     dev: passes 7% of coins, your picks 10/14, other +100% 1/5 | holdout: passes 50%, +100% 1/2, +30% rate among passers 0.8% vs 1.0% overall
+  bleed: slope60 <= -0.3%/day + tightest 30d range in 180d <= 40%
+     dev: passes 8% of coins, your picks 10/14, other +100% 1/5 | holdout: passes 53%, +100% 1/2, +30% rate among passers 0.8% vs 1.0% overall
+  closes cross 10SMA <=4x in 30d + 30%+ below 90d high + tightest 60d range in 180d <= 60%
+     dev: passes 9% of coins, your picks 10/14, other +100% 1/5 | holdout: passes 36%, +100% 0/2, +30% rate among passers 0.7% vs 1.0% overall
+-- tests that pass at most 20% of all coins on a day --
+  30%+ below 90d high + tightest 30d range in 180d <= 40% + tightest 60d range in 180d <= 60%
+     dev: passes 16% of coins, your picks 12/14, other +100% 2/5 | holdout: passes 52%, +100% 0/2, +30% rate among passers 0.8% vs 1.0% overall
+  30%+ below 90d high + tightest 60d range in 180d <= 60%
+     dev: passes 17% of coins, your picks 12/14, other +100% 2/5 | holdout: passes 53%, +100% 0/2, +30% rate among passers 0.7% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + 30%+ below 90d high + tightest 30d range in 180d <= 40%
+     dev: passes 19% of coins, your picks 12/14, other +100% 2/5 | holdout: passes 55%, +100% 1/2, +30% rate among passers 1.0% vs 1.0% overall
+  closes cross 10SMA <=6x in 30d + 30%+ below 90d high + tightest 60d range in 180d <= 60%
+     dev: passes 14% of coins, your picks 11/14, other +100% 2/5 | holdout: passes 47%, +100% 0/2, +30% rate among passers 0.8% vs 1.0% overall
+  closes cross 10SMA <=4x in 30d + 30%+ below 90d high
+     dev: passes 16% of coins, your picks 11/14, other +100% 2/5 | holdout: passes 46%, +100% 2/2, +30% rate among passers 1.0% vs 1.0% overall
+  closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d + 30%+ below 90d high
+     dev: passes 16% of coins, your picks 11/14, other +100% 2/5 | holdout: passes 46%, +100% 2/2, +30% rate among passers 1.0% vs 1.0% overall
+
+PART B. ALERT LEVEL: price/volume trigger + open interest + daily-chart tests
+Development: 7 fresh days + your 14 pick days; holdout: 6 fresh days (never used to choose).
+Other +100% coin-days: development 22, holdout 2. Counts 'live' = caught with fewer than 10 earlier passing alerts that day.
+
+Reference rules (fixed in advance):
+  P2V3 + no filter
+     dev: 233.4/day, reach 9/4/1%, picks 12/14, other+100% 17/22 | holdout: 366.5/day, reach 7/2/1%, +100% 2/2
+  P3V2 + OI up >=10% in 4h + 30%+ below 90d high (alert time)
+     dev: 13.9/day, reach 27/12/6%, picks 6/14, other+100% 10/22 | holdout: 20.7/day, reach 19/10/3%, +100% 2/2
+
+-- best rules with at most 10 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d + tightest 30d range in 180d <= 40%
+     dev: 9.0/day, reach 25/16/10%, picks 6/14 (live 6), other+100% 12/22 (live 12)
+     holdout: 35.3/day, reach 9/2/0%, +100% 1/2 (live 1), +30% coin-days 12/49
+  P5V2 + OI up >=10% in 24h + had a +50% day in last 120d
+     dev: 9.4/day, reach 36/21/8%, picks 3/14 (live 2), other+100% 14/22 (live 14)
+     holdout: 11.7/day, reach 26/14/6%, +100% 2/2 (live 2), +30% coin-days 12/49
+  P5V2 + closes cross 10SMA <=4x in 30d + tightest 60d range in 180d <= 60%
+     dev: 9.7/day, reach 31/18/12%, picks 6/14 (live 5), other+100% 9/22 (live 9)
+     holdout: 34.2/day, reach 9/1/0%, +100% 0/2 (live 0), +30% coin-days 8/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d + tightest 60d range in 180d <= 60%
+     dev: 7.0/day, reach 31/20/12%, picks 6/14 (live 6), other+100% 9/22 (live 9)
+     holdout: 29.0/day, reach 9/2/0%, +100% 0/2 (live 0), +30% coin-days 8/49
+  P5V2 + first alert of coin-day + 30%+ below 90d high + tightest 60d range in 180d <= 60%
+     dev: 6.9/day, reach 33/19/12%, picks 7/14 (live 6), other+100% 7/22 (live 7)
+     holdout: 42.0/day, reach 10/2/0%, +100% 0/2 (live 0), +30% coin-days 15/49
+  P5V2 + 30%+ below 90d high + tightest 60d range in 180d <= 60%
+     dev: 10.0/day, reach 31/16/11%, picks 7/14 (live 5), other+100% 7/22 (live 6)
+     holdout: 47.8/day, reach 11/3/1%, +100% 0/2 (live 0), +30% coin-days 15/49
+
+-- best rules with at most 15 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + closes cross 10SMA <=4x in 30d
+     dev: 14.1/day, reach 25/13/8%, picks 6/14 (live 4), other+100% 13/22 (live 13)
+     holdout: 55.3/day, reach 11/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d
+     dev: 14.1/day, reach 25/13/8%, picks 6/14 (live 4), other+100% 13/22 (live 13)
+     holdout: 55.3/day, reach 11/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d
+     dev: 10.9/day, reach 22/14/8%, picks 6/14 (live 5), other+100% 13/22 (live 13)
+     holdout: 46.7/day, reach 10/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=4x in 30d + closes cross 10SMA <=6x in 30d
+     dev: 10.9/day, reach 22/14/8%, picks 6/14 (live 5), other+100% 13/22 (live 13)
+     holdout: 46.7/day, reach 10/3/1%, +100% 2/2 (live 2), +30% coin-days 19/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=6x in 30d + tightest 60d range in 180d <= 60%
+     dev: 12.3/day, reach 28/17/8%, picks 7/14 (live 5), other+100% 11/22 (live 11)
+     holdout: 39.7/day, reach 11/3/0%, +100% 0/2 (live 0), +30% coin-days 15/49
+  P5V2 + OI up >=5% in 4h + had a +50% day in last 120d
+     dev: 14.1/day, reach 38/19/8%, picks 3/14 (live 2), other+100% 17/22 (live 16)
+     holdout: 14.5/day, reach 34/14/3%, +100% 2/2 (live 2), +30% coin-days 17/49
+
+-- best rules with at most 25 alerts a day on development days (must include at least one daily-chart test) --
+  P5V2 + first alert of coin-day + tightest 30d range in 180d <= 40%
+     dev: 22.3/day, reach 23/12/5%, picks 8/14 (live 4), other+100% 15/22 (live 14)
+     holdout: 61.8/day, reach 11/3/0%, +100% 1/2 (live 1), +30% coin-days 28/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=6x in 30d
+     dev: 20.3/day, reach 20/12/5%, picks 7/14 (live 3), other+100% 15/22 (live 14)
+     holdout: 65.3/day, reach 12/4/1%, +100% 2/2 (live 2), +30% coin-days 33/49
+  P5V2 + closes cross 10SMA <=6x in 30d + tightest 30d range in 180d <= 40%
+     dev: 22.3/day, reach 27/13/6%, picks 7/14 (live 3), other+100% 14/22 (live 13)
+     holdout: 61.3/day, reach 12/3/0%, +100% 1/2 (live 1), +30% coin-days 23/49
+  P5V2 + first alert of coin-day + closes cross 10SMA <=6x in 30d + tightest 30d range in 180d <= 40%
+     dev: 16.7/day, reach 22/13/6%, picks 7/14 (live 4), other+100% 14/22 (live 13)
+     holdout: 51.5/day, reach 11/3/0%, +100% 1/2 (live 1), +30% coin-days 23/49
+  P5V2 + 30%+ below 90d high
+     dev: 21.1/day, reach 22/10/6%, picks 7/14 (live 3), other+100% 14/22 (live 12)
+     holdout: 80.3/day, reach 13/5/1%, +100% 2/2 (live 2), +30% coin-days 34/49
+  P5V2 + first alert of coin-day + 30%+ below 90d high
+     dev: 15.3/day, reach 21/11/7%, picks 7/14 (live 4), other+100% 14/22 (live 13)
+     holdout: 68.5/day, reach 12/4/0%, +100% 2/2 (live 2), +30% coin-days 34/49
+
+-- adding one daily-chart test to the best open-interest rule (P3V2 + OI up >=10% in 4h + 30%+ below 90d high) --
+  + 30%+ below 90d high: dev 13.4/day, reach 28/13/6%, picks 6/14, other+100% 10/22 | holdout 20.5/day, reach 20/10/3%, +100% 2/2
+  + had a +50% day in last 120d: dev 9.6/day, reach 33/16/9%, picks 3/14, other+100% 10/22 | holdout 11.0/day, reach 27/17/6%, +100% 2/2
+  + tightest 30d range in 180d <= 40%: dev 9.1/day, reach 31/12/8%, picks 6/14, other+100% 7/22 | holdout 15.2/day, reach 23/10/3%, +100% 1/2
+  + closes cross 10SMA <=6x in 30d: dev 10.3/day, reach 26/14/6%, picks 5/14, other+100% 7/22 | holdout 18.5/day, reach 20/9/3%, +100% 2/2
+  + ADR14 >=10%: dev 7.9/day, reach 36/16/7%, picks 2/14, other+100% 9/22 | holdout 12.7/day, reach 25/12/4%, +100% 2/2
+  + tightest 14d range in 180d <= 20%: dev 9.4/day, reach 29/12/8%, picks 6/14, other+100% 5/22 | holdout 15.0/day, reach 20/9/2%, +100% 0/2
+  + tightest 60d range in 180d <= 60%: dev 6.0/day, reach 33/19/12%, picks 6/14, other+100% 5/22 | holdout 10.2/day, reach 21/8/3%, +100% 0/2
+  + closes cross 10SMA <=4x in 30d: dev 7.4/day, reach 27/15/8%, picks 4/14, other+100% 6/22 | holdout 15.2/day, reach 18/8/3%, +100% 2/2
+
+Finished in 2.4 min.
