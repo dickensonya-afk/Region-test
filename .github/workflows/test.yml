@@ -66,7 +66,7 @@ jobs:
           LOG, ERRS = [], Counter()
 
           FIELDS = ("sym day t pct p10 vm q10 vol24 range24 range6 pday hl hit30 hit50 hit100 prev_runner dist30 "
-                    "dist90 rng14 rng30 first conf cluster dip30").split()
+                    "dist90 rng14 rng30 first conf cluster dip30 adr14").split()
           Ev = namedtuple("Ev", FIELDS)
 
 
@@ -228,7 +228,7 @@ jobs:
               """prev_runner (a +100% day with a +50% close in the last 90 days), distance below 30/90 day high, ranges."""
               days = [x for x in range(d - 90, d) if x in daily]
               if len(days) < 14:
-                  return None, None, None, None, None
+                  return None, None, None, None, None, None
               prev = any(daily[x][1] >= 2 * daily[x][0] and daily[x][3] >= 1.5 * daily[x][0] for x in days)
 
               def hi(n):
@@ -240,7 +240,9 @@ jobs:
                   lo = [daily[x][2] for x in days if x >= d - n]
                   return (max(h) / min(lo) - 1) * 100 if h and min(lo) > 0 else None
               h30, h90 = hi(30), hi(90)
-              return (prev, (price / h30 - 1) * 100 if h30 else None, (price / h90 - 1) * 100 if h90 else None,
+              last14 = [daily[x] for x in days if x >= d - 14 and daily[x][2] > 0]
+              adr = sum((v[1] / v[2] - 1) * 100 for v in last14) / len(last14) if len(last14) >= 10 else None
+              return (adr, prev, (price / h30 - 1) * 100 if h30 else None, (price / h90 - 1) * 100 if h90 else None,
                       rng(14), rng(30))
 
 
@@ -320,8 +322,8 @@ jobs:
                               f = feats(i, s, pct)
                               c = f["ctx"]
                               ev[(P, V)].append(Ev(sym, d, rows[i][0], pct, s[0], s[1], f["q10"], f["vol24"], f["range24"],
-                                                   f["range6"], f["pday"], f["hl"], f["hit30"], f["hit50"], f["hit100"], c[0], c[1], c[2],
-                                                   c[3], c[4], 0, conf, 0, f["dip"]))
+                                                   f["range6"], f["pday"], f["hl"], f["hit30"], f["hit50"], f["hit100"], c[1], c[2], c[3],
+                                                   c[4], c[5], 0, conf, 0, f["dip"], c[0]))
               return "ok", ev, info
 
 
@@ -382,6 +384,8 @@ jobs:
                   F.append((f"{-x}%+ below 90d high", le("dist90", x)))
               for x in (40, 80):
                   F.append((f"14d range<={x}%", le("rng14", x)))
+              for x in (5, 10, 15, 20):
+                  F.append((f"ADR(14d)>={x}%", ge("adr14", x)))
               F.append(("first alert of coin today", lambda e: bool(e.first)))
               F.append(("at most +10% above open", le("pct", X_TIGHT)))
               return F
@@ -532,7 +536,7 @@ jobs:
               ctrl_e = [e for e in evs if e.day in R["ctrl"]]
               cols = [("vol x", "vm"), ("10m $", "q10"), ("24h $vol", "vol24"), ("24h rng%", "range24"),
                       ("6h rng%", "range6"), ("yday%", "pday"), ("hi-lows", "hl"), ("others", "cluster"),
-                      ("dist90%", "dist90"), ("rng14%", "rng14"), ("dip30%", "dip30")]
+                      ("dist90%", "dist90"), ("rng14%", "rng14"), ("dip30%", "dip30"), ("ADR14%", "adr14")]
 
               def medof(es, attr):
                   v = [getattr(e, attr) for e in es if getattr(e, attr) is not None]
