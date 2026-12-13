@@ -1,0 +1,431 @@
+RESEARCH RUN 3. Universe: Binance USDT perpetuals. Alerts are counted over all 24 hours (no trading-hours rule). Times are UTC days.
+Symbols 937 (bucket listing); with data 842; no data 95; skipped for time 0.
+FRESH days (never used before): 2026-09-14, 2026-09-25, 2026-09-28, 2026-10-09, 2026-10-12, 2026-10-23, 2026-10-26, 2026-11-06, 2026-11-09, 2026-11-20, 2026-11-23, 2026-12-04, 2026-12-07
+  development half (filters may be searched on these + your runner days): 2026-09-14, 2026-09-25, 2026-09-28, 2026-10-09, 2026-10-12, 2026-10-23, 2026-10-26
+  holdout half (only checked, never searched): 2026-11-06, 2026-11-09, 2026-11-20, 2026-11-23, 2026-12-04, 2026-12-07
+
+== 0. DATASETS FOUND (a dataset not listed here was NOT available and its filters are empty) ==
+  spot klines (spot CVD): 364 coins, 22907520 rows; no header row
+  metrics (open interest): 763 coins, 8759595 rows; columns: create_time,symbol,sum_open_interest,sum_open_interest_value,count_toptrader_long_short_ratio,sum_toptrader_long_short_ratio,count_long_short_ratio,sum_taker_long_short_vol_ratio
+  premiumIndexKlines (funding pressure): 720 coins, 752817 rows; columns: open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore
+  bookDepth (order book): NOT FOUND
+  fundingRate (monthly): 714 coins, 319365 rows; columns: calc_time,funding_interval_hours,last_funding_rate
+
+== 1. FIXED RULES, TESTED ON DAYS THEY WERE NEVER TUNED ON (all fresh days) ==
+Rules were fixed from run 2. 'other +100% days' = coin-days that went +100% from their open that day.
+- P2V3, no filter (reference)
+    fresh days: all: alerts/day 294.8, reach +30 8%, +50 3%, +100 1% | +100% days 7/7 (0 live first-come), +30% days 89/93
+    your 14 runners (their days, not fresh): 12/14 caught, 3 live first-come
+- P5V2, no filter (reference)
+    fresh days: all: alerts/day 64.8, reach +30 17%, +50 7%, +100 2% | +100% days 6/7 (5 live first-come), +30% days 72/93
+    your 14 runners (their days, not fresh): 8/14 caught, 2 live first-come
+- P5V10 = P5V2 + volume spike >= 10x
+    fresh days: all: alerts/day 17.2, reach +30 13%, +50 5%, +100 1% | +100% days 1/7 (1 live first-come), +30% days 21/93
+    your 14 runners (their days, not fresh): 7/14 caught, 7 live first-come
+- Wide net A = P3V3 + 24h $vol<=5M + other coins alerting<=15
+    fresh days: all: alerts/day 32.4, reach +30 9%, +50 3%, +100 1% | +100% days 1/7 (1 live first-come), +30% days 18/93
+    your 14 runners (their days, not fresh): 9/14 caught, 6 live first-come
+- Wide net B = P3V2 + 24h $vol<=5M + other coins alerting<=15
+    fresh days: all: alerts/day 32.2, reach +30 9%, +50 3%, +100 1% | +100% days 1/7 (1 live first-come), +30% days 18/93
+    your 14 runners (their days, not fresh): 9/14 caught, 6 live first-come
+
++100% coin-days on fresh days and whether P5V10 / wide net A would have alerted before +30%:
+  US         2026-10-09 peak +125% | P5V10 no | wide net A no
+  DOS        2026-10-12 peak +215% | P5V10 no | wide net A no
+  IRYS       2026-10-23 peak +2348% | P5V10 no | wide net A no
+  AIN        2026-10-26 peak +100% | P5V10 yes +18.9% | wide net A yes +4.6%
+  Q          2026-10-26 peak +274% | P5V10 no | wide net A no
+  AKE        2026-11-06 peak +189% | P5V10 no | wide net A no
+  UAI        2026-11-06 peak +167% | P5V10 no | wide net A no
+
+== 2. WHAT THE NEW DATA LOOKS LIKE ON P2V3 ALERTS (median; n = alerts with data) ==
+  all alerts n=7751 | reached +30% n=567 | reached +100% n=78
+  vol x           4.663 (n7751) | 3.654 (n567) | 3.928 (n78)
+  10m $           2.229e+05 (n7751) | 5.232e+05 (n567) | 5.807e+05 (n78)
+  24h $vol        6.11e+06 (n7751) | 1.591e+07 (n567) | 1.966e+07 (n78)
+  ADR14%          10.07 (n7743) | 13.85 (n567) | 14.51 (n78)
+  OI 1h%          1.878 (n7731) | 3.573 (n567) | 4.541 (n78)
+  OI 4h%          1.769 (n7722) | 5.456 (n567) | 6.787 (n78)
+  OI 24h%         0.3378 (n7714) | 8.582 (n567) | 13.32 (n78)
+  price 1h%       2.485 (n7751) | 3.826 (n567) | 3.954 (n78)
+  premium%        0 (n7750) | 0 (n567) | 0 (n78)
+  funding%        0.005 (n5074) | 0.005 (n371) | 0.005 (n60)
+  fut CVD30       0.112 (n7751) | 0.09937 (n567) | 0.09269 (n78)
+  spot CVD30      0.1377 (n3249) | 0.1072 (n221) | 0.2932 (n22)
+  spot share      0.1672 (n3249) | 0.1739 (n221) | 0.1768 (n22)
+  ask depth x     - | - | -
+  bid depth x     - | - | -
+  bid share       - | - | -
+  taker ratio     1.264 (n7742) | 1.248 (n567) | 1.213 (n78)
+  higher lows     6 (n7751) | 6 (n567) | 6 (n78)
+  24h range%      12.06 (n7751) | 20.81 (n567) | 20.8 (n78)
+  dist 90d high%  -47.57 (n7743) | -46.59 (n567) | -56.07 (n78)
+
+== 3. EACH NEW IDEA ON ITS OWN, ON P2V3 AND P3V2 (searched on development days, then checked on holdout) ==
+-- P2V3 --
+  no filter: 12/14 picks (9 within 10%, 3 live first-come) | other +100% days 17/22 (4 live), +30% days 138/157 | alerts/day 233.4 (halves 245.3/224.5) | reach +30 9%, +50 4%, +100 1%
+             holdout: alerts/day 366.5, reach +30 7%, +50 2%, +100 1% | +100% days 2/2 (0 live first-come), +30% days 47/49
+  OI up 3%+ in 1h:  9/14 picks (7 within 10%, 3 live first-come) | other +100% days 15/22 (7 live), +30% days 110/157 | alerts/day 127.0 (halves 136.7/119.8) | reach +30 13%, +50 6%, +100 2%
+             holdout: alerts/day 84.7, reach +30 13%, +50 5%, +100 1% | +100% days 2/2 (0 live first-come), +30% days 31/49
+  OI up 5%+ in 1h:  5/14 picks (3 within 10%, 1 live first-come) | other +100% days 14/22 (8 live), +30% days 83/157 | alerts/day 69.7 (halves 76.0/65.0) | reach +30 16%, +50 7%, +100 2%
+             holdout: alerts/day 42.2, reach +30 17%, +50 7%, +100 2% | +100% days 2/2 (0 live first-come), +30% days 24/49
+  OI up 10%+ in 1h:  4/14 picks (3 within 10%, 3 live first-come) | other +100% days 8/22 (7 live), +30% days 41/157 | alerts/day 18.0 (halves 19.3/17.0) | reach +30 23%, +50 14%, +100 2%
+             holdout: alerts/day 10.8, reach +30 20%, +50 8%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 10/49
+  OI up 10%+ in 4h:  5/14 picks (3 within 10%, 3 live first-come) | other +100% days 13/22 (10 live), +30% days 76/157 | alerts/day 36.6 (halves 37.7/35.8) | reach +30 21%, +50 9%, +100 2%
+             holdout: alerts/day 25.8, reach +30 20%, +50 7%, +100 3% | +100% days 2/2 (2 live first-come), +30% days 19/49
+  OI up 20%+ in 4h:  2/14 picks (0 within 10%, 2 live first-come) | other +100% days 5/22 (4 live), +30% days 36/157 | alerts/day 10.0 (halves 10.7/9.5) | reach +30 27%, +50 13%, +100 1%
+             holdout: alerts/day 7.5, reach +30 27%, +50 11%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 7/49
+  price up + OI up (1h): 11/14 picks (8 within 10%, 4 live first-come) | other +100% days 16/22 (7 live), +30% days 118/157 | alerts/day 185.9 (halves 202.3/173.5) | reach +30 10%, +50 4%, +100 2%
+             holdout: alerts/day 156.5, reach +30 10%, +50 4%, +100 0% | +100% days 2/2 (0 live first-come), +30% days 39/49
+  price up + OI down (short covering):  1/14 picks (0 within 10%, 1 live first-come) | other +100% days 1/22 (1 live), +30% days 13/157 | alerts/day 5.0 (halves 4.3/5.5) | reach +30 6%, +50 0%, +100 0%
+             holdout: alerts/day 25.3, reach +30 5%, +50 3%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 2/49
+  price flat 4h + OI up 10%+ (positioning):  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 2/157 | alerts/day 3.4 (halves 4.3/2.8) | reach +30 0%, +50 0%, +100 0%
+             holdout: alerts/day 4.0, reach +30 0%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 0/49
+  premium below 0 (shorts paying):  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 4/22 (2 live), +30% days 50/157 | alerts/day 55.6 (halves 46.3/62.5) | reach +30 10%, +50 4%, +100 1%
+             holdout: alerts/day 93.7, reach +30 6%, +50 3%, +100 1% | +100% days 1/2 (1 live first-come), +30% days 14/49
+  premium below -0.05%:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 3/22 (2 live), +30% days 40/157 | alerts/day 39.1 (halves 33.7/43.2) | reach +30 11%, +50 5%, +100 1%
+             holdout: alerts/day 64.8, reach +30 7%, +50 3%, +100 2% | +100% days 1/2 (1 live first-come), +30% days 12/49
+  funding at or below 0:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 3/22 (3 live), +30% days 31/157 | alerts/day 56.3 (halves 52.7/59.0) | reach +30 9%, +50 5%, +100 1%
+             holdout: alerts/day 84.5, reach +30 3%, +50 2%, +100 1% | +100% days 1/2 (0 live first-come), +30% days 7/49
+  futures CVD 30m >= +0.1:  9/14 picks (7 within 10%, 3 live first-come) | other +100% days 7/22 (3 live), +30% days 95/157 | alerts/day 142.7 (halves 150.3/137.0) | reach +30 9%, +50 4%, +100 2%
+             holdout: alerts/day 185.0, reach +30 6%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 31/49
+  futures CVD 30m >= +0.2:  5/14 picks (5 within 10%, 2 live first-come) | other +100% days 3/22 (2 live), +30% days 53/157 | alerts/day 81.9 (halves 82.3/81.5) | reach +30 7%, +50 3%, +100 2%
+             holdout: alerts/day 96.5, reach +30 4%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 10/49
+  spot CVD 30m >= +0.1:  5/14 picks (4 within 10%, 2 live first-come) | other +100% days 1/22 (1 live), +30% days 44/157 | alerts/day 64.1 (halves 71.0/59.0) | reach +30 10%, +50 2%, +100 0%
+             holdout: alerts/day 83.2, reach +30 4%, +50 3%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 7/49
+  spot CVD 30m >= +0.2:  5/14 picks (4 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 28/157 | alerts/day 41.3 (halves 43.3/39.8) | reach +30 6%, +50 1%, +100 0%
+             holdout: alerts/day 58.3, reach +30 4%, +50 3%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 4/49
+  spot CVD stronger than futures:  4/14 picks (3 within 10%, 2 live first-come) | other +100% days 1/22 (1 live), +30% days 34/157 | alerts/day 41.6 (halves 50.7/34.8) | reach +30 10%, +50 2%, +100 0%
+             holdout: alerts/day 70.8, reach +30 3%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 6/49
+  spot share of volume >= 30%:  1/14 picks (1 within 10%, 1 live first-come) | other +100% days 0/22 (0 live), +30% days 10/157 | alerts/day 12.1 (halves 10.7/13.2) | reach +30 7%, +50 1%, +100 0%
+             holdout: alerts/day 9.3, reach +30 7%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 2/49
+  spot share of volume >= 50%:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 1.1 (halves 0.7/1.5) | reach +30 0%, +50 0%, +100 0%
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  ask depth (1%) <= 65% of normal:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  ask depth (1%) <= 50% of normal:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  bid share of depth >= 55%:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  taker buy/sell ratio >= 1.2:  6/14 picks (4 within 10%, 2 live first-come) | other +100% days 10/22 (3 live), +30% days 95/157 | alerts/day 134.3 (halves 141.7/128.8) | reach +30 8%, +50 4%, +100 2%
+             holdout: alerts/day 183.2, reach +30 7%, +50 3%, +100 0% | +100% days 1/2 (0 live first-come), +30% days 29/49
+-- P3V2 --
+  no filter: 10/14 picks (7 within 10%, 3 live first-come) | other +100% days 21/22 (10 live), +30% days 142/157 | alerts/day 133.7 (halves 139.7/129.2) | reach +30 14%, +50 7%, +100 2%
+             holdout: alerts/day 279.2, reach +30 8%, +50 3%, +100 1% | +100% days 2/2 (1 live first-come), +30% days 47/49
+  OI up 3%+ in 1h:  9/14 picks (6 within 10%, 3 live first-come) | other +100% days 19/22 (10 live), +30% days 122/157 | alerts/day 89.9 (halves 96.7/84.8) | reach +30 17%, +50 8%, +100 3%
+             holdout: alerts/day 72.3, reach +30 14%, +50 5%, +100 1% | +100% days 2/2 (1 live first-come), +30% days 34/49
+  OI up 5%+ in 1h:  7/14 picks (4 within 10%, 3 live first-come) | other +100% days 17/22 (11 live), +30% days 99/157 | alerts/day 64.4 (halves 68.0/61.8) | reach +30 19%, +50 9%, +100 3%
+             holdout: alerts/day 43.8, reach +30 16%, +50 6%, +100 1% | +100% days 2/2 (1 live first-come), +30% days 29/49
+  OI up 10%+ in 1h:  6/14 picks (3 within 10%, 5 live first-come) | other +100% days 8/22 (7 live), +30% days 51/157 | alerts/day 20.9 (halves 22.0/20.0) | reach +30 24%, +50 13%, +100 3%
+             holdout: alerts/day 14.5, reach +30 21%, +50 7%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 12/49
+  OI up 10%+ in 4h:  7/14 picks (4 within 10%, 3 live first-come) | other +100% days 14/22 (12 live), +30% days 92/157 | alerts/day 37.6 (halves 37.0/38.0) | reach +30 23%, +50 10%, +100 2%
+             holdout: alerts/day 27.8, reach +30 19%, +50 8%, +100 2% | +100% days 2/2 (2 live first-come), +30% days 21/49
+  OI up 20%+ in 4h:  3/14 picks (0 within 10%, 3 live first-come) | other +100% days 8/22 (7 live), +30% days 51/157 | alerts/day 12.3 (halves 12.3/12.2) | reach +30 28%, +50 10%, +100 1%
+             holdout: alerts/day 8.5, reach +30 22%, +50 10%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 7/49
+  price up + OI up (1h):  9/14 picks (6 within 10%, 3 live first-come) | other +100% days 19/22 (10 live), +30% days 128/157 | alerts/day 109.6 (halves 117.7/103.5) | reach +30 15%, +50 7%, +100 2%
+             holdout: alerts/day 103.2, reach +30 13%, +50 5%, +100 1% | +100% days 2/2 (2 live first-come), +30% days 39/49
+  price up + OI down (short covering):  1/14 picks (0 within 10%, 1 live first-come) | other +100% days 2/22 (1 live), +30% days 15/157 | alerts/day 2.4 (halves 1.3/3.2) | reach +30 18%, +50 6%, +100 0%
+             holdout: alerts/day 18.5, reach +30 5%, +50 3%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 1/49
+  price flat 4h + OI up 10%+ (positioning):  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 1/22 (1 live), +30% days 3/157 | alerts/day 2.6 (halves 3.3/2.0) | reach +30 0%, +50 0%, +100 0%
+             holdout: alerts/day 2.5, reach +30 0%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 0/49
+  premium below 0 (shorts paying):  1/14 picks (0 within 10%, 0 live first-come) | other +100% days 6/22 (4 live), +30% days 57/157 | alerts/day 33.7 (halves 28.3/37.8) | reach +30 15%, +50 6%, +100 2%
+             holdout: alerts/day 67.8, reach +30 8%, +50 4%, +100 1% | +100% days 1/2 (1 live first-come), +30% days 15/49
+  premium below -0.05%:  1/14 picks (0 within 10%, 0 live first-come) | other +100% days 4/22 (3 live), +30% days 42/157 | alerts/day 25.1 (halves 21.0/28.2) | reach +30 16%, +50 7%, +100 2%
+             holdout: alerts/day 48.0, reach +30 10%, +50 5%, +100 2% | +100% days 1/2 (1 live first-come), +30% days 13/49
+  funding at or below 0:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 4/22 (4 live), +30% days 32/157 | alerts/day 34.9 (halves 33.0/36.2) | reach +30 15%, +50 8%, +100 1%
+             holdout: alerts/day 60.3, reach +30 4%, +50 2%, +100 1% | +100% days 1/2 (1 live first-come), +30% days 7/49
+  futures CVD 30m >= +0.1:  6/14 picks (5 within 10%, 1 live first-come) | other +100% days 10/22 (5 live), +30% days 84/157 | alerts/day 65.3 (halves 68.7/62.8) | reach +30 13%, +50 5%, +100 2%
+             holdout: alerts/day 103.0, reach +30 8%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 24/49
+  futures CVD 30m >= +0.2:  4/14 picks (3 within 10%, 2 live first-come) | other +100% days 3/22 (1 live), +30% days 39/157 | alerts/day 32.0 (halves 32.7/31.5) | reach +30 10%, +50 5%, +100 2%
+             holdout: alerts/day 47.7, reach +30 5%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 9/49
+  spot CVD 30m >= +0.1:  4/14 picks (2 within 10%, 3 live first-come) | other +100% days 3/22 (2 live), +30% days 43/157 | alerts/day 30.3 (halves 32.0/29.0) | reach +30 15%, +50 4%, +100 0%
+             holdout: alerts/day 50.8, reach +30 4%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+  spot CVD 30m >= +0.2:  3/14 picks (2 within 10%, 2 live first-come) | other +100% days 2/22 (2 live), +30% days 26/157 | alerts/day 16.6 (halves 16.0/17.0) | reach +30 12%, +50 3%, +100 0%
+             holdout: alerts/day 33.5, reach +30 4%, +50 4%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+  spot CVD stronger than futures:  5/14 picks (3 within 10%, 4 live first-come) | other +100% days 3/22 (3 live), +30% days 38/157 | alerts/day 21.1 (halves 25.0/18.2) | reach +30 18%, +50 5%, +100 0%
+             holdout: alerts/day 53.3, reach +30 3%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 5/49
+  spot share of volume >= 30%:  1/14 picks (0 within 10%, 1 live first-come) | other +100% days 0/22 (0 live), +30% days 10/157 | alerts/day 5.7 (halves 5.7/5.8) | reach +30 15%, +50 5%, +100 0%
+             holdout: alerts/day 5.7, reach +30 6%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 1/49
+  spot share of volume >= 50%:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.3 (halves 0.3/0.2) | reach +30 0%, +50 0%, +100 0%
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  ask depth (1%) <= 65% of normal:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  ask depth (1%) <= 50% of normal:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  bid share of depth >= 55%:  0/14 picks (0 within 10%, 0 live first-come) | other +100% days 0/22 (0 live), +30% days 0/157 | alerts/day 0.0 (halves 0.0/0.0) | reach +30 -, +50 -, +100 -
+             holdout: alerts/day 0.0, reach +30 -, +50 -, +100 - | +100% days 0/2 (0 live first-come), +30% days 0/49
+  taker buy/sell ratio >= 1.2:  7/14 picks (3 within 10%, 3 live first-come) | other +100% days 14/22 (8 live), +30% days 98/157 | alerts/day 68.1 (halves 71.3/65.8) | reach +30 14%, +50 6%, +100 2%
+             holdout: alerts/day 127.7, reach +30 8%, +50 3%, +100 1% | +100% days 2/2 (2 live first-come), +30% days 28/49
+
+== 4. FILTER SEARCH (pairs of filters; development days; top rows by picks caught, other +100% days, +30% days) ==
+
+-- trigger P1V3 --
+  no filter: 14/14 picks (12 within 10%, 2 live first-come) | other +100% days 17/22 (4 live), +30% days 144/157 | alerts/day 784.4 (halves 873.7/717.5) | reach +30 4%, +50 2%, +100 1%
+  best with at most 10 alerts/day (723 combinations qualify):
+   50%+ below 90d high + OI up 10%+ in 4h
+      dev:  3/14 picks (1 within 10%, 3 live first-come) | other +100% days 7/22 (7 live), +30% days 33/157 | alerts/day 6.0 (halves 4.3/7.2) | reach +30 26%, +50 10%, +100 7%
+      holdout: alerts/day 17.5, reach +30 16%, +50 10%, +100 3% | +100% days 2/2 (2 live first-come), +30% days 8/49
+   OI up 10%+ in 1h + taker buy/sell ratio >= 1.2
+      dev:  3/14 picks (2 within 10%, 3 live first-come) | other +100% days 3/22 (3 live), +30% days 13/157 | alerts/day 6.4 (halves 8.3/5.0) | reach +30 24%, +50 20%, +100 4%
+      holdout: alerts/day 7.0, reach +30 14%, +50 7%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 5/49
+   OI up 10%+ in 1h + futures CVD 30m >= +0.1
+      dev:  3/14 picks (2 within 10%, 3 live first-come) | other +100% days 2/22 (2 live), +30% days 11/157 | alerts/day 6.6 (halves 9.3/4.5) | reach +30 24%, +50 15%, +100 4%
+      holdout: alerts/day 5.7, reach +30 15%, +50 9%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   24h $vol<=10M + OI up 10%+ in 1h
+      dev:  3/14 picks (2 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 6/157 | alerts/day 6.9 (halves 9.3/5.0) | reach +30 4%, +50 2%, +100 0%
+      holdout: alerts/day 8.3, reach +30 6%, +50 4%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   24h $vol<=5M + OI up 10%+ in 1h
+      dev:  3/14 picks (2 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 4/157 | alerts/day 5.1 (halves 7.7/3.2) | reach +30 3%, +50 0%, +100 0%
+      holdout: alerts/day 5.8, reach +30 6%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 2/49
+   ADR(14d)>=5% + OI up 20%+ in 4h
+      dev:  2/14 picks (0 within 10%, 2 live first-come) | other +100% days 5/22 (4 live), +30% days 34/157 | alerts/day 9.7 (halves 9.0/10.2) | reach +30 26%, +50 12%, +100 1%
+      holdout: alerts/day 10.5, reach +30 22%, +50 10%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 7/49
+  best with at most 20 alerts/day (854 combinations qualify):
+   50%+ below 90d high + spot CVD 30m >= +0.1
+      dev:  6/14 picks (6 within 10%, 2 live first-come) | other +100% days 0/22 (0 live), +30% days 29/157 | alerts/day 18.0 (halves 15.0/20.2) | reach +30 6%, +50 0%, +100 0%
+      holdout: alerts/day 145.2, reach +30 1%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   50%+ below 90d high + spot CVD stronger than futures
+      dev:  6/14 picks (6 within 10%, 2 live first-come) | other +100% days 0/22 (0 live), +30% days 27/157 | alerts/day 14.3 (halves 12.7/15.5) | reach +30 5%, +50 0%, +100 0%
+      holdout: alerts/day 126.2, reach +30 1%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 5/49
+   50%+ below 90d high + spot CVD 30m >= +0.2
+      dev:  6/14 picks (6 within 10%, 2 live first-come) | other +100% days 0/22 (0 live), +30% days 27/157 | alerts/day 14.6 (halves 11.3/17.0) | reach +30 5%, +50 0%, +100 0%
+      holdout: alerts/day 109.2, reach +30 2%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   OI up 10%+ in 4h + taker buy/sell ratio >= 1.2
+      dev:  4/14 picks (2 within 10%, 3 live first-come) | other +100% days 5/22 (4 live), +30% days 39/157 | alerts/day 18.4 (halves 23.0/15.0) | reach +30 16%, +50 9%, +100 3%
+      holdout: alerts/day 19.7, reach +30 18%, +50 7%, +100 2% | +100% days 1/2 (1 live first-come), +30% days 12/49
+   OI up 10%+ in 4h + futures CVD 30m >= +0.1
+      dev:  4/14 picks (2 within 10%, 3 live first-come) | other +100% days 4/22 (2 live), +30% days 33/157 | alerts/day 19.0 (halves 22.3/16.5) | reach +30 17%, +50 7%, +100 2%
+      holdout: alerts/day 15.8, reach +30 12%, +50 7%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 7/49
+   24h $vol<=10M + OI up 10%+ in 4h
+      dev:  4/14 picks (2 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 21/157 | alerts/day 19.0 (halves 22.0/16.8) | reach +30 8%, +50 5%, +100 0%
+      holdout: alerts/day 23.7, reach +30 9%, +50 6%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 7/49
+
+-- trigger P2V2 --
+  no filter: 12/14 picks (11 within 10%, 3 live first-come) | other +100% days 21/22 (7 live), +30% days 149/157 | alerts/day 319.1 (halves 335.7/306.8) | reach +30 9%, +50 4%, +100 1%
+  best with at most 10 alerts/day (734 combinations qualify):
+   24h $vol<=10M + OI up 10%+ in 1h
+      dev:  5/14 picks (2 within 10%, 5 live first-come) | other +100% days 0/22 (0 live), +30% days 10/157 | alerts/day 8.4 (halves 9.3/7.8) | reach +30 5%, +50 2%, +100 0%
+      holdout: alerts/day 6.8, reach +30 7%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   30%+ below 90d high + OI up 10%+ in 1h
+      dev:  4/14 picks (2 within 10%, 4 live first-come) | other +100% days 7/22 (7 live), +30% days 25/157 | alerts/day 6.0 (halves 4.7/7.0) | reach +30 19%, +50 2%, +100 2%
+      holdout: alerts/day 11.7, reach +30 16%, +50 4%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 8/49
+   30%+ below 90d high + OI up 20%+ in 4h
+      dev:  4/14 picks (1 within 10%, 4 live first-come) | other +100% days 6/22 (6 live), +30% days 29/157 | alerts/day 4.4 (halves 2.7/5.8) | reach +30 19%, +50 3%, +100 3%
+      holdout: alerts/day 8.7, reach +30 23%, +50 10%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 9/49
+   higher lows>=7/11 + OI up 20%+ in 4h
+      dev:  4/14 picks (1 within 10%, 4 live first-come) | other +100% days 4/22 (3 live), +30% days 31/157 | alerts/day 8.0 (halves 8.0/8.0) | reach +30 29%, +50 12%, +100 2%
+      holdout: alerts/day 7.7, reach +30 33%, +50 7%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 9/49
+   other coins alerting<=15 + OI up 20%+ in 4h
+      dev:  4/14 picks (1 within 10%, 4 live first-come) | other +100% days 3/22 (2 live), +30% days 37/157 | alerts/day 8.3 (halves 6.7/9.5) | reach +30 26%, +50 10%, +100 3%
+      holdout: alerts/day 6.8, reach +30 24%, +50 7%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 7/49
+   50%+ below 90d high + spot CVD 30m >= +0.1
+      dev:  4/14 picks (3 within 10%, 2 live first-come) | other +100% days 2/22 (1 live), +30% days 28/157 | alerts/day 5.4 (halves 5.3/5.5) | reach +30 13%, +50 0%, +100 0%
+      holdout: alerts/day 56.3, reach +30 3%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+  best with at most 20 alerts/day (955 combinations qualify):
+   30%+ below 90d high + OI up 10%+ in 4h
+      dev:  5/14 picks (3 within 10%, 2 live first-come) | other +100% days 11/22 (9 live), +30% days 57/157 | alerts/day 17.7 (halves 13.7/20.8) | reach +30 21%, +50 6%, +100 2%
+      holdout: alerts/day 29.8, reach +30 17%, +50 7%, +100 2% | +100% days 2/2 (1 live first-come), +30% days 16/49
+   OI up 10%+ in 1h + price up + OI up (1h)
+      dev:  5/14 picks (2 within 10%, 3 live first-come) | other +100% days 8/22 (7 live), +30% days 48/157 | alerts/day 19.0 (halves 22.3/16.5) | reach +30 23%, +50 13%, +100 2%
+      holdout: alerts/day 13.5, reach +30 22%, +50 4%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 11/49
+   ADR(14d)>=5% + OI up 10%+ in 1h
+      dev:  5/14 picks (2 within 10%, 3 live first-come) | other +100% days 8/22 (7 live), +30% days 48/157 | alerts/day 19.6 (halves 22.0/17.8) | reach +30 23%, +50 12%, +100 2%
+      holdout: alerts/day 16.0, reach +30 20%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 12/49
+   ADR(14d)>=5% + OI up 20%+ in 4h
+      dev:  5/14 picks (1 within 10%, 5 live first-come) | other +100% days 7/22 (6 live), +30% days 51/157 | alerts/day 13.3 (halves 12.3/14.0) | reach +30 25%, +50 10%, +100 2%
+      holdout: alerts/day 12.0, reach +30 25%, +50 8%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 11/49
+   24h $vol>=1M + OI up 20%+ in 4h
+      dev:  5/14 picks (1 within 10%, 5 live first-come) | other +100% days 7/22 (6 live), +30% days 51/157 | alerts/day 13.7 (halves 13.0/14.2) | reach +30 24%, +50 9%, +100 2%
+      holdout: alerts/day 11.8, reach +30 25%, +50 8%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 11/49
+   OI up 20%+ in 4h
+      dev:  5/14 picks (1 within 10%, 5 live first-come) | other +100% days 7/22 (6 live), +30% days 51/157 | alerts/day 14.1 (halves 14.0/14.2) | reach +30 23%, +50 9%, +100 2%
+      holdout: alerts/day 12.0, reach +30 25%, +50 8%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 11/49
+
+-- trigger P2V3 --
+  no filter: 12/14 picks (9 within 10%, 3 live first-come) | other +100% days 17/22 (4 live), +30% days 138/157 | alerts/day 233.4 (halves 245.3/224.5) | reach +30 9%, +50 4%, +100 1%
+  best with at most 10 alerts/day (767 combinations qualify):
+   30%+ below 90d high + spot CVD 30m >= +0.2
+      dev:  5/14 picks (4 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 19/157 | alerts/day 9.6 (halves 7.3/11.2) | reach +30 10%, +50 0%, +100 0%
+      holdout: alerts/day 55.2, reach +30 4%, +50 3%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   24h $vol<=5M + OI up 10%+ in 4h
+      dev:  5/14 picks (3 within 10%, 5 live first-come) | other +100% days 1/22 (1 live), +30% days 17/157 | alerts/day 9.4 (halves 11.3/8.0) | reach +30 11%, +50 6%, +100 2%
+      holdout: alerts/day 9.2, reach +30 7%, +50 2%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   OI up 10%+ in 1h + futures CVD 30m >= +0.1
+      dev:  4/14 picks (3 within 10%, 4 live first-come) | other +100% days 3/22 (3 live), +30% days 16/157 | alerts/day 8.7 (halves 9.7/8.0) | reach +30 20%, +50 11%, +100 3%
+      holdout: alerts/day 4.0, reach +30 17%, +50 12%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   30%+ below 90d high + spot CVD stronger than futures
+      dev:  4/14 picks (3 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 21/157 | alerts/day 9.9 (halves 9.0/10.5) | reach +30 12%, +50 0%, +100 0%
+      holdout: alerts/day 67.0, reach +30 3%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 6/49
+   24h $vol<=10M + OI up 10%+ in 1h
+      dev:  4/14 picks (3 within 10%, 4 live first-come) | other +100% days 1/22 (1 live), +30% days 10/157 | alerts/day 7.4 (halves 7.7/7.2) | reach +30 10%, +50 6%, +100 2%
+      holdout: alerts/day 5.5, reach +30 6%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 2/49
+   24h $vol<=5M + OI up 10%+ in 1h
+      dev:  4/14 picks (3 within 10%, 4 live first-come) | other +100% days 1/22 (1 live), +30% days 7/157 | alerts/day 5.3 (halves 6.3/4.5) | reach +30 8%, +50 3%, +100 3%
+      holdout: alerts/day 3.3, reach +30 5%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 1/49
+  best with at most 20 alerts/day (1007 combinations qualify):
+   24h $vol<=5M + 50%+ below 90d high
+      dev:  6/14 picks (3 within 10%, 1 live first-come) | other +100% days 2/22 (2 live), +30% days 20/157 | alerts/day 18.6 (halves 16.3/20.2) | reach +30 5%, +50 2%, +100 2%
+      holdout: alerts/day 94.5, reach +30 3%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 6/49
+   24h $vol<=2M + 30%+ below 90d high
+      dev:  6/14 picks (6 within 10%, 4 live first-come) | other +100% days 2/22 (2 live), +30% days 17/157 | alerts/day 18.6 (halves 16.0/20.5) | reach +30 4%, +50 3%, +100 2%
+      holdout: alerts/day 88.2, reach +30 2%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   OI up 10%+ in 4h + futures CVD 30m >= +0.1
+      dev:  5/14 picks (3 within 10%, 4 live first-come) | other +100% days 5/22 (3 live), +30% days 33/157 | alerts/day 17.7 (halves 18.3/17.2) | reach +30 18%, +50 7%, +100 2%
+      holdout: alerts/day 11.0, reach +30 12%, +50 8%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 7/49
+   30%+ below 90d high + spot CVD 30m >= +0.1
+      dev:  5/14 picks (4 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 28/157 | alerts/day 13.6 (halves 11.3/15.2) | reach +30 16%, +50 0%, +100 0%
+      holdout: alerts/day 77.5, reach +30 4%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 6/49
+   24h $vol<=10M + OI up 10%+ in 4h
+      dev:  5/14 picks (3 within 10%, 5 live first-come) | other +100% days 1/22 (1 live), +30% days 23/157 | alerts/day 15.0 (halves 15.7/14.5) | reach +30 11%, +50 7%, +100 1%
+      holdout: alerts/day 13.7, reach +30 13%, +50 6%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 7/49
+   30%+ below 90d high + spot CVD 30m >= +0.2
+      dev:  5/14 picks (4 within 10%, 3 live first-come) | other +100% days 1/22 (1 live), +30% days 19/157 | alerts/day 9.6 (halves 7.3/11.2) | reach +30 10%, +50 0%, +100 0%
+      holdout: alerts/day 55.2, reach +30 4%, +50 3%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 4/49
+
+-- trigger P3V2 --
+  no filter: 10/14 picks (7 within 10%, 3 live first-come) | other +100% days 21/22 (10 live), +30% days 142/157 | alerts/day 133.7 (halves 139.7/129.2) | reach +30 14%, +50 7%, +100 2%
+  best with at most 10 alerts/day (924 combinations qualify):
+   24h $vol<=5M + OI up 10%+ in 4h
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 0/22 (0 live), +30% days 19/157 | alerts/day 9.1 (halves 10.3/8.2) | reach +30 14%, +50 8%, +100 3%
+      holdout: alerts/day 7.5, reach +30 7%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   24h $vol<=10M + OI up 10%+ in 1h
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 0/22 (0 live), +30% days 16/157 | alerts/day 8.4 (halves 8.3/8.5) | reach +30 14%, +50 7%, +100 3%
+      holdout: alerts/day 5.5, reach +30 9%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   30%+ below 90d high + OI up 10%+ in 1h
+      dev:  5/14 picks (3 within 10%, 5 live first-come) | other +100% days 7/22 (7 live), +30% days 27/157 | alerts/day 6.6 (halves 3.7/8.8) | reach +30 26%, +50 9%, +100 7%
+      holdout: alerts/day 10.8, reach +30 20%, +50 8%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 8/49
+   OI up 10%+ in 1h + taker buy/sell ratio >= 1.2
+      dev:  5/14 picks (1 within 10%, 5 live first-come) | other +100% days 4/22 (4 live), +30% days 27/157 | alerts/day 8.9 (halves 10.7/7.5) | reach +30 24%, +50 13%, +100 3%
+      holdout: alerts/day 5.8, reach +30 17%, +50 6%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   30%+ below 90d high + spot CVD stronger than futures
+      dev:  5/14 picks (3 within 10%, 4 live first-come) | other +100% days 3/22 (3 live), +30% days 24/157 | alerts/day 5.3 (halves 6.0/4.8) | reach +30 22%, +50 0%, +100 0%
+      holdout: alerts/day 50.0, reach +30 3%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 5/49
+   vol x>=10 + 30%+ below 90d high
+      dev:  5/14 picks (3 within 10%, 4 live first-come) | other +100% days 1/22 (1 live), +30% days 25/157 | alerts/day 9.9 (halves 9.0/10.5) | reach +30 12%, +50 6%, +100 4%
+      holdout: alerts/day 54.8, reach +30 4%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 8/49
+  best with at most 20 alerts/day (1228 combinations qualify):
+   24h $vol<=10M + OI up 10%+ in 4h
+      dev:  7/14 picks (4 within 10%, 7 live first-come) | other +100% days 0/22 (0 live), +30% days 28/157 | alerts/day 14.9 (halves 14.0/15.5) | reach +30 14%, +50 8%, +100 2%
+      holdout: alerts/day 12.0, reach +30 12%, +50 6%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 6/49
+   30%+ below 90d high + OI up 10%+ in 4h
+      dev:  6/14 picks (4 within 10%, 5 live first-come) | other +100% days 10/22 (8 live), +30% days 56/157 | alerts/day 13.9 (halves 9.7/17.0) | reach +30 27%, +50 12%, +100 6%
+      holdout: alerts/day 20.7, reach +30 19%, +50 10%, +100 3% | +100% days 2/2 (2 live first-come), +30% days 15/49
+   OI up 10%+ in 4h + taker buy/sell ratio >= 1.2
+      dev:  6/14 picks (2 within 10%, 5 live first-come) | other +100% days 8/22 (7 live), +30% days 53/157 | alerts/day 17.0 (halves 18.0/16.2) | reach +30 23%, +50 10%, +100 3%
+      holdout: alerts/day 14.7, reach +30 20%, +50 8%, +100 2% | +100% days 1/2 (1 live first-come), +30% days 11/49
+   OI up 10%+ in 1h + price up + OI up (1h)
+      dev:  6/14 picks (3 within 10%, 5 live first-come) | other +100% days 8/22 (7 live), +30% days 51/157 | alerts/day 19.9 (halves 21.0/19.0) | reach +30 25%, +50 14%, +100 3%
+      holdout: alerts/day 13.0, reach +30 23%, +50 8%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 12/49
+   other coins alerting<=15 + OI up 10%+ in 1h
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 6/22 (5 live), +30% days 46/157 | alerts/day 18.4 (halves 19.0/18.0) | reach +30 25%, +50 13%, +100 3%
+      holdout: alerts/day 12.0, reach +30 24%, +50 8%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 12/49
+   OI up 10%+ in 1h + OI up 10%+ in 4h
+      dev:  6/14 picks (3 within 10%, 5 live first-come) | other +100% days 5/22 (4 live), +30% days 42/157 | alerts/day 18.0 (halves 17.3/18.5) | reach +30 25%, +50 13%, +100 2%
+      holdout: alerts/day 10.7, reach +30 20%, +50 9%, +100 2% | +100% days 0/2 (0 live first-come), +30% days 9/49
+
+-- trigger P3V3 --
+  no filter:  9/14 picks (6 within 10%, 3 live first-come) | other +100% days 17/22 (7 live), +30% days 130/157 | alerts/day 105.0 (halves 108.7/102.2) | reach +30 15%, +50 7%, +100 3%
+  best with at most 10 alerts/day (974 combinations qualify):
+   24h $vol<=5M + OI up 10%+ in 4h
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 1/22 (1 live), +30% days 19/157 | alerts/day 7.9 (halves 9.0/7.0) | reach +30 15%, +50 7%, +100 4%
+      holdout: alerts/day 6.7, reach +30 8%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   vol x>=10 + 30%+ below 90d high
+      dev:  5/14 picks (3 within 10%, 4 live first-come) | other +100% days 2/22 (2 live), +30% days 26/157 | alerts/day 9.9 (halves 9.0/10.5) | reach +30 12%, +50 6%, +100 4%
+      holdout: alerts/day 54.8, reach +30 4%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 8/49
+   24h $vol<=10M + OI up 10%+ in 1h
+      dev:  5/14 picks (2 within 10%, 5 live first-come) | other +100% days 1/22 (1 live), +30% days 16/157 | alerts/day 7.1 (halves 7.0/7.2) | reach +30 16%, +50 8%, +100 4%
+      holdout: alerts/day 5.5, reach +30 9%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   24h $vol<=5M + OI up 10%+ in 1h
+      dev:  5/14 picks (2 within 10%, 5 live first-come) | other +100% days 1/22 (1 live), +30% days 10/157 | alerts/day 4.6 (halves 5.7/3.8) | reach +30 16%, +50 6%, +100 6%
+      holdout: alerts/day 3.0, reach +30 6%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 1/49
+   24h $vol<=2M + OI up 3%+ in 1h
+      dev:  5/14 picks (4 within 10%, 5 live first-come) | other +100% days 0/22 (0 live), +30% days 13/157 | alerts/day 9.0 (halves 14.0/5.2) | reach +30 3%, +50 2%, +100 2%
+      holdout: alerts/day 9.8, reach +30 0%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 0/49
+   24h $vol<=2M + other coins alerting<=8
+      dev:  5/14 picks (4 within 10%, 5 live first-come) | other +100% days 0/22 (0 live), +30% days 13/157 | alerts/day 9.4 (halves 11.0/8.2) | reach +30 6%, +50 2%, +100 2%
+      holdout: alerts/day 10.8, reach +30 5%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+  best with at most 20 alerts/day (1322 combinations qualify):
+   24h $vol<=5M + 30%+ below 90d high
+      dev:  8/14 picks (5 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 29/157 | alerts/day 18.7 (halves 18.0/19.2) | reach +30 8%, +50 5%, +100 4%
+      holdout: alerts/day 89.3, reach +30 3%, +50 1%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 8/49
+   higher lows>=7/11 + 30%+ below 90d high
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 8/22 (6 live), +30% days 54/157 | alerts/day 19.3 (halves 14.7/22.8) | reach +30 20%, +50 10%, +100 5%
+      holdout: alerts/day 44.8, reach +30 11%, +50 4%, +100 1% | +100% days 1/2 (1 live first-come), +30% days 17/49
+   24h $vol<=5M + higher lows>=7/11
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 28/157 | alerts/day 14.4 (halves 16.7/12.8) | reach +30 10%, +50 4%, +100 2%
+      holdout: alerts/day 21.3, reach +30 5%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   10m $>=250k + 24h $vol<=5M
+      dev:  6/14 picks (2 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 26/157 | alerts/day 13.6 (halves 13.0/14.0) | reach +30 11%, +50 7%, +100 2%
+      holdout: alerts/day 18.2, reach +30 6%, +50 0%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 3/49
+   24h $vol<=5M + OI up 5%+ in 1h
+      dev:  6/14 picks (3 within 10%, 5 live first-come) | other +100% days 2/22 (2 live), +30% days 22/157 | alerts/day 17.0 (halves 19.3/15.2) | reach +30 10%, +50 4%, +100 3%
+      holdout: alerts/day 10.7, reach +30 3%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 2/49
+   24h $vol<=10M + OI up 10%+ in 4h
+      dev:  6/14 picks (3 within 10%, 6 live first-come) | other +100% days 1/22 (1 live), +30% days 27/157 | alerts/day 12.3 (halves 11.3/13.0) | reach +30 15%, +50 8%, +100 2%
+      holdout: alerts/day 10.5, reach +30 14%, +50 6%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 6/49
+
+-- trigger P5V2 --
+  no filter:  8/14 picks (4 within 10%, 2 live first-come) | other +100% days 19/22 (16 live), +30% days 112/157 | alerts/day 40.6 (halves 44.0/38.0) | reach +30 24%, +50 11%, +100 4%
+  best with at most 10 alerts/day (1476 combinations qualify):
+   24h $vol<=50M + taker buy/sell ratio >= 1.2
+      dev:  7/14 picks (2 within 10%, 7 live first-come) | other +100% days 3/22 (3 live), +30% days 47/157 | alerts/day 9.9 (halves 10.0/9.8) | reach +30 22%, +50 7%, +100 4%
+      holdout: alerts/day 26.0, reach +30 15%, +50 7%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 15/49
+   vol x>=10 + ADR(14d)>=5%
+      dev:  7/14 picks (3 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 32/157 | alerts/day 9.7 (halves 9.0/10.2) | reach +30 24%, +50 10%, +100 4%
+      holdout: alerts/day 25.2, reach +30 9%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 10/49
+   vol x>=10 + first alert of coin today
+      dev:  7/14 picks (3 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 32/157 | alerts/day 9.7 (halves 9.7/9.8) | reach +30 24%, +50 10%, +100 4%
+      holdout: alerts/day 23.5, reach +30 9%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 10/49
+   vol x>=10 + OI up 3%+ in 1h
+      dev:  7/14 picks (3 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 29/157 | alerts/day 8.9 (halves 9.0/8.8) | reach +30 24%, +50 11%, +100 5%
+      holdout: alerts/day 9.7, reach +30 5%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 2/49
+   vol x>=10 + price up + OI up (1h)
+      dev:  7/14 picks (3 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 29/157 | alerts/day 9.6 (halves 9.7/9.5) | reach +30 22%, +50 10%, +100 4%
+      holdout: alerts/day 12.0, reach +30 7%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 4/49
+   10m $>=250k + 24h $vol<=10M
+      dev:  7/14 picks (3 within 10%, 6 live first-come) | other +100% days 1/22 (1 live), +30% days 37/157 | alerts/day 9.3 (halves 7.3/10.8) | reach +30 20%, +50 12%, +100 5%
+      holdout: alerts/day 25.2, reach +30 13%, +50 5%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 10/49
+  best with at most 20 alerts/day (1825 combinations qualify):
+   24h $vol<=50M + OI up 3%+ in 1h
+      dev:  8/14 picks (3 within 10%, 7 live first-come) | other +100% days 5/22 (4 live), +30% days 65/157 | alerts/day 20.0 (halves 19.7/20.2) | reach +30 26%, +50 11%, +100 5%
+      holdout: alerts/day 21.2, reach +30 14%, +50 5%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 14/49
+   14d range<=80% + first alert of coin today
+      dev:  8/14 picks (3 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 58/157 | alerts/day 18.0 (halves 19.3/17.0) | reach +30 18%, +50 10%, +100 4%
+      holdout: alerts/day 53.5, reach +30 6%, +50 2%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 14/49
+   14d range<=80% + ADR(14d)>=5%
+      dev:  8/14 picks (4 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 58/157 | alerts/day 19.7 (halves 20.3/19.2) | reach +30 22%, +50 12%, +100 4%
+      holdout: alerts/day 57.7, reach +30 7%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 14/49
+   24h $vol>=1M + 14d range<=80%
+      dev:  8/14 picks (4 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 57/157 | alerts/day 19.9 (halves 21.0/19.0) | reach +30 22%, +50 11%, +100 3%
+      holdout: alerts/day 54.3, reach +30 7%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 14/49
+   24h $vol<=50M + 14d range<=80%
+      dev:  8/14 picks (4 within 10%, 7 live first-come) | other +100% days 2/22 (2 live), +30% days 54/157 | alerts/day 17.4 (halves 18.7/16.5) | reach +30 20%, +50 11%, +100 4%
+      holdout: alerts/day 47.7, reach +30 8%, +50 2%, +100 1% | +100% days 0/2 (0 live first-come), +30% days 12/49
+   14d range<=80% + OI up 3%+ in 1h
+      dev:  8/14 picks (3 within 10%, 6 live first-come) | other +100% days 2/22 (2 live), +30% days 54/157 | alerts/day 17.4 (halves 19.0/16.2) | reach +30 24%, +50 13%, +100 4%
+      holdout: alerts/day 18.2, reach +30 9%, +50 3%, +100 0% | +100% days 0/2 (0 live first-come), +30% days 8/49
+
+== ERRORS BY HOST ==
+  data.binance.vision: HTTP 404 x6294
+
+== LOG (tail) ==
+250/937 symbols done, 213 with data
+300/937 symbols done, 258 with data
+350/937 symbols done, 303 with data
+400/937 symbols done, 347 with data
+450/937 symbols done, 394 with data
+500/937 symbols done, 438 with data
+550/937 symbols done, 483 with data
+600/937 symbols done, 526 with data
+650/937 symbols done, 574 with data
+700/937 symbols done, 621 with data
+750/937 symbols done, 666 with data
+800/937 symbols done, 714 with data
+850/937 symbols done, 759 with data
+900/937 symbols done, 805 with data
+search (1, 3) done
+search (2, 2) done
+search (2, 3) done
+search (3, 2) done
+search (3, 3) done
+search (5, 2) done
