@@ -227,16 +227,28 @@ jobs:
 
 
           # ---- loading ---------------------------------------------------------------------------------
+          def num(v):
+              if v in ("", None):
+                  return None
+              if v in ("True", "true"):
+                  return 1.0
+              if v in ("False", "false"):
+                  return 0.0
+              try:
+                  return float(v)
+              except ValueError:
+                  return None
+
+
           def load():
               cd = {}
               with gzip.open(f"{IN}/coindays.csv.gz", "rt") as fh:
                   for r in csv.DictReader(fh):
-                      conf = float(r["conf_t"]) if r["conf_t"] not in ("", None) else None
-                      cd[(r["sym"], dnum(r["day"]))] = (float(r["open"]), float(r["peak_pct"]), conf)
+                      cd[(r["sym"], dnum(r["day"]))] = (num(r["open"]) or 0.0, num(r["peak_pct"]) or 0.0, num(r["conf_t"]))
               cells = defaultdict(list)
               with gzip.open(f"{IN}/events.csv.gz", "rt") as fh:
                   for r in csv.DictReader(fh):
-                      e = {k: (float(v) if v not in ("", None) else None) for k, v in r.items() if k != "sym"}
+                      e = {k: num(v) for k, v in r.items() if k != "sym"}
                       e["sym"] = r["sym"]
                       e["day"] = int(float(r["day"]))
                       cells[(int(e["P"]), int(e["V"]))].append(e)
@@ -542,7 +554,12 @@ jobs:
 
 
           if __name__ == "__main__":
-              main()
+              try:
+                  main()
+              except Exception:
+                  with open("report4.txt", "w") as f:
+                      f.write("RUN 4 CRASHED\n" + traceback.format_exc() + "\n" + "\n".join(LOG[-20:]))
+                  raise
           PY
           head -80 report4.txt
 
