@@ -12,763 +12,729 @@ permissions:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
-      - name: Research run 5 (smoothness score, 6-month tight range, coin list)
+      - name: Gate calibration of the scanner rules
         run: |
           python3 - <<'PY'
-          """Research run 5: a mathematical score for the "orderly, linear, tight-channel downtrend riding the 10 SMA" picture, the tightest
-          range in the past 180 days, a ranked list of every coin by 2-month smoothness, and the same tests combined with open interest.
-          Inputs: data3/events.csv.gz and data3/coindays.csv.gz (saved by run 3) + daily candles from data.binance.vision.
-          Output: report5.txt, data5/smooth_list.csv, data5/coinday_features.csv.gz
+          """Early-runner scanner on Gate USDT perpetuals (runs on GitHub Actions every ~5 minutes) + weekly review.
+
+          Trigger  : price up >= P% in 10 min AND the 10-min dollar volume >= V x the average 10-min volume of the prior 60 min.
+          Filters  : open interest (Gate contract_stats) and the previous-runner flag, from the research on Binance data.
+          Priority : P>=5, V>=2, a +50% day in the last 120 days, and OI up >=10% in 24h or in 4h  -> Telegram (max 10 a day).
+          Secondary: P>=3, V>=2, OI up >=10% in 4h, price >=30% below its 90-day high             -> Telegram only while budget remains.
+          Everything that passes the wide trigger (P>=2, V>=2) is logged to live/events.csv with all features for the weekly review.
+          Nothing here trades, and no threshold is ever changed automatically: the review only recommends.
           """
           import csv
           import datetime as dt
-          import gzip
-          import io
-          import itertools
           import json
-          import math
           import os
           import statistics as st
+          import sys
           import time
           import traceback
           import urllib.error
+          import urllib.parse
           import urllib.request
-          import zipfile
-          from collections import defaultdict
-          from concurrent.futures import ThreadPoolExecutor, as_completed
+          from concurrent.futures import ThreadPoolExecutor
 
-          UA = {"User-Agent": "Mozilla/5.0"}
+          API = "https://api.gateio.ws/api/v4"
+          UA = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+          LIVE = "live"
           UTC = dt.timezone.utc
-          VIS = "https://data.binance.vision/data/futures/um"
-          IN = "data3"
-          OUT = "data5"
-          THREADS = 32
-          SLOTS = 10
-          KEY_CELLS = [(1, 3), (2, 2), (2, 3), (3, 2), (3, 3), (5, 2)]
-          PICKS = [("IRYS", "2026-10-21"), ("FIGHT", "2026-11-29"), ("ONE", "2026-09-16"), ("POWER", "2026-12-05"),
-                   ("EDEN", "2026-12-08"), ("ZETA", "2026-12-05"), ("AT", "2026-12-11"), ("BIRB", "2026-10-21"),
-                   ("MEME", "2026-12-02"), ("DOOD", "2026-10-20"), ("IOTX", "2026-12-09"), ("ORDER", "2026-10-24"),
-                   ("MANTRA", "2026-11-25"), ("EUL", "2026-11-30")]
-          FRESH = ["2026-09-14", "2026-09-25", "2026-09-28", "2026-10-09", "2026-10-12", "2026-10-23", "2026-10-26",
-                   "2026-11-06", "2026-11-09", "2026-11-20", "2026-11-23", "2026-12-04", "2026-12-07"]
-          LOG = []
-          TIGHT_L = (14, 30, 60)
-          SM_W = (20, 30, 45, 60)
+          THREADS = 10
+          DEFAULT = {
+              "send": True,                 # set to false to log only
+              "daily_budget": 10,           # Telegram alerts per UTC day
+              "cooldown_min": 60,           # per coin
+              "min_q10_usd": 5000,          # minimum 10-minute dollar volume
+              "min_vol24_usd": 300000,      # coins below this 24h dollar volume are ignored
+              "x_gate_pct": 20.0,           # only coins still within this % above the day's open (00:00 UTC)
+              "log_p": 2, "log_v": 2,       # wide trigger that is logged
+              "priority": {"p": 5, "v": 2, "oi24h": 10, "oi4h": 10},
+              "secondary": {"p": 3, "v": 2, "oi4h": 10, "dist90": -30},
+          }
+          EVENT_COLS = ["ts_utc", "day", "sym", "price", "open", "pct_above_open", "p10", "vm", "q10", "vol24", "oi1h", "oi4h", "oi24h",
+                        "prev50", "dist90", "adr14", "taker_lsr", "rules", "sent"]
+          MULT = {}
 
 
           def log(m):
-              LOG.append(m)
               print(m, flush=True)
 
 
-          def get(url):
-              for i in range(3):
+          def get(path, params=None, tries=3):
+              url = API + path + ("?" + urllib.parse.urlencode(params) if params else "")
+              for i in range(tries):
                   try:
-                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                          return r.read()
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
+                          return json.loads(r.read())
                   except urllib.error.HTTPError as e:
-                      if e.code in (400, 403, 404, 451):
+                      if e.code == 429:
+                          time.sleep(3 * (i + 1))
+                          continue
+                      if e.code in (400, 404):
                           return None
-                      time.sleep(15 * (i + 1) if e.code in (418, 429) else 2)
+                      time.sleep(1)
                   except Exception:
-                      time.sleep(2)
+                      time.sleep(1)
               return None
 
 
-          def dnum(s):
-              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp()) // 86400
-
-
-          def dstr(d):
-              return dt.datetime.fromtimestamp(d * 86400, UTC).strftime("%Y-%m-%d")
-
-
-          def tsec(t):
-              return t // 10 ** 6 if t > 10 ** 14 else t // 1000 if t > 10 ** 11 else t
-
-
-          # ---- daily candles ---------------------------------------------------------------------------
-          def fetch_daily(sym, last_day):
-              out = {}
-
-              def add(raw):
-                  if not raw:
-                      return
-                  try:
-                      z = zipfile.ZipFile(io.BytesIO(raw))
-                      lines = z.read(z.namelist()[0]).decode().splitlines()
-                  except Exception:
-                      return
-                  for line in lines:
-                      p = line.split(",")
-                      try:
-                          out[tsec(int(p[0])) // 86400] = (float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[7]) if len(p) > 7 else 0.0)
-                      except (ValueError, IndexError):
-                          pass
-              for m in ("2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"):
-                  add(get(f"{VIS}/monthly/klines/{sym}/1d/{sym}-1d-{m}.zip"))
-              for d in range(dnum("2026-12-01"), last_day + 1):
-                  add(get(f"{VIS}/daily/klines/{sym}/1d/{sym}-1d-{dstr(d)}.zip"))
-              return out
-
-
-          # ---- daily-chart features --------------------------------------------------------------------
-          def sma_series(daily, d):
-              """Close, SMA10 and SMA20 for each of the 70 days before d (None where there is not enough history)."""
-              days = [x for x in range(d - 130, d) if x in daily]
-              closes = {x: daily[x][3] for x in days}
-              out = {}
-              for i, x in enumerate(days):
-                  if x < d - 70:
-                      continue
-                  s10 = [closes[y] for y in days[max(0, i - 9):i + 1]]
-                  s20 = [closes[y] for y in days[max(0, i - 19):i + 1]]
-                  out[x] = (closes[x], sum(s10) / len(s10) if len(s10) >= 8 else None, sum(s20) / len(s20) if len(s20) >= 16 else None)
-              return out
-
-
-          def crossings(ser, d, n, k):
-              """Times the close switched side of the SMA (k=1: 10-day, k=2: 20-day) in the n days before d."""
-              xs = [x for x in range(d - n, d) if x in ser and ser[x][k] is not None]
-              if len(xs) < n * 0.8:
-                  return None
-              c, prev = 0, None
-              for x in xs:
-                  side = ser[x][0] > ser[x][k]
-                  if prev is not None and side != prev:
-                      c += 1
-                  prev = side
-              return c
-
-
-          def gap(ser, d, n, k=1):
-              v = [abs(ser[x][0] / ser[x][k] - 1) * 100 for x in range(d - n, d) if x in ser and ser[x][k]]
-              return sum(v) / len(v) if len(v) >= n * 0.8 else None
-
-
-          def coin_features(daily, d):
-              if d not in daily:
-                  return None
-              hist = [x for x in range(d - 60, d) if x in daily]
-              if len(hist) < 45:
-                  return None
-              op = daily[d][0]
-              ser = sma_series(daily, d)
-
-              def rng(n):
-                  xs = [x for x in range(d - n, d) if x in daily]
-                  if len(xs) < n * 0.8:
-                      return None
-                  return (max(daily[x][1] for x in xs) / min(daily[x][2] for x in xs) - 1) * 100
-
-              def lowdist(n):
-                  xs = [x for x in range(d - n, d) if x in daily]
-                  return (op / min(daily[x][2] for x in xs) - 1) * 100 if xs else None
-
-              jumps = [abs(daily[x][3] / daily[x - 1][3] - 1) * 100 for x in range(d - 30, d) if x in daily and x - 1 in daily]
-              r_last = [(daily[x][1] / daily[x][2] - 1) * 100 for x in range(d - 10, d) if x in daily]
-              r_prior = [(daily[x][1] / daily[x][2] - 1) * 100 for x in range(d - 40, d - 10) if x in daily]
-              r14 = [(daily[x][1] / daily[x][2] - 1) * 100 for x in range(d - 14, d) if x in daily]
-              h90 = [daily[x][1] for x in range(d - 90, d) if x in daily]
-              s_now = ser.get(d - 1, (None, None, None))[1]
-              s_old = ser.get(d - 11, (None, None, None))[1]
-              f = dict(x10_30=crossings(ser, d, 30, 1), x10_45=crossings(ser, d, 45, 1), x20_30=crossings(ser, d, 30, 2),
-                       gap10=gap(ser, d, 30), mj30=max(jumps) if len(jumps) >= 24 else None, w30=rng(30), w60=rng(60),
-                       comp=(st.mean(r_last) / st.mean(r_prior)) if len(r_last) >= 8 and len(r_prior) >= 20 and st.mean(r_prior) > 0 else None,
-                       low30=lowdist(30), low60=lowdist(60),
-                       prev100=any(daily[x][1] >= 2 * daily[x][0] for x in range(d - 120, d) if x in daily),
-                       prev50=any(daily[x][1] >= 1.5 * daily[x][0] for x in range(d - 120, d) if x in daily),
-                       slope10=(s_now / s_old - 1) * 100 if s_now and s_old else None,
-                       adr14=st.mean(r14) if len(r14) >= 10 else None,
-                       d90=(op / max(h90) - 1) * 100 if len(h90) >= 40 else None)
-              return f
-
-
-
-          # ---- smoothness score and tightest-range features --------------------------------------------
-          def linfit(ys):
-              n = len(ys)
-              mx, my = (n - 1) / 2, sum(ys) / n
-              sxx = sum((x - mx) ** 2 for x in range(n))
-              b = sum((x - mx) * (y - my) for x, y in enumerate(ys)) / sxx
-              a = my - b * mx
-              tot = sum((y - my) ** 2 for y in ys)
-              res = sum((y - (a + b * x)) ** 2 for x, y in enumerate(ys))
-              return b, (1 - res / tot if tot > 0 else 0.0), (res / n) ** 0.5
-
-
-          def clip(x):
-              return max(0.0, min(1.0, x))
-
-
-          def smooth(daily, d, W):
-              """Orderly-linear-channel measures over the W days before d, on log closes. None if too little history."""
-              xs = [x for x in range(d - W, d) if x in daily and daily[x][3] > 0]
-              if len(xs) < 0.9 * W or len(xs) < 15:
-                  return None
-              cl = [daily[x][3] for x in xs]
-              lg = [math.log(c) for c in cl]
-              b, r2, sd = linfit(lg)
-              steps = [abs(lg[i] - lg[i - 1]) for i in range(1, len(lg))]
-              er = abs(lg[-1] - lg[0]) / sum(steps) if sum(steps) > 0 else 0.0
-              sm = [sum(cl[i - 9:i + 1]) / 10 for i in range(9, len(cl))]
-              c2 = cl[9:]
-              below = [c < m for c, m in zip(c2, sm)]
-              sb = sum(below) / len(below)
-              side = max(sb, 1 - sb)
-              x10 = sum(1 for i in range(1, len(below)) if below[i] != below[i - 1])
-              gp = sum(abs(c / m - 1) for c, m in zip(c2, sm)) / len(sm) * 100
-              _, sr2, _ = linfit([math.log(m) for m in sm]) if len(sm) >= 8 else (0, 0, 0)
-              smax = max(abs(sm[i] / sm[i - 1] - 1) * 100 for i in range(1, len(sm))) if len(sm) > 1 else 0
-              mj = max(abs(math.exp(lg[i] - lg[i - 1]) - 1) * 100 for i in range(1, len(lg)))
-              rngs = [(daily[x][1] / daily[x][2] - 1) * 100 for x in xs if daily[x][2] > 0]
-              comps = [clip(r2), clip(er), clip(side), clip(1 - x10 / (W / 4)), clip(1 - sd * 100 / 8), clip(1 - gp / 8), clip(1 - mj / 20), clip(sr2)]
-              return dict(score=100 * sum(comps) / len(comps), slope=(math.exp(b) - 1) * 100, r2=r2, er=er, sd=sd * 100, side=side,
-                          x10=x10, gap=gp, smar2=sr2, smax=smax, mj=mj, rmed=st.median(rngs), rmax=max(rngs))
-
-
-          def roll_ranges(daily):
-              """For L in 14/30/60: range % of the window ending on each day, and that window's high."""
-              out = {L: ({}, {}) for L in TIGHT_L}
-              if not daily:
-                  return out
-              for L in TIGHT_L:
-                  rr, hh = out[L]
-                  for x in range(min(daily) + L - 1, max(daily) + 1):
-                      xs = [y for y in range(x - L + 1, x + 1) if y in daily]
-                      if len(xs) >= 0.8 * L:
-                          hi = max(daily[y][1] for y in xs)
-                          lo = min(daily[y][2] for y in xs)
-                          if lo > 0:
-                              rr[x] = (hi / lo - 1) * 100
-                              hh[x] = hi
-              return out
-
-
-          def tightest(rolls, d, px):
-              out = {}
-              for L in TIGHT_L:
-                  rr, hh = rolls[L]
-                  cands = [(rr[x], x) for x in range(d - 180 + L - 1, d) if x in rr]
-                  if len(cands) < 60:
-                      out.update({f"t{L}": None, f"ago{L}": None, f"up{L}": None})
-                      continue
-                  v, x = min(cands)
-                  out[f"t{L}"] = v
-                  out[f"ago{L}"] = d - 1 - x
-                  out[f"up{L}"] = (px / hh[x] - 1) * 100 if px else None
-              return out
-
-
-          def new_features(daily, rolls, d, px):
-              f = {}
-              best = None
-              for W in SM_W:
-                  r = smooth(daily, d, W)
-                  f[f"score{W}"] = r["score"] if r else None
-                  if r:
-                      best = r["score"] if best is None else max(best, r["score"])
-                      if W in (30, 60):
-                          for k in ("slope", "r2", "er", "sd", "side", "x10", "gap", "smar2", "smax", "mj", "rmed", "rmax"):
-                              f[(f"{k}_{W}" if k in ("r2", "smar2") else f"{k}{W}")] = r[k]
-              f["best"] = best
-              f.update(tightest(rolls, d, px))
-              return f
-
-
-          def ok(f, k, fn):
-              return f is not None and f.get(k) is not None and fn(f[k])
-
-
-          DAILY_FILTERS = [
-              ("closes cross 10SMA <=2x in 30d", lambda f: ok(f, "x10_30", lambda v: v <= 2)),
-              ("closes cross 10SMA <=4x in 30d", lambda f: ok(f, "x10_30", lambda v: v <= 4)),
-              ("closes cross 10SMA <=6x in 30d", lambda f: ok(f, "x10_30", lambda v: v <= 6)),
-              ("closes cross 10SMA <=6x in 45d", lambda f: ok(f, "x10_45", lambda v: v <= 6)),
-              ("closes cross 20SMA <=2x in 30d", lambda f: ok(f, "x20_30", lambda v: v <= 2)),
-              ("avg gap to 10SMA <=4%", lambda f: ok(f, "gap10", lambda v: v <= 4)),
-              ("avg gap to 10SMA <=6%", lambda f: ok(f, "gap10", lambda v: v <= 6)),
-              ("avg gap to 10SMA <=8%", lambda f: ok(f, "gap10", lambda v: v <= 8)),
-              ("no daily close move >25% in 30d", lambda f: ok(f, "mj30", lambda v: v <= 25)),
-              ("no daily close move >40% in 30d", lambda f: ok(f, "mj30", lambda v: v <= 40)),
-              ("30d high/low range <=50%", lambda f: ok(f, "w30", lambda v: v <= 50)),
-              ("60d high/low range <=80%", lambda f: ok(f, "w60", lambda v: v <= 80)),
-              ("60d high/low range <=120%", lambda f: ok(f, "w60", lambda v: v <= 120)),
-              ("compression: last-10d range <=0.7x prior", lambda f: ok(f, "comp", lambda v: v <= 0.7)),
-              ("compression: last-10d range <=0.85x prior", lambda f: ok(f, "comp", lambda v: v <= 0.85)),
-              ("open within 20% of 30d low", lambda f: ok(f, "low30", lambda v: v <= 20)),
-              ("open within 40% of 30d low", lambda f: ok(f, "low30", lambda v: v <= 40)),
-              ("open within 25% of 60d low", lambda f: ok(f, "low60", lambda v: v <= 25)),
-              ("had a +100% day in last 120d", lambda f: ok(f, "prev100", lambda v: v)),
-              ("had a +50% day in last 120d", lambda f: ok(f, "prev50", lambda v: v)),
-              ("smooth: <=4 crossings and gap <=6%", lambda f: ok(f, "x10_30", lambda v: v <= 4) and ok(f, "gap10", lambda v: v <= 6)),
-              ("30%+ below 90d high", lambda f: ok(f, "d90", lambda v: v <= -30)),
-              ("ADR14 >=10%", lambda f: ok(f, "adr14", lambda v: v >= 10)),
-          ]
-          EVENT_FILTERS = [
-              ("OI up >=10% in 4h", lambda e, f: e["oi4h"] is not None and e["oi4h"] >= 10),
-              ("OI up >=5% in 4h", lambda e, f: e["oi4h"] is not None and e["oi4h"] >= 5),
-              ("OI up >=10% in 24h", lambda e, f: e["oi24h"] is not None and e["oi24h"] >= 10),
-              ("30%+ below 90d high (alert time)", lambda e, f: e["dist90"] is not None and e["dist90"] <= -30),
-              ("24h $vol <=10M", lambda e, f: e["vol24"] is not None and e["vol24"] <= 10e6),
-              ("first alert of coin-day", lambda e, f: e["first"] == 1),
-          ]
-          FEAT_ROWS = [("crossings of 10SMA in 30d", "x10_30"), ("avg gap to 10SMA %", "gap10"), ("biggest daily move 30d %", "mj30"),
-                       ("60d range %", "w60"), ("last-10d vs prior range", "comp"), ("open above 30d low %", "low30"),
-                       ("distance to 90d high %", "d90"), ("ADR14 %", "adr14"),
-                       ("smooth score 30d", "score30"), ("smooth score 60d", "score60"), ("best smooth score", "best"),
-                       ("slope 60d %/day", "slope60"), ("R2 of line 60d", "r2_60"), ("efficiency ratio 60d", "er60"),
-                       ("channel sd 60d %", "sd60"), ("share on one side of SMA10 60d", "side60"),
-                       ("tightest 14d range in 180d %", "t14"), ("tightest 30d range in 180d %", "t30"),
-                       ("tightest 60d range in 180d %", "t60"), ("days since tightest 30d", "ago30"), ("price vs its high %", "up30")]
-
-
-          # ---- loading ---------------------------------------------------------------------------------
-          def num(v):
-              if v in ("", None):
-                  return None
-              if v in ("True", "true"):
-                  return 1.0
-              if v in ("False", "false"):
-                  return 0.0
+          def fnum(x, default=None):
               try:
-                  return float(v)
-              except ValueError:
-                  return None
+                  return float(x)
+              except (TypeError, ValueError):
+                  return default
 
 
-          def load():
-              cd = {}
-              with gzip.open(f"{IN}/coindays.csv.gz", "rt") as fh:
-                  for r in csv.DictReader(fh):
-                      cd[(r["sym"], dnum(r["day"]))] = (num(r["open"]) or 0.0, num(r["peak_pct"]) or 0.0, num(r["conf_t"]))
-              cells = defaultdict(list)
-              with gzip.open(f"{IN}/events.csv.gz", "rt") as fh:
-                  for r in csv.DictReader(fh):
-                      e = {k: num(v) for k, v in r.items() if k != "sym"}
-                      e["sym"] = r["sym"]
-                      e["day"] = int(float(r["day"]))
-                      cells[(int(e["P"]), int(e["V"]))].append(e)
-              for c in cells:
-                  cells[c].sort(key=lambda e: (e["t"], e["sym"]))
-              return cd, cells
+          # ---- config and state ------------------------------------------------------------------------
+          def load_json(path, default):
+              try:
+                  with open(path) as f:
+                      return json.load(f)
+              except Exception:
+                  return default
 
 
-          def bits(vals):
-              m = 0
-              for i, v in enumerate(vals):
-                  if v:
-                      m |= 1 << i
-              return m
+          def load_cfg():
+              os.makedirs(LIVE, exist_ok=True)
+              path = f"{LIVE}/config.json"
+              cfg = load_json(path, None)
+              if cfg is None:
+                  with open(path, "w") as f:
+                      json.dump(DEFAULT, f, indent=2)
+                  cfg = json.loads(json.dumps(DEFAULT))
+              for k, v in DEFAULT.items():
+                  cfg.setdefault(k, v)
+              return cfg
 
 
-          def pc(a, b):
-              return f"{100 * a / b:.0f}%" if b else "-"
+          def telegram(text):
+              token, chat = os.environ.get("TG_TOKEN", ""), os.environ.get("TG_CHAT", "")
+              if not token or not chat:
+                  log("Telegram secrets not set; message not sent")
+                  return False
+              try:
+                  data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+                  with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data), timeout=20) as r:
+                      return r.status == 200
+              except Exception as e:
+                  log(f"Telegram failed: {type(e).__name__}")
+                  return False
 
 
-          # ---- coin-day level analysis -----------------------------------------------------------------
-          class Uni:
-              def __init__(self, keys, feats, cd, scope_o100):
-                  self.keys = keys
-                  self.n = len(keys)
-                  self.m = {nm: bits([fn(feats.get(k)) for k in keys]) for nm, fn in DAILY_FILTERS}
-                  self.all = (1 << self.n) - 1
-                  self.o100 = bits([k in scope_o100 for k in keys])
-                  self.r30 = bits([cd[k][1] >= 30 and cd[k][2] is not None for k in keys])
-                  self.has = bits([feats.get(k) is not None for k in keys])
-
-
-          def combos(names, maxk=3):
-              out = [()]
-              for k in range(1, maxk + 1):
-                  out += list(itertools.combinations(names, k))
+          # ---- data ------------------------------------------------------------------------------------
+          def candles(sym, interval, limit=None, frm=None, to=None):
+              p = {"contract": sym, "interval": interval}
+              if limit:
+                  p["limit"] = limit
+              if frm:
+                  p["from"] = frm
+              if to:
+                  p["to"] = to
+              out = []
+              for c in get("/futures/usdt/candlesticks", p) or []:
+                  try:
+                      cl = float(c["c"])
+                      q = fnum(c.get("sum"))
+                      if q is None:
+                          q = float(c.get("v", 0)) * cl * MULT.get(sym, 1.0)
+                      out.append((int(c["t"]), float(c["o"]), float(c["h"]), float(c["l"]), cl, q))
+                  except Exception:
+                      pass
+              out.sort()
               return out
 
 
-          def cmask(U, names):
-              m = U.all
-              for nm in names:
-                  m &= U.m[nm]
-              return m
+          def detect(cs, now, cfg):
+              """Latest minute at which the wide trigger fires, looking back 15 completed minutes. Returns dict or None."""
+              T = now // 60 * 60 - 60
+              close, vol = {}, {}
+              last = None
+              for t, o, h, l, c, q in cs:
+                  if t <= T:
+                      close[t], vol[t] = c, q
+              if not close:
+                  return None
+              for t in range(T - 99 * 60, T + 1, 60):
+                  if t in close:
+                      last = close[t]
+                  elif last is not None:
+                      close[t], vol[t] = last, 0.0
+              hit = None
+              for end in range(T - 14 * 60, T + 1, 60):
+                  a = close.get(end - 600)
+                  b = close.get(end)
+                  if not a or not b:
+                      continue
+                  p10 = (b / a - 1) * 100
+                  q10 = sum(vol.get(end - 60 * k, 0.0) for k in range(10))
+                  q60 = sum(vol.get(end - 60 * k, 0.0) for k in range(10, 70))
+                  vm = q10 / (q60 / 6) if q60 > 0 else (999.0 if q10 > 0 else 0.0)
+                  if p10 >= cfg["log_p"] and vm >= cfg["log_v"] and q10 >= cfg["min_q10_usd"]:
+                      hit = dict(ts=end, price=b, p10=p10, vm=vm, q10=q10)   # keep the latest firing minute
+              return hit
 
 
-          def coin_report(L, cd, feats, pickkeys, dev, hold):
-              devset, holdset = set(dev), set(hold)
-              allk = sorted(k for k in cd if k[1] in devset | holdset)
-              L.append("PART A. DAILY-CHART FEATURES, COIN-DAY LEVEL (no alerts involved)")
-              L.append(f"Population: every Binance-futures coin on the 13 fresh days = {len(allk)} coin-days; "
-                       f"{sum(1 for k in allk if feats.get(k) is not None)} have 45+ days of history.")
-              o100 = {k for k in allk if cd[k][1] >= 100} - set(pickkeys)
-              r30 = {k for k in allk if cd[k][1] >= 30 and cd[k][2] is not None}
-              L.append(f"Other +100% coin-days on those days: {len(o100)}. +30% coin-days: {len(r30)}. Your hand-picked runners: {len(pickkeys)}.")
-              L.append("")
-              L.append("Medians (the day before the run):")
-              L.append(f"{'feature':32s}{'your 14':>10s}{'other +100%':>13s}{'+30% days':>11s}{'all coins':>11s}")
-              for lab, k in FEAT_ROWS:
-                  def med(keys):
-                      v = [feats[x][k] for x in keys if feats.get(x) and feats[x].get(k) is not None]
-                      return f"{st.median(v):.1f}" if v else "-"
-                  L.append(f"{lab:32s}{med(pickkeys):>10s}{med(o100):>13s}{med(r30):>11s}{med(allk):>11s}")
-              L.append("")
-              L.append("Share of each group passing each test (selection is NOT involved here; descriptive only):")
-              L.append(f"{'test':44s}{'your 14':>9s}{'other100':>9s}{'+30% d':>8s}{'all':>7s}{'lift14':>8s}{'liftO':>7s}")
-              for nm, fn in DAILY_FILTERS:
-                  a = sum(1 for k in pickkeys if fn(feats.get(k)))
-                  b = sum(1 for k in o100 if fn(feats.get(k)))
-                  c = sum(1 for k in r30 if fn(feats.get(k)))
-                  d = sum(1 for k in allk if fn(feats.get(k)))
-                  base = d / len(allk) if allk else 0
-                  l14 = f"{(a / len(pickkeys)) / base:.1f}x" if base and pickkeys else "-"
-                  lo = f"{(b / len(o100)) / base:.1f}x" if base and o100 else "-"
-                  L.append(f"{nm:44s}{pc(a, len(pickkeys)):>9s}{pc(b, len(o100)):>9s}{pc(c, len(r30)):>8s}{pc(d, len(allk)):>7s}{l14:>8s}{lo:>7s}")
-              L.append("")
-              # development / holdout combination search
-              devk = sorted(k for k in cd if k[1] in devset)
-              holdk = sorted(k for k in cd if k[1] in holdset)
-              Ud = Uni(devk + list(pickkeys), feats, cd, ({k for k in devk if cd[k][1] >= 100} - set(pickkeys)) | set(pickkeys))
-              # picks are appended after the development population and marked as targets
-              nd = len(devk)
-              pick_mask = ((1 << len(pickkeys)) - 1) << nd
-              pop_mask = (1 << nd) - 1
-              Uh = Uni(holdk, feats, cd, {k for k in holdk if cd[k][1] >= 100})
-              names = [n for n, _ in DAILY_FILTERS]
-              res = []
-              for combo in combos(names, 3)[1:]:
-                  m = cmask(Ud, combo)
-                  share = (m & pop_mask).bit_count() / max(1, nd)
-                  pk = (m & pick_mask).bit_count()
-                  o = (m & Ud.o100 & pop_mask).bit_count()
-                  res.append((combo, share, pk, o))
-              n_o_dev = (Ud.o100 & pop_mask).bit_count()
-              n_o_hold = Uh.o100.bit_count()
-              L.append(f"Combination search on development days only ({nd} coin-days, {n_o_dev} other +100%, {len(pickkeys)} picks), up to 3 tests;")
-              L.append(f"holdout = {len(holdk)} coin-days with {n_o_hold} other +100% coin-days (small, treat as a sanity check).")
-              for cap in (0.10, 0.20):
-                  top = sorted([r for r in res if r[1] <= cap and r[1] > 0],
-                               key=lambda r: (-(r[2] / max(1, len(pickkeys)) + r[3] / max(1, n_o_dev)), r[1]))[:6]
-                  L.append(f"-- tests that pass at most {int(cap * 100)}% of all coins on a day --")
-                  for combo, share, pk, o in top:
-                      mh = cmask(Uh, combo)
-                      sh = mh.bit_count() / max(1, Uh.n)
-                      oh = (mh & Uh.o100).bit_count()
-                      r30h = (mh & Uh.r30).bit_count()
-                      r30pass = r30h / max(1, mh.bit_count())
-                      r30base = Uh.r30.bit_count() / max(1, Uh.n)
-                      L.append(f"  {' + '.join(combo)}")
-                      L.append(f"     dev: passes {share * 100:.0f}% of coins, your picks {pk}/{len(pickkeys)}, other +100% {o}/{n_o_dev}"
-                               f" | holdout: passes {sh * 100:.0f}%, +100% {oh}/{n_o_hold}, +30% rate among passers {r30pass * 100:.1f}% vs {r30base * 100:.1f}% overall")
-              L.append("")
-
-
-          # ---- alert level -----------------------------------------------------------------------------
-          def alert_report(L, cd, cells, feats, pickkeys, dev, hold):
-              devset, holdset = set(dev), set(hold)
-              pickset = set(pickkeys)
-              FN = [(n, (lambda f, fn=fn: fn(f)), None) for n, fn in DAILY_FILTERS]
-              EV = [(n, None, fn) for n, fn in EVENT_FILTERS]
-              ALLF = FN + EV
-              cells = {c: v for c, v in cells.items() if c in KEY_CELLS}
-              base = {}
-              for cell, evs in cells.items():
-                  idx, dm = defaultdict(list), defaultdict(int)
-                  for j, e in enumerate(evs):
-                      idx[(e["sym"], e["day"])].append(j)
-                      dm[e["day"]] |= 1 << j
-                  fm = {}
-                  for n, ffn, efn in ALLF:
-                      if ffn:
-                          fm[n] = bits([ffn(feats.get((e["sym"], e["day"]))) for e in evs])
-                      else:
-                          fm[n] = bits([efn(e, feats.get((e["sym"], e["day"]))) for e in evs])
-                  base[cell] = dict(evs=evs, idx=idx, dm=dict(dm), fm=fm, all=(1 << len(evs)) - 1,
-                                    h30=bits([e["hit30"] for e in evs]), h50=bits([e["hit50"] for e in evs]),
-                                    h100=bits([e["hit100"] for e in evs]))
-
-              def view(ctrl, scope, use_picks):
-                  picks = sorted(pickset) if use_picks else []
-                  o100 = {k for k, v in cd.items() if k[1] in scope and v[1] >= 100} - set(picks)
-                  r30 = {k for k, v in cd.items() if k[1] in scope and v[1] >= 30 and v[2] is not None}
-                  V = dict(ctrl=sorted(ctrl), picks=picks, o100=o100, r30=r30, cells={})
-                  for cell, b in base.items():
-                      def dmask(days):
-                          m = 0
-                          for d in days:
-                              m |= b["dm"].get(d, 0)
-                          return m
-
-                      def ck(keys):
-                          out = {}
-                          for k in keys:
-                              conf = cd[k][2]
-                              m = 0
-                              for j in b["idx"].get(k, ()):
-                                  if conf is None or b["evs"][j]["t"] <= conf:
-                                      m |= 1 << j
-                              out[k] = m
-                          return out
-                      V["cells"][cell] = dict(ctrl=dmask(ctrl), pick=ck(picks), o100=ck(o100), r30=ck(r30))
-                  return V
-
-              def live(b, ms, m):
-                  n = 0
-                  for (sym, d), x in ms.items():
-                      y = m & x
-                      if y:
-                          j = (y & -y).bit_length() - 1
-                          n += (b["dm"][d] & m & ((1 << j) - 1)).bit_count() < SLOTS
-                  return n
-
-              def score(V, cell, m):
-                  b, c = base[cell], V["cells"][cell]
-                  m &= b["all"]
-                  nc = (m & c["ctrl"]).bit_count()
-                  nd = max(1, len(V["ctrl"]))
-                  pct = lambda h: (100 * (m & c["ctrl"] & h).bit_count() / nc) if nc else None
-                  return dict(a=nc / nd, catch=sum(1 for x in c["pick"].values() if m & x), o100=sum(1 for x in c["o100"].values() if m & x),
-                              r30=sum(1 for x in c["r30"].values() if m & x), live_p=live(b, c["pick"], m), live_o=live(b, c["o100"], m),
-                              h30=pct(b["h30"]), h50=pct(b["h50"]), h100=pct(b["h100"]))
-
-              def rmask(cell, names):
-                  m = base[cell]["all"]
-                  for nm in names:
-                      m &= base[cell]["fm"][nm]
-                  return m
-
-              Vd = view(dev, set(dev) | pickset_days(pickset), True)
-              Vh = view(hold, set(hold), False)
-              names = [n for n, _, _ in ALLF]
-              ev_names = [n for n, _ in EVENT_FILTERS]
-              day_names = [n for n, _ in DAILY_FILTERS]
-              L.append("PART B. ALERT LEVEL: price/volume trigger + open interest + daily-chart tests")
-              L.append(f"Development: {len(dev)} fresh days + your 14 pick days; holdout: {len(hold)} fresh days (never used to choose).")
-              n_o_d, n_o_h = len(Vd["o100"]), len(Vh["o100"])
-              L.append(f"Other +100% coin-days: development {n_o_d}, holdout {n_o_h}. Counts 'live' = caught with fewer than {SLOTS} earlier passing alerts that day.")
-              L.append("")
-              fmt = lambda x: "-" if x is None else f"{x:.0f}"
-
-              cands = []
-              for cell in base:
-                  # combos: up to 1 event filter and up to 2 daily filters, plus pure daily pairs
-                  for ne in (0, 1):
-                      for e_part in (itertools.combinations(ev_names, ne)):
-                          for nd_ in (0, 1, 2):
-                              if ne + nd_ == 0:
-                                  continue
-                              for d_part in itertools.combinations(day_names, nd_):
-                                  combo = tuple(e_part) + tuple(d_part)
-                                  s = score(Vd, cell, rmask(cell, combo))
-                                  s["cell"], s["combo"], s["_dev"] = cell, combo, True
-                                  cands.append(s)
-              log(f"scored {len(cands)} candidate rules on development days")
-              L.append("Reference rules (fixed in advance):")
-              for cell, combo in [((2, 3), ()), ((3, 2), ("OI up >=10% in 4h", "30%+ below 90d high (alert time)"))]:
-                  sd = score(Vd, cell, rmask(cell, combo))
-                  sh = score(Vh, cell, rmask(cell, combo))
-                  L.append(f"  P{cell[0]}V{cell[1]} + {' + '.join(combo) or 'no filter'}")
-                  L.append(f"     dev: {sd['a']:.1f}/day, reach {fmt(sd['h30'])}/{fmt(sd['h50'])}/{fmt(sd['h100'])}%, picks {sd['catch']}/{len(pickkeys)}, other+100% {sd['o100']}/{n_o_d}"
-                           f" | holdout: {sh['a']:.1f}/day, reach {fmt(sh['h30'])}/{fmt(sh['h50'])}/{fmt(sh['h100'])}%, +100% {sh['o100']}/{n_o_h}")
-              L.append("")
-              for budget in (10, 15, 25):
-                  pool = [s for s in cands if 0.5 <= s["a"] <= budget and any(n in s["combo"] for n in day_names)]
-                  pool.sort(key=lambda s: (-(s["catch"] / len(pickkeys) + s["o100"] / max(1, n_o_d)), -(s["h30"] or 0)))
-                  L.append(f"-- best rules with at most {budget} alerts a day on development days (must include at least one daily-chart test) --")
-                  for s in pool[:6]:
-                      cell, combo = s["cell"], s["combo"]
-                      sh = score(Vh, cell, rmask(cell, combo))
-                      L.append(f"  P{cell[0]}V{cell[1]} + {' + '.join(combo)}")
-                      L.append(f"     dev: {s['a']:.1f}/day, reach {fmt(s['h30'])}/{fmt(s['h50'])}/{fmt(s['h100'])}%, picks {s['catch']}/{len(pickkeys)} (live {s['live_p']}), "
-                               f"other+100% {s['o100']}/{n_o_d} (live {s['live_o']})")
-                      L.append(f"     holdout: {sh['a']:.1f}/day, reach {fmt(sh['h30'])}/{fmt(sh['h50'])}/{fmt(sh['h100'])}%, +100% {sh['o100']}/{n_o_h} (live {sh['live_o']}), +30% coin-days {sh['r30']}/{len(Vh['r30'])}")
-                  L.append("")
-              # does the daily test add anything on top of the best OI rule?
-              L.append("-- adding one daily-chart test to the best open-interest rule (P3V2 + OI up >=10% in 4h + 30%+ below 90d high) --")
-              root = ("OI up >=10% in 4h", "30%+ below 90d high (alert time)")
+          def oi_changes(sym):
+              r = get("/futures/usdt/contract_stats", {"contract": sym, "interval": "1h", "limit": 30})
+              step = 60
+              if not r:
+                  r = get("/futures/usdt/contract_stats", {"contract": sym, "interval": "5m", "limit": 100})
+                  step = 5
               rows = []
-              for n in day_names:
-                  combo = root + (n,)
-                  sd, sh = score(Vd, (3, 2), rmask((3, 2), combo)), score(Vh, (3, 2), rmask((3, 2), combo))
-                  rows.append((n, sd, sh))
-              rows.sort(key=lambda r: -(r[1]["catch"] + r[1]["o100"]))
-              for n, sd, sh in rows[:8]:
-                  L.append(f"  + {n}: dev {sd['a']:.1f}/day, reach {fmt(sd['h30'])}/{fmt(sd['h50'])}/{fmt(sd['h100'])}%, picks {sd['catch']}/{len(pickkeys)}, other+100% {sd['o100']}/{n_o_d}"
-                           f" | holdout {sh['a']:.1f}/day, reach {fmt(sh['h30'])}/{fmt(sh['h50'])}/{fmt(sh['h100'])}%, +100% {sh['o100']}/{n_o_h}")
-              L.append("")
+              for x in r or []:
+                  oi = fnum(x.get("open_interest"))
+                  if oi and oi > 0:
+                      rows.append((int(x.get("time", 0)), oi, fnum(x.get("lsr_taker"))))
+              rows.sort()
+              out = dict(oi1h=None, oi4h=None, oi24h=None, lsr=rows[-1][2] if rows else None)
+              if rows:
+                  for key, minutes in (("oi1h", 60), ("oi4h", 240), ("oi24h", 1440)):
+                      k = minutes // step
+                      if len(rows) > k:
+                          out[key] = (rows[-1][1] / rows[-1 - k][1] - 1) * 100
+              return out
 
 
-          def pickset_days(pickset):
-              return {k[1] for k in pickset}
+          def enrich(sym, ev, now):
+              d = candles(sym, "1d", 125)
+              day0 = now // 86400 * 86400
+              today = [c for c in d if c[0] == day0]
+              prior = [c for c in d if c[0] < day0]
+              if not today or len(prior) < 20:
+                  return None
+              op = today[0][1]
+              ev["open"] = op
+              ev["pct_above_open"] = (ev["price"] / op - 1) * 100
+              ev["prev50"] = int(any(c[2] >= 1.5 * c[1] for c in prior[-120:]))
+              h90 = max(c[2] for c in prior[-90:])
+              ev["dist90"] = (ev["price"] / h90 - 1) * 100
+              r14 = [(c[2] / c[3] - 1) * 100 for c in prior[-14:] if c[3] > 0]
+              ev["adr14"] = st.mean(r14) if r14 else None
+              o = oi_changes(sym)
+              ev.update(oi1h=o["oi1h"], oi4h=o["oi4h"], oi24h=o["oi24h"], taker_lsr=o["lsr"])
+              return ev
 
 
-          def quantile(v, q):
-              v = sorted(v)
-              return v[min(len(v) - 1, int(q * len(v)))] if v else None
+          def match_rules(ev, cfg):
+              pr, sc = cfg["priority"], cfg["secondary"]
+              names = []
+              ge = lambda v, x: v is not None and v >= x
+              if ev["p10"] >= pr["p"] and ev["vm"] >= pr["v"] and ev["prev50"] and ge(ev["oi24h"], pr["oi24h"]):
+                  names.append("A")
+              if ev["p10"] >= pr["p"] and ev["vm"] >= pr["v"] and ev["prev50"] and ge(ev["oi4h"], pr["oi4h"]):
+                  names.append("B")
+              if (ev["p10"] >= sc["p"] and ev["vm"] >= sc["v"] and ge(ev["oi4h"], sc["oi4h"]) and ev["dist90"] is not None
+                      and ev["dist90"] <= sc["dist90"]):
+                  names.append("C")
+              return names
 
 
-          def add_filters(feats, dev):
-              """Fixed-threshold tests for the new features; score cut-offs are taken from the development-day population only."""
-              pop = [f for (s, d), f in feats.items() if d in set(dev) and f]
-              for key, lab in (("score30", "smooth score 30d"), ("score60", "smooth score 60d"), ("best", "best smooth score")):
-                  vals = [f[key] for f in pop if f.get(key) is not None]
-                  for q in (0.80, 0.90, 0.95):
-                      cut = quantile(vals, q)
-                      if cut is not None:
-                          DAILY_FILTERS.append((f"{lab} in top {int(round((1 - q) * 100))}% (>= {cut:.0f})",
-                                                lambda f, key=key, cut=cut: ok(f, key, lambda v: v >= cut)))
-              cut60 = quantile([f["score60"] for f in pop if f.get("score60") is not None], 0.90)
-              DAILY_FILTERS.extend([
-                  ("bleed: slope60 <= -0.3%/day", lambda f: ok(f, "slope60", lambda v: v <= -0.3)),
-                  ("flat: |slope60| < 0.3%/day", lambda f: ok(f, "slope60", lambda v: abs(v) < 0.3)),
-                  ("bleed and score60 in top 10%", lambda f: ok(f, "slope60", lambda v: v <= -0.3) and ok(f, "score60", lambda v: cut60 is not None and v >= cut60)),
-                  ("channel sd 60d <= 3%", lambda f: ok(f, "sd60", lambda v: v <= 3)),
-                  ("R2 of 60d line >= 0.8", lambda f: ok(f, "r2_60", lambda v: v >= 0.8)),
-                  ("tightest 14d range in 180d <= 12%", lambda f: ok(f, "t14", lambda v: v <= 12)),
-                  ("tightest 14d range in 180d <= 20%", lambda f: ok(f, "t14", lambda v: v <= 20)),
-                  ("tightest 30d range in 180d <= 25%", lambda f: ok(f, "t30", lambda v: v <= 25)),
-                  ("tightest 30d range in 180d <= 40%", lambda f: ok(f, "t30", lambda v: v <= 40)),
-                  ("tightest 60d range in 180d <= 40%", lambda f: ok(f, "t60", lambda v: v <= 40)),
-                  ("tightest 60d range in 180d <= 60%", lambda f: ok(f, "t60", lambda v: v <= 60)),
-              ])
+          def message(ev, n_today, budget):
+              sym = ev["sym"].replace("_USDT", "")
+              f = lambda x, fmt="%.1f": (fmt % x) if x is not None else "n/a"
+              tier = "PRIORITY" if ("A" in ev["rules"] or "B" in ev["rules"]) else "secondary"
+              return (f"[{tier}] {sym} +{ev['p10']:.1f}% in 10 min, volume x{ev['vm']:.1f}  (validation week, not advice)\n"
+                      f"Price {ev['price']:.6g} = {ev['pct_above_open']:+.1f}% vs day open (00:00 UTC)\n"
+                      f"OI 1h {f(ev['oi1h'])}% | 4h {f(ev['oi4h'])}% | 24h {f(ev['oi24h'])}%\n"
+                      f"Previous +50% day (120d): {'yes' if ev['prev50'] else 'no'} | vs 90d high {f(ev['dist90'], '%.0f')}% | ADR14 {f(ev['adr14'])}%\n"
+                      f"10m volume ${ev['q10'] / 1000:.0f}k | 24h volume ${ev['vol24'] / 1e6:.1f}M | rules {','.join(ev['rules']) or 'wide only'}\n"
+                      f"Alert {n_today}/{budget} today\n"
+                      f"Chart: https://www.tradingview.com/chart/?symbol=GATEIO:{sym}USDT.P\n"
+                      f"Trade page: https://www.gate.com/futures/USDT/{ev['sym']}")
 
 
-          def pick_table(L, feats, cd, pickkeys):
-              L.append("PART C. YOUR 14 RUNNERS: smoothness score the day before the run, and rank among every coin that day")
-              L.append(f"{'coin':8s}{'day':>11s}{'s30':>5s}{'s60':>5s}{'best':>5s}{'rank60':>8s}{'slope60':>9s}{'R2':>6s}{'ER':>6s}{'sd%':>6s}{'t30%':>7s}{'ago':>5s}")
-              pr = []
-              for k in pickkeys:
-                  f = feats.get(k) or {}
-                  same = [feats[x].get("score60") for x in feats if x[1] == k[1] and feats[x] and feats[x].get("score60") is not None]
-                  sc = f.get("score60")
-                  rank = 100 * sum(1 for v in same if v > sc) / len(same) if sc is not None and same else None
-                  if rank is not None:
-                      pr.append(rank)
-                  g = lambda key, fmt: (fmt % f[key]) if f.get(key) is not None else "-"
-                  L.append(f"{k[0][:-4]:8s}{dstr(k[1]):>11s}{g('score30', '%.0f'):>5s}{g('score60', '%.0f'):>5s}{g('best', '%.0f'):>5s}"
-                           f"{('top %.0f%%' % rank) if rank is not None else '-':>8s}{g('slope60', '%.2f'):>9s}{g('r2_60', '%.2f'):>6s}{g('er60', '%.2f'):>6s}"
-                           f"{g('sd60', '%.1f'):>6s}{g('t30', '%.0f'):>7s}{g('ago30', '%.0f'):>5s}")
-              if pr:
-                  L.append(f"Median rank of your runners: top {st.median(pr):.0f}% of coins that day (50% would mean no better than random).")
-              L.append("")
+          # ---- scan ------------------------------------------------------------------------------------
+          def scan(now):
+              cfg = load_cfg()
+              state = load_json(f"{LIVE}/state.json", {"cool": {}, "sent": {}})
+              contracts = get("/futures/usdt/contracts")
+              tick = get("/futures/usdt/tickers")
+              if not contracts or not tick:
+                  log("Gate contracts/tickers not reachable; nothing scanned")
+                  return
+              live = set()
+              for c in contracts:
+                  n = c.get("name", "")
+                  if n.endswith("_USDT") and not c.get("in_delisting") and c.get("status", "trading") == "trading":
+                      live.add(n)
+                      MULT[n] = fnum(c.get("quanto_multiplier"), 1.0) or 1.0
+              vol24 = {}
+              for t in tick:
+                  v = fnum(t.get("volume_24h_quote")) or fnum(t.get("volume_24h_settle")) or 0.0
+                  if t.get("contract") in live and v >= cfg["min_vol24_usd"]:
+                      vol24[t["contract"]] = v
+              syms = sorted(vol24)
+              log(f"{len(live)} live contracts, {len(syms)} above the volume floor")
+              cooldown = cfg["cooldown_min"] * 60
 
+              def work(sym):
+                  if now - state["cool"].get(sym, 0) < cooldown:
+                      return None
+                  cs = candles(sym, "1m", 100)
+                  h = detect(cs, now, cfg) if cs else None
+                  if not h or now - state["cool"].get(sym, 0) < cooldown:
+                      return None
+                  h.update(sym=sym, vol24=vol24[sym])
+                  e = enrich(sym, h, now)
+                  if not e or e["pct_above_open"] > cfg["x_gate_pct"]:
+                      return None
+                  e["rules"] = match_rules(e, cfg)
+                  e["day"] = e["ts"] // 86400
+                  return e
 
-          def smooth_list(L, daily, rolls, today):
+              with ThreadPoolExecutor(THREADS) as pool:
+                  evs = [e for e in pool.map(work, syms) if e]
+              evs.sort(key=lambda e: (0 if ("A" in e["rules"] or "B" in e["rules"]) else 1 if "C" in e["rules"] else 2, e["ts"]))
+              today = str(now // 86400)
+              sent_today = state["sent"].get(today, 0)
               rows = []
-              for sym, dd in daily.items():
-                  if not dd:
-                      continue
-                  last = max(dd)
-                  if last < today - 3:
-                      continue
-                  f = new_features(dd, rolls[sym], last + 1, dd[last][3])
-                  if f.get("score60") is None:
-                      continue
-                  q3 = [dd[x][4] for x in range(last - 2, last + 1) if x in dd]
-                  sl = f.get("slope60")
-                  pat = "bleed" if sl is not None and sl <= -0.3 else "flat" if sl is not None and abs(sl) < 0.3 else "up"
-                  rows.append(dict(sym=sym, price=dd[last][3], qvol=(sum(q3) / len(q3) / 1e6) if q3 else 0, pattern=pat, **f))
-              rows.sort(key=lambda r: -r["score60"])
-              os.makedirs(OUT, exist_ok=True)
-              cols = ["sym", "price", "qvol", "pattern", "score60", "score30", "score20", "score45", "best", "slope60", "r2_60", "er60", "sd60", "side60",
-                      "x1060", "gap60", "smar2_60", "smax60", "mj60", "rmed60", "t14", "ago14", "t30", "ago30", "up30", "t60", "ago60"]
-              with open(f"{OUT}/smooth_list.csv", "w", newline="") as fh:
-                  wr = csv.writer(fh)
-                  wr.writerow(["symbol", "last_price", "avg_3d_volume_usd_m", "pattern", "score_60d", "score_30d", "score_20d", "score_45d", "best_score",
-                               "slope_60d_pct_per_day", "r2_60d", "efficiency_60d", "channel_sd_60d_pct", "share_one_side_of_sma10", "sma10_crossings_60d",
-                               "avg_gap_to_sma10_pct", "sma10_linearity", "sma10_max_daily_change_pct", "biggest_daily_move_pct", "median_daily_range_pct",
-                               "tightest_14d_range_pct", "days_ago_14d", "tightest_30d_range_pct", "days_ago_30d", "price_vs_that_30d_high_pct",
-                               "tightest_60d_range_pct", "days_ago_60d"])
-                  for r in rows:
-                      wr.writerow([r["sym"][:-4] if r["sym"].endswith("USDT") else r["sym"], f"{r['price']:.6g}", f"{r['qvol']:.2f}", r["pattern"]] +
-                                  [("" if r.get(c) is None else round(r[c], 3)) for c in cols[4:]])
-              liq = [r for r in rows if r["qvol"] >= 0.2]
-              L.append(f"PART D. EVERY COIN RANKED BY 2-MONTH SMOOTHNESS (as of {dstr(today - 1)}; full list of {len(rows)} coins in data5/smooth_list.csv)")
-              L.append("Score 0-100 blends: line fit, efficiency, one-sided vs the 10 SMA, few SMA crossings, tight channel, small gap to the SMA, no spikes, smooth SMA.")
-              L.append("Below: coins with at least $0.2M average daily volume over the last 3 days.")
-              for label, sel, n in (("TOP 40 OVERALL", liq, 40), ("TOP 30 BLEEDS (downtrend)", [r for r in liq if r["pattern"] == "bleed"], 30),
-                                    ("TOP 20 FLAT (sideways)", [r for r in liq if r["pattern"] == "flat"], 20)):
-                  L.append(f"-- {label} --")
-                  L.append(f"{'coin':10s}{'score60':>8s}{'score30':>8s}{'slope%/d':>9s}{'R2':>6s}{'sd%':>6s}{'x10':>5s}{'t30%':>7s}{'ago':>5s}{'vol $M':>8s}")
-                  for r in sel[:n]:
-                      gv = lambda k, fmt: (fmt % r[k]) if r.get(k) is not None else "-"
-                      L.append(f"{r['sym'][:-4]:10s}{r['score60']:8.0f}{gv('score30', '%.0f'):>8s}{gv('slope60', '%.2f'):>9s}{gv('r2_60', '%.2f'):>6s}"
-                               f"{gv('sd60', '%.1f'):>6s}{gv('x1060', '%.0f'):>5s}{gv('t30', '%.0f'):>7s}{gv('ago30', '%.0f'):>5s}{r['qvol']:8.1f}")
+              for e in evs:
+                  e["sent"] = 0
+                  state["cool"][e["sym"]] = e["ts"]
+                  if e["rules"] and sent_today < cfg["daily_budget"] and cfg["send"]:
+                      if telegram(message(e, sent_today + 1, cfg["daily_budget"])):
+                          sent_today += 1
+                          e["sent"] = 1
+                  rows.append(e)
+              state["sent"] = {k: v for k, v in state["sent"].items() if int(k) >= now // 86400 - 10}
+              state["sent"][today] = sent_today
+              state["cool"] = {k: v for k, v in state["cool"].items() if now - v < 86400}
+              if rows:
+                  path = f"{LIVE}/events.csv"
+                  new = not os.path.exists(path)
+                  with open(path, "a", newline="") as f:
+                      wr = csv.writer(f)
+                      if new:
+                          wr.writerow(EVENT_COLS)
+                      for e in rows:
+                          wr.writerow([dt.datetime.fromtimestamp(e["ts"], UTC).strftime("%Y-%m-%d %H:%M"), e["day"], e["sym"], f"{e['price']:.8g}",
+                                       f"{e['open']:.8g}"] + [("" if e.get(k) is None else round(e[k], 3)) for k in
+                                                              ("pct_above_open", "p10", "vm", "q10", "vol24", "oi1h", "oi4h", "oi24h", "prev50", "dist90", "adr14", "taker_lsr")]
+                                      + ["".join(e["rules"]), e["sent"]])
+                  with open(f"{LIVE}/state.json", "w") as f:
+                      json.dump(state, f)
+              log(f"{len(rows)} events logged, {sum(e['sent'] for e in rows)} sent, {sent_today}/{cfg['daily_budget']} today")
+
+
+          # ---- weekly review ---------------------------------------------------------------------------
+          def read_events():
+              try:
+                  with open(f"{LIVE}/events.csv") as f:
+                      return list(csv.DictReader(f))
+              except FileNotFoundError:
+                  return []
+
+
+          def label_outcomes(now):
+              path = f"{LIVE}/outcomes.csv"
+              done = set()
+              if os.path.exists(path):
+                  with open(path) as f:
+                      done = {(r["ts_utc"], r["sym"]) for r in csv.DictReader(f)}
+              todo = []
+              for r in read_events():
+                  ts = int(dt.datetime.strptime(r["ts_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=UTC).timestamp())
+                  if (r["ts_utc"], r["sym"]) not in done and ts + 25 * 3600 < now:
+                      todo.append((ts, r))
+
+              def work(x):
+                  ts, r = x
+                  cs = candles(r["sym"], "1h", frm=ts // 3600 * 3600, to=ts + 86400)
+                  op = fnum(r["open"])
+                  if not cs or not op:
+                      return None
+                  return (r["ts_utc"], r["sym"], round((max(c[2] for c in cs) / op - 1) * 100, 1))
+              with ThreadPoolExecutor(THREADS) as pool:
+                  res = [x for x in pool.map(work, todo) if x]
+              if res:
+                  new = not os.path.exists(path)
+                  with open(path, "a", newline="") as f:
+                      wr = csv.writer(f)
+                      if new:
+                          wr.writerow(["ts_utc", "sym", "peak_pct_vs_open"])
+                      wr.writerows(res)
+              log(f"labelled {len(res)} of {len(todo)} events")
+
+
+          def review(now):
+              label_outcomes(now)
+              cfg = load_cfg()
+              evs = read_events()
+              out = {}
+              if os.path.exists(f"{LIVE}/outcomes.csv"):
+                  with open(f"{LIVE}/outcomes.csv") as f:
+                      out = {(r["ts_utc"], r["sym"]): float(r["peak_pct_vs_open"]) for r in csv.DictReader(f)}
+              since = now - 7 * 86400
+              week = [r for r in evs if int(dt.datetime.strptime(r["ts_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=UTC).timestamp()) >= since]
+              L = [f"WEEKLY REVIEW to {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d} (UTC). Nothing was changed; this is a recommendation report only.", ""]
+              days = max(1, len({r["day"] for r in week}))
+              L.append(f"Events logged (wide trigger P>={cfg['log_p']} V>={cfg['log_v']}): {len(week)} = {len(week) / 7:.0f}/day. "
+                       f"Telegram alerts sent: {sum(int(r['sent']) for r in week)} = {sum(int(r['sent']) for r in week) / 7:.1f}/day.")
               L.append("")
+
+              def rate(rows):
+                  lab = [out[(r["ts_utc"], r["sym"])] for r in rows if (r["ts_utc"], r["sym"]) in out]
+                  if not lab:
+                      return "no labelled outcomes yet"
+                  f = lambda x: 100 * sum(1 for v in lab if v >= x) / len(lab)
+                  return f"{len(lab)} labelled: reach +30% {f(30):.0f}% | +50% {f(50):.0f}% | +100% {f(100):.0f}%"
+              L.append("Hit rates (peak within 24h after the alert, measured from the day's open):")
+              L.append(f"  all wide events:        {len(week) / 7:5.1f}/day  {rate(week)}")
+              for name, sel in (("rule A (P5V2+prev run+OI24h)", [r for r in week if "A" in r["rules"]]),
+                                ("rule B (P5V2+prev run+OI4h)", [r for r in week if "B" in r["rules"]]),
+                                ("rule C (P3V2+OI4h+dist90)", [r for r in week if "C" in r["rules"]]),
+                                ("sent to Telegram", [r for r in week if r["sent"] == "1"])):
+                  L.append(f"  {name:28s}{len(sel) / 7:5.1f}/day  {rate(sel)}")
+              L.append("")
+              # BTC tag and market-wide flag
+              btc = {c[0]: (c[4] / c[1] - 1) * 100 for c in candles("BTC_USDT", "1d", 9)}
+              per_day = {}
+              for r in week:
+                  per_day[r["day"]] = per_day.get(r["day"], 0) + 1
+              med = st.median(per_day.values()) if per_day else 0
+              L.append("Per day: events / sent / BTC move / market-wide flag (events > 2x the weekly median)")
+              for d in sorted(per_day):
+                  sent = sum(int(r["sent"]) for r in week if r["day"] == d)
+                  b = btc.get(int(d) * 86400)
+                  L.append(f"  {dt.datetime.fromtimestamp(int(d) * 86400, UTC):%a %m-%d}: {per_day[d]:4d} / {sent:2d} / BTC {b:+.1f}%{' (big BTC day)' if b is not None and abs(b) >= 3 else ''}"
+                           f"{'  MARKET-WIDE' if med and per_day[d] > 2 * med else ''}" if b is not None else
+                           f"  {dt.datetime.fromtimestamp(int(d) * 86400, UTC):%a %m-%d}: {per_day[d]:4d} / {sent:2d} / BTC n/a")
+              L.append("")
+              # missed runners: contracts whose daily high reached +100% of the open this week
+              tick = get("/futures/usdt/tickers") or []
+              syms = [t["contract"] for t in tick if t.get("contract", "").endswith("_USDT") and (fnum(t.get("volume_24h_quote")) or 0) >= cfg["min_vol24_usd"]]
+
+              def daily(sym):
+                  return sym, candles(sym, "1d", 9)
+              with ThreadPoolExecutor(THREADS) as pool:
+                  ds = list(pool.map(daily, syms))
+              missed, caught = [], 0
+              for sym, cs in ds:
+                  for t, o, h, l, c, q in cs:
+                      if t >= since - 86400 and t < now // 86400 * 86400 and o > 0 and h >= 2 * o:
+                          early = [r for r in evs if r["sym"] == sym and int(r["day"]) * 86400 == t and fnum(r["pct_above_open"], 99) <= 20]
+                          sent = [r for r in early if r["sent"] == "1"]
+                          if sent:
+                              caught += 1
+                          else:
+                              missed.append((sym, t, (h / o - 1) * 100, early))
+              L.append(f"Coins that reached +100% from the day's open this week: {caught + len(missed)}; alerted on Telegram early: {caught}; missed: {len(missed)}")
+              for sym, t, pk, early in sorted(missed, key=lambda x: -x[2])[:15]:
+                  if early:
+                      r = early[0]
+                      L.append(f"  {sym.replace('_USDT', ''):10s}{dt.datetime.fromtimestamp(t, UTC):%m-%d}  peak +{pk:.0f}%  logged but filtered out: rules '{r['rules'] or 'none'}', "
+                               f"OI4h {r['oi4h'] or 'n/a'}%, OI24h {r['oi24h'] or 'n/a'}%, prev run {r['prev50']}, p10 {r['p10']}%, x{r['vm']}")
+                  else:
+                      L.append(f"  {sym.replace('_USDT', ''):10s}{dt.datetime.fromtimestamp(t, UTC):%m-%d}  peak +{pk:.0f}%  no trigger fired early (one-candle jump or below the volume floor)")
+              L.append("")
+              sent_rows = [r for r in week if r["sent"] == "1" and (r["ts_utc"], r["sym"]) in out]
+              L.append("Worst Telegram alerts (lowest 24h peak vs open):")
+              for r in sorted(sent_rows, key=lambda r: out[(r["ts_utc"], r["sym"])])[:5]:
+                  L.append(f"  {r['ts_utc']} {r['sym'].replace('_USDT', ''):10s}peak {out[(r['ts_utc'], r['sym'])]:+.0f}%  rules {r['rules']}  OI4h {r['oi4h'] or 'n/a'}%")
+              L.append("")
+              L.append("Suggested retune (recommendation only):")
+              pri = len([r for r in week if "A" in r["rules"] or "B" in r["rules"]]) / 7
+              if pri > cfg["daily_budget"]:
+                  L.append(f"  - Priority rules fired {pri:.1f}/day, above the {cfg['daily_budget']}/day budget: consider raising P or the OI thresholds.")
+              elif pri < 2:
+                  L.append(f"  - Priority rules fired only {pri:.1f}/day: consider P4 or OI 5% (watch the hit rates).")
+              else:
+                  L.append(f"  - Priority volume ({pri:.1f}/day) is within budget; judge it on the hit rates above once 3+ weeks are in.")
+              if len(week) / 7 > 400:
+                  L.append("  - Wide events exceed 400/day: the market was busy; check the MARKET-WIDE days before drawing conclusions.")
+              L.append("  - Gate OI and Binance OI differ; compare the OI columns of caught vs missed runners above before touching any threshold.")
+              text = "\n".join(L)
+              with open(f"{LIVE}/review_{dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d}.txt", "w") as f:
+                  f.write(text)
+              log(text)
+              short = [x for x in L[:3]] + L[4:10]
+              telegram("\n".join(short)[:3500])
+
+
+          def selftest(now):
+              tick = get("/futures/usdt/tickers")
+              cs = get("/futures/usdt/contract_stats", {"contract": "BTC_USDT", "interval": "1h", "limit": 30})
+              log(f"Gate tickers: {len(tick or [])} contracts; BTC contract_stats rows: {len(cs or [])}; sample: {(cs or [None])[-1]}")
+              ok = telegram("Scanner test: Telegram is connected. Gate data reachable: %s (%d contracts), open interest rows: %d."
+                            % ("yes" if tick else "NO", len(tick or []), len(cs or [])))
+              log(f"Telegram test sent: {ok}")
 
 
           def main():
-              t0 = time.time()
-              cd, cells = load()
-              today = int(time.time()) // 86400
-              dev = [dnum(s) for s in FRESH[:7]]
-              hold = [dnum(s) for s in FRESH[7:]]
-              pickkeys = [(c + "USDT", dnum(s)) for c, s in PICKS]
-              syms = sorted({k[0] for k in cd})
-              log(f"{len(cd)} coin-days, {len(syms)} symbols, events per cell: " + ", ".join(f"P{c[0]}V{c[1]}={len(v)}" for c, v in sorted(cells.items())))
-              daily, rolls = {}, {}
+              mode = os.environ.get("MODE", "scan")
+              now = int(time.time())
+              try:
+                  {"review": review, "test": selftest}.get(mode, scan)(now)
+              except Exception:
+                  log("ERROR\n" + traceback.format_exc())
+                  os.makedirs(LIVE, exist_ok=True)
+                  with open(f"{LIVE}/last_error.txt", "w") as f:
+                      f.write(traceback.format_exc())
+                  sys.exit(0)
+
+
+
+
+          # ======================= GATE CALIBRATION (one-off) =======================================================
+          import threading
+          import math
+
+          _lock = threading.Lock()
+          _next = [0.0]
+          _raw_get = get
+
+
+          def get(path, params=None, tries=3):          # rate-limited wrapper (about 14 requests a second)
+              with _lock:
+                  t = max(time.time(), _next[0])
+                  _next[0] = t + 0.07
+              time.sleep(max(0.0, t - time.time()))
+              return _raw_get(path, params, tries)
+
+
+          PAGES = 6
+          RUNNERS = ["IRYS", "FIGHT", "ONE", "POWER", "EDEN", "ZETA", "AT", "BIRB", "MEME", "DOOD", "IOTX", "ORDER", "MANTRA", "EUL", "RITUAL", "AIN"]
+
+
+          def paged(sym, interval, secs):
+              out, to = {}, int(time.time()) // 60 * 60
+              for _ in range(PAGES):
+                  rows = candles(sym, interval, frm=to - secs * 1990, to=to)
+                  if not rows:
+                      break
+                  for r in rows:
+                      out[r[0]] = r
+                  to = rows[0][0] - secs
+              return [out[k] for k in sorted(out)]
+
+
+          def oi_history(sym, start):
+              rows, frm = {}, start
+              for _ in range(4):
+                  r = get("/futures/usdt/contract_stats", {"contract": sym, "interval": "1h", "from": frm, "limit": 100})
+                  got = 0
+                  for x in r or []:
+                      oi = fnum(x.get("open_interest"))
+                      if oi and oi > 0:
+                          rows[int(x.get("time", 0))] = (oi, fnum(x.get("lsr_taker")))
+                          got += 1
+                  if got < 90:
+                      break
+                  frm = max(rows) + 1
+              return rows
+
+
+          def replay(sym, m, daily, cfg, lo_t, hi_t):
+              """All wide trigger events for one coin over complete UTC days in [lo_t, hi_t)."""
+              ts = [r[0] for r in m]
+              idx = {t: i for i, t in enumerate(ts)}
+              n = len(m)
+              c = [r[4] for r in m]
+              q = [r[5] for r in m]
+              S = [0.0]
+              for v in q:
+                  S.append(S[-1] + v)
+              dmap = {d[0]: d for d in daily}
+              out, cool_until = [], 0
+              for i in range(70, n):
+                  t = ts[i]
+                  if t < lo_t or t >= hi_t or t < cool_until:
+                      continue
+                  if ts[i] - ts[i - 10] != 600 or ts[i - 70] != t - 4200:        # require an unbroken hour and ten minutes
+                      continue
+                  if not c[i - 10]:
+                      continue
+                  p10 = (c[i] / c[i - 10] - 1) * 100
+                  if p10 < cfg["log_p"]:
+                      continue
+                  q10 = S[i + 1] - S[i - 9]
+                  q60 = S[i - 9] - S[i - 69]
+                  vm = q10 / (q60 / 6) if q60 > 0 else (999.0 if q10 > 0 else 0.0)
+                  if vm < cfg["log_v"] or q10 < cfg["min_q10_usd"]:
+                      continue
+                  d0 = t // 86400 * 86400
+                  dc = dmap.get(d0)
+                  if not dc:
+                      continue
+                  op = dc[1]
+                  pct_open = (c[i] / op - 1) * 100
+                  if pct_open > cfg["x_gate_pct"]:
+                      continue
+                  prior = [d for d in daily if d[0] < d0]
+                  if len(prior) < 20:
+                      continue
+                  h90 = max(d[2] for d in prior[-90:])
+                  r14 = [(d[2] / d[3] - 1) * 100 for d in prior[-14:] if d[3] > 0]
+                  peak = None
+                  if i + 1440 < n and ts[i + 1440] - t == 86400:
+                      peak = (max(r[2] for r in m[i + 1:i + 1441]) / op - 1) * 100
+                  out.append(dict(sym=sym, ts=t, day=d0, price=c[i], open=op, pct_above_open=pct_open, p10=p10, vm=vm, q10=q10,
+                                  prev50=int(any(d[2] >= 1.5 * d[1] for d in prior[-120:])), dist90=(c[i] / h90 - 1) * 100,
+                                  adr14=st.mean(r14) if r14 else None, peak=peak, oi1h=None, oi4h=None, oi24h=None))
+                  cool_until = t + cfg["cooldown_min"] * 60
+              return out
+
+
+          def analysis(L, label, cfg, symset, data, lo, hi, days):
+              L.append('=' * 100)
+              L.append(label)
+              L.append('=' * 100)
+              events = []
+              for sym, (m, d) in data.items():
+                  if m and d and sym in symset:
+                      events += replay(sym, m, d, cfg, lo, hi)
+              log(f"{len(events)} wide events; fetching open interest")
+              by_sym = {}
+              for e in events:
+                  by_sym.setdefault(e["sym"], []).append(e)
+
+              def addoi(sym):
+                  rows = oi_history(sym, lo - 2 * 86400)
+                  ks = sorted(rows)
+                  for e in by_sym[sym]:
+                      j = [k for k in ks if k <= e["ts"]]
+                      if not j:
+                          continue
+                      cur = rows[j[-1]][0]
+                      for key, hrs in (("oi1h", 1), ("oi4h", 4), ("oi24h", 24)):
+                          tgt = j[-1] - hrs * 3600
+                          prev = [k for k in ks if k <= tgt]
+                          if prev and abs(prev[-1] - tgt) <= 3600:
+                              e[key] = (cur / rows[prev[-1]][0] - 1) * 100
+                  return sym
               with ThreadPoolExecutor(THREADS) as pool:
-                  futs = {pool.submit(fetch_daily, s, today - 1): s for s in syms}
-                  for i, f in enumerate(as_completed(futs), 1):
-                      try:
-                          daily[futs[f]] = f.result()
-                      except Exception:
-                          daily[futs[f]] = {}
-                      if i % 100 == 0:
-                          log(f"{i}/{len(syms)} symbols of daily candles downloaded")
-              for s in syms:
-                  rolls[s] = roll_ranges(daily.get(s, {}))
-              log("rolling ranges done")
-              feats = {}
-              for (s, d) in cd:
-                  dd = daily.get(s, {})
-                  try:
-                      base = coin_features(dd, d) or {}
-                      px = dd[d][0] if d in dd else None
-                      base.update(new_features(dd, rolls[s], d, px))
-                      feats[(s, d)] = base
-                  except Exception:
-                      feats[(s, d)] = None
-              log(f"features for {sum(1 for v in feats.values() if v)} of {len(feats)} coin-days")
-              add_filters(feats, dev)
-              L = ["RESEARCH RUN 5: smoothness score, 180-day tightest range, ranked coin list", f"Built {dt.datetime.now(UTC):%Y-%m-%d %H:%M} UTC. Dev days {len(dev)} / holdout days {len(hold)}.", ""]
-              for name, fn in (("PART C", lambda: pick_table(L, feats, cd, pickkeys)), ("PART D", lambda: smooth_list(L, daily, rolls, today)),
-                               ("PART A", lambda: coin_report(L, cd, feats, pickkeys, dev, hold)), ("PART B", lambda: alert_report(L, cd, cells, feats, pickkeys, dev, hold))):
-                  try:
-                      fn()
-                  except Exception:
-                      L.append(name + " CRASHED\n" + traceback.format_exc())
-                  with open("report5.txt", "w") as f:
-                      f.write("\n".join(L))
-              L.append(f"Finished in {(time.time() - t0) / 60:.1f} min.")
-              with open("report5.txt", "w") as f:
+                  list(pool.map(addoi, list(by_sym)))
+              for e in events:
+                  e["rules"] = match_rules(e, cfg)
+              have_oi = sum(1 for e in events if e["oi4h"] is not None)
+              L.append(f"Wide events (P>={cfg['log_p']}, V>={cfg['log_v']}, within {cfg['x_gate_pct']:.0f}% of the open, 60 min cooldown): {len(events)}; with open interest: {have_oi}.")
+              L.append("")
+
+              def rate(sel):
+                  lab = [e["peak"] for e in sel if e["peak"] is not None]
+                  if not lab:
+                      return "no 24h outcomes"
+                  f = lambda x: 100 * sum(1 for v in lab if v >= x) / len(lab)
+                  return f"reach +30/50/100%: {f(30):.0f}/{f(50):.0f}/{f(100):.0f}%  (n={len(lab)})"
+              L.append("Per-rule alerts per day and hit rate on Gate (peak within 24h after the alert, from the day's open):")
+              sets = [("wide P2V2 (no filter)", events),
+                      ("P3V2", [e for e in events if e["p10"] >= 3]),
+                      ("P5V2", [e for e in events if e["p10"] >= 5]),
+                      ("rule A  P5V2 + prev +50% day + OI24h>=10%", [e for e in events if "A" in e["rules"]]),
+                      ("rule B  P5V2 + prev +50% day + OI4h>=10%", [e for e in events if "B" in e["rules"]]),
+                      ("rule C  P3V2 + OI4h>=10% + 30% below 90d high", [e for e in events if "C" in e["rules"]]),
+                      ("A or B (priority)", [e for e in events if "A" in e["rules"] or "B" in e["rules"]]),
+                      ("A, B or C", [e for e in events if e["rules"]])]
+              for name, sel in sets:
+                  L.append(f"  {name:48s}{len(sel) / days:7.1f}/day  {rate(sel)}")
+              L.append("Binance reference (run 4, development / holdout days): A 9.4 / 11.7 per day, reach 36/21/8%; B 9.3 / 7.5, 46/23/9%; C 13.9 / 20.7, 27/12/6%; P2V3 no filter 233 / 367.")
+              L.append("")
+              pri = sorted([e for e in events if "A" in e["rules"] or "B" in e["rules"]], key=lambda e: e["ts"])
+              per = {}
+              for e in pri:
+                  per.setdefault(e["day"], []).append(e)
+              L.append("Priority (A or B) alerts per UTC day, with the 10-a-day cap applied first come, first served:")
+              capped = []
+              for d_ in range(lo, hi, 86400):
+                  es = per.get(d_, [])
+                  capped += es[:10]
+                  L.append(f"  {dt.datetime.fromtimestamp(d_, UTC):%a %m-%d}: {len(es):3d} fired, {min(10, len(es)):2d} sent")
+              L.append(f"  After the cap: {len(capped) / days:.1f}/day, {rate(capped)}")
+              L.append("")
+              runners = []
+              for sym, (m, d) in data.items():
+                  for r in d:
+                      if lo <= r[0] < hi and r[1] > 0 and r[2] >= 2 * r[1]:
+                          runners.append((sym, r[0], (r[2] / r[1] - 1) * 100))
+              got = lambda sym, day, sel: any(e["sym"] == sym and e["day"] == day for e in sel)
+              L.append(f"Coins that reached +100% from the day's open in the window: {len(runners)}.")
+              L.append(f"  early wide event (within 20% of the open): {sum(1 for s, d_, p in runners if got(s, d_, events))};  "
+                       f"priority A/B: {sum(1 for s, d_, p in runners if got(s, d_, pri))};  any rule A/B/C: {sum(1 for s, d_, p in runners if got(s, d_, [e for e in events if e['rules']]))}")
+              for s, d_, p in sorted(runners, key=lambda x: -x[2])[:12]:
+                  es = [e for e in events if e["sym"] == s and e["day"] == d_]
+                  L.append(f"  {s.replace('_USDT', ''):10s}{dt.datetime.fromtimestamp(d_, UTC):%m-%d} peak +{p:.0f}%  " +
+                           (f"first event {dt.datetime.fromtimestamp(es[0]['ts'], UTC):%H:%M} at {es[0]['pct_above_open']:+.0f}% vs open, rules '{''.join(es[0]['rules']) or 'none'}', "
+                            f"OI4h {es[0]['oi4h'] if es[0]['oi4h'] is None else round(es[0]['oi4h'], 1)}%, prev run {es[0]['prev50']}" if es else "no early trigger"))
+              L.append("")
+              L.append("Reading guide: if rule A/B fires 3 to 15 times a day after the cap and the reach rates are in the same range as Binance, the thresholds transfer.")
+              L.append("If it fires far more or less, say so in the weekly review and retune manually; nothing here is changed automatically.")
+
+
+          def calib():
+              now = int(time.time())
+              cfg = load_cfg()
+              L = ["GATE CALIBRATION: how the scanner's rules behave on Gate USDT perpetuals", f"Run {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d %H:%M} UTC.", ""]
+              contracts = get("/futures/usdt/contracts") or []
+              tick = get("/futures/usdt/tickers") or []
+              live = {}
+              for c_ in contracts:
+                  n_ = c_.get("name", "")
+                  if n_.endswith("_USDT") and not c_.get("in_delisting") and c_.get("status", "trading") == "trading":
+                      MULT[n_] = fnum(c_.get("quanto_multiplier"), 1.0) or 1.0
+                      live[n_] = 0.0
+              for t_ in tick:
+                  if t_.get("contract") in live:
+                      live[t_["contract"]] = fnum(t_.get("volume_24h_quote")) or fnum(t_.get("volume_24h_settle")) or 0.0
+              syms = sorted(s for s, v in live.items() if v >= 50000)
+              L.append(f"Gate USDT perpetuals trading: {len(live)}; downloaded the {len(syms)} with at least $50k 24h volume.")
+              L.append("Your runners on Gate perps (24h volume): " + ", ".join(
+                  f"{r} ${live[r + '_USDT'] / 1e6:.1f}M" if r + "_USDT" in live else f"{r} NOT LISTED" for r in RUNNERS))
+              L.append("")
+              lo = (now - 8 * 86400) // 86400 * 86400 + 86400
+              hi = now // 86400 * 86400                         # complete UTC days only
+              t0 = time.time()
+              data = {}
+
+              def load(sym):
+                  return sym, paged(sym, "1m", 60), candles(sym, "1d", 140)
+              with ThreadPoolExecutor(THREADS) as pool:
+                  for k, (sym, m, d) in enumerate(pool.map(load, syms), 1):
+                      data[sym] = (m, d)
+                      if k % 100 == 0:
+                          log(f"{k}/{len(syms)} coins downloaded ({(time.time() - t0) / 60:.1f} min)")
+              cover = [(m[-1][0] - m[0][0]) / 86400 for m, d in data.values() if m]
+              L.append(f"1-minute history obtained: median {st.median(cover):.1f} days per coin (max {max(cover):.1f}).")
+              first_ok = sorted(m[0][0] for m, d in data.values() if m)
+              lo = max(lo, ((first_ok[len(first_ok) // 2] // 86400) + 1) * 86400)
+              days = max(1, (hi - lo) // 86400)
+              L.append(f"Replay window: {dt.datetime.fromtimestamp(lo, UTC):%Y-%m-%d} to {dt.datetime.fromtimestamp(hi, UTC):%Y-%m-%d} = {days} complete days.")
+              L.append("")
+              nv = sorted(live[s] for s in syms)
+              L.append("24h dollar volume of Gate perps: " + ", ".join(f"at least ${x / 1e3:.0f}k: {sum(1 for v in live.values() if v >= x)}" for x in (20e3, 50e3, 100e3, 300e3, 1e6, 10e6)) + " coins.")
+              L.append("")
+              cfg_b = dict(cfg)
+              analysis(L, "VARIANT 1: Binance-style floors (10-min volume >= $5,000; coin 24h volume >= $300,000)", cfg_b,
+                       {s for s in syms if live[s] >= 300000}, data, lo, hi, days)
+              cfg_s = dict(cfg, min_q10_usd=500)
+              analysis(L, "VARIANT 2: floors scaled down for Gate's thinner volume (10-min volume >= $500; coin 24h volume >= $50,000)", cfg_s,
+                       {s for s in syms if live[s] >= 50000}, data, lo, hi, days)
+              L.append(f"Finished in {(time.time() - t0) / 60:.1f} min of data work.")
+              with open("report_gate.txt", "w") as f:
                   f.write("\n".join(L))
-              os.makedirs(OUT, exist_ok=True)
-              keys = sorted({k for f in feats.values() if f for k in f})
-              with gzip.open(f"{OUT}/coinday_features.csv.gz", "wt", newline="") as fh:
-                  wr = csv.writer(fh)
-                  wr.writerow(["sym", "day", "peak_pct"] + keys)
-                  for (sy, d), f in feats.items():
-                      if f:
-                          wr.writerow([sy, dstr(d), round(cd[(sy, d)][1], 1)] + [("" if f.get(k) is None else round(f[k], 3) if isinstance(f[k], float) else int(f[k])) for k in keys])
+              log("\n".join(L))
 
 
           if __name__ == "__main__":
               try:
-                  main()
+                  calib()
               except Exception:
-                  with open("report5.txt", "w") as f:
-                      f.write("RUN 5 CRASHED\n" + traceback.format_exc() + "\n" + "\n".join(LOG[-20:]))
+                  with open("report_gate.txt", "w") as f:
+                      f.write("GATE CHECK CRASHED\n" + traceback.format_exc())
                   raise
           PY
-          head -60 report5.txt
+          head -70 report_gate.txt
 
       - name: Save results to repo
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A
-          git commit -m "Add research report 5 and smoothness list" || echo "nothing to commit"
+          git add report_gate.txt
+          git commit -m "Add Gate calibration report" || echo "nothing to commit"
           git push
