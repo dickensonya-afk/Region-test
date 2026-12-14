@@ -1,0 +1,46 @@
+PRE-RUN VOLUME: daily USD volume of each runner BEFORE its run, by exchange
+Run 2026-12-14 07:59 UTC. Volumes in $ thousands; 'day before' = the UTC day before the run day.
+
+coin     run day |  Gate d-1 Gate med30 |   ALL d-1 ALL med30 ALL min10 | venues with data
+IRYS       10-21 |        27         26 |     31281       712       368 | Gate, OKX, Bitget, Upbit
+FIGHT      11-29 |        15         26 |      1298       138        40 | Gate, Bitget
+ONE        09-16 |       158        111 |      1516       766       576 | Gate, OKX, Bitget, Binance sp
+POWER      12-05 |        88         23 |       848       387       157 | Gate, Bitget
+EDEN       12-08 |       146         35 |    141622       560       444 | Gate, OKX, Binance sp
+ZETA       12-05 |        49         74 |      3379       721       557 | Gate, OKX, Bitget, Upbit
+AT         12-11 |        27         92 |    152265      1520       423 | Gate, OKX, Bitget, Binance sp
+BIRB       10-21 |        10         13 |      5902       607        83 | Gate, Bitget, Upbit
+MEME       12-02 |        18         32 |    187032       972       565 | Gate, OKX, Bitget, Binance sp
+DOOD       10-20 |        25         21 |     46385       860       291 | Gate, OKX, Bitget, Upbit
+IOTX       12-09 |         1         28 |     22397       166        69 | Gate, Bitget, Binance sp
+ORDER      10-24 |        18          9 |    358825       291        87 | Gate, OKX, Bitget, Upbit
+MANTRA     11-25 |       151        177 |      7436       834       458 | Gate, Bitget, Binance sp
+EUL        11-30 |        68        305 |     28903       898       312 | Gate, Bitget, Binance sp, Upbit
+RITUAL     12-02 |       n/a        n/a |       n/a       n/a       n/a | none
+
+Last 10 days of Gate volume before each run ($ thousands, oldest to newest, then the run day itself in brackets):
+  IRYS        17     28     50     17     38     15     27     21     16     27  [6169]
+  FIGHT       18     55     69      8     28     40     59     14     15     15  [17290]
+  ONE        102    132    106    123    109     64     57     50    118    158  [960]
+  POWER       44     51     52     33     60     96     61     77     67     88  [189]
+  EDEN        27     45     13     28     18     53     63     19     29    146  [15946]
+  ZETA        90    189    148     23     47     30     23     33    101     49  [241]
+  AT         217    210    123     98     71     56     89     29     50     27  [29642]
+  BIRB         8      6     17     10     27      5      5      6      1     10  [1356]
+  MEME        14     48     26     28     21     36     17     35     27     18  [31432]
+  DOOD         6     11     25     23      7     15      4     10     11     25  [5606]
+  IOTX        19     27     54     19     39     61     42     24     14      1  [22331]
+  ORDER        5     10     25      8     10      2      4      9      4     18  [37179]
+  MANTRA     201    235   1355    550    154    137     97     90     66    151  [11030]
+  EUL         58     89     28     60     71     96     18     40     48     68  [22492]
+  RITUAL     n/a    n/a    n/a    n/a    n/a    n/a    n/a    n/a    n/a    n/a  [4967]
+
+How many of the coins would have passed each floor on the day before their run (and over their 30-day median):
+  Gate 24h >= $50k                         day before:  5/15   30-day median:  5/15
+  Gate 24h >= $20k                         day before:  9/15   30-day median: 12/15
+  all venues >= $200k                      day before: 14/15   30-day median: 12/15
+  all venues >= $100k                      day before: 14/15   30-day median: 14/15
+  either: Gate >= $50k or all >= $200k     day before: 14/15   30-day median: 12/15
+  Combined day-before volume: lowest $848k, 10th percentile about $1298k, median $25650k.
+  Gate-only day-before volume: lowest $1k, median $27k.
+Finished in 7 s.
