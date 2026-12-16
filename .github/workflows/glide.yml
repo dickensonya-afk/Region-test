@@ -1,0 +1,171 @@
+name: glide-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "UTC start time of the scanner events to use (YYYY-MM-DD HH:MM)"
+        default: "2026-12-16 08:16"
+      coins:
+        description: "Optional: comma-separated coins (e.g. FRAX,POWER). Leave empty to use the coins the scanner logged since the start time."
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run glide probe
+        env:
+          SINCE: ${{ github.event.inputs.since }}
+          COINS: ${{ github.event.inputs.coins }}
+        run: |
+          python3 - <<'PY'
+          """One-off probe: which coins are gliding their rising 10 SMA (SMA acting as support) on 1m, 5m and 1h.
+          Coins = those the live scanner logged since SINCE (read from the Teeg repo). Candles = Gate USDT perpetuals. Report: report_glide.txt"""
+          import csv, io, json, os, statistics as st, sys, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          EVENTS_URL = "https://raw.githubusercontent.com/dickensonya-afk/Teeg/main/live/events.csv"
+          SINCE = os.environ.get("SINCE", "2026-12-16 08:16")      # UTC, "YYYY-MM-DD HH:MM"
+          COINS = [c.strip().upper() for c in os.environ.get("COINS", "").split(",") if c.strip()]
+          # timeframe: (gate interval, candles to fetch, candles in the window examined, touch/hold tolerance as a fraction of price, label)
+          TF = {"1m": ("1m", 200, 120, 0.003, "last 2 h"), "5m": ("5m", 200, 72, 0.006, "last 6 h"), "1h": ("1h", 100, 24, 0.015, "last 24 h")}
+          SMA_N = 10
+
+
+          def get(url, tries=3, timeout=25):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                          return r.read()
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(2 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def events_coins():
+              raw = get(EVENTS_URL)
+              if not raw:
+                  return {}
+              out = {}
+              for r in csv.DictReader(io.StringIO(raw.decode())):
+                  if r["ts_utc"] >= SINCE:
+                      d = out.setdefault(r["sym"], {"n": 0, "alerts": 0, "last": ""})
+                      d["n"] += 1
+                      d["alerts"] += 1 if r.get("sent") == "1" else 0
+                      d["last"] = r["ts_utc"][11:]
+              return out
+
+
+          def candles(contract, interval, limit):
+              raw = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": contract, "interval": interval, "limit": limit}))
+              if not raw:
+                  return None
+              try:
+                  rows = json.loads(raw)
+                  return [{"t": int(c["t"]), "o": float(c["o"]), "h": float(c["h"]), "l": float(c["l"]), "c": float(c["c"])} for c in rows]
+              except Exception:
+                  return None
+
+
+          def glide(cs, window, tol):
+              """Metrics for the last `window` candles of a close-based 10 SMA."""
+              if not cs or len(cs) < window + SMA_N + 1:
+                  return None
+              closes = [c["c"] for c in cs]
+              sma = [None] * len(cs)
+              for i in range(SMA_N - 1, len(cs)):
+                  sma[i] = sum(closes[i - SMA_N + 1:i + 1]) / SMA_N
+              idx = range(len(cs) - window, len(cs))
+              above = sum(1 for i in idx if closes[i] >= sma[i]) / window
+              holds = sum(1 for i in idx if cs[i]["l"] >= sma[i] * (1 - tol)) / window         # low never broke through the SMA by more than the tolerance
+              crosses = sum(1 for i in idx if closes[i] < sma[i] and closes[i - 1] >= sma[i - 1])
+              touches = sum(1 for i in idx if cs[i]["l"] <= sma[i] * (1 + tol) and closes[i] > sma[i])   # dipped to the SMA and closed back above it
+              slope_up = sum(1 for i in idx if sma[i] > sma[i - 1]) / window
+              net = (closes[-1] / closes[idx[0]] - 1) * 100
+              dist = (closes[-1] / sma[-1] - 1) * 100
+              gliding = above >= 0.85 and crosses <= 2 and slope_up >= 0.65 and net >= 3 and touches >= 2
+              score = round(100 * (0.35 * above + 0.25 * holds + 0.25 * slope_up + 0.15 * max(0, 1 - crosses / 6)))
+              return {"above": above, "holds": holds, "crosses": crosses, "touches": touches, "slope_up": slope_up, "net": net, "dist": dist, "gliding": gliding, "score": score}
+
+
+          def work(sym):
+              res = {}
+              for k, (iv, lim, win, tol, _) in TF.items():
+                  res[k] = glide(candles(sym, iv, lim), win, tol)
+              return sym, res
+
+
+          def eat(s):
+              return (dt.datetime.strptime(s, "%H:%M") + dt.timedelta(hours=3)).strftime("%H:%M")
+
+
+          def main():
+              now = dt.datetime.now(UTC)
+              ev = events_coins()
+              syms = [c if c.endswith("_USDT") else c + "_USDT" for c in COINS] if COINS else sorted(ev)
+              L = [f"GLIDE PROBE (10 SMA acting as support while price moves up) - run {now.strftime('%Y-%m-%d %H:%M')} UTC = {(now + dt.timedelta(hours=3)).strftime('%H:%M')} Nairobi",
+                   f"Coins: {len(syms)} that the scanner logged since {SINCE} UTC ({eat(SINCE[11:])} Nairobi). Candles: Gate USDT perpetuals.",
+                   "Gliding = in the window: closes above the SMA10 in >=85% of candles, <=2 closes that crossed down through it, SMA10 rising in >=65% of candles,",
+                   "net move >= +3%, and >=2 touches (low dipped to the SMA and the candle closed back above it). Score 0-100 = how clean the hug is (not a signal).", ""]
+              if not syms:
+                  L.append("No coins found (could not read the events file, or no events since the start time).")
+              with ThreadPoolExecutor(6) as pool:
+                  out = [x for x in pool.map(work, syms) if x]
+              fmt = lambda m: "   -   " if m is None else f"{m['score']:3d}{'*' if m['gliding'] else ' '} net{m['net']:+5.1f}% x{m['crosses']} t{m['touches']} d{m['dist']:+4.1f}%"
+              for k, (_, _, win, _, label) in TF.items():
+                  L.append(f"=== {k} ({label}) - GLIDING coins, best first  [score*  net move, crosses down 'x', touches 't', distance above SMA now 'd'] ===")
+                  rows = sorted([(sym, r[k]) for sym, r in out if r.get(k) and r[k]["gliding"]], key=lambda x: -x[1]["score"])
+                  if not rows:
+                      L.append("  none")
+                  for sym, m in rows:
+                      e = ev.get(sym, {})
+                      L.append(f"  {sym[:-5]:10s} {fmt(m)}   events {e.get('n', 0)}, alerts {e.get('alerts', 0)}, last event {eat(e['last']) if e.get('last') else '-'} Nairobi")
+                  L.append("")
+              L.append("=== ALL COINS (score, * = gliding) ===")
+              L.append(f"  {'coin':10s} {'1m':>28s} {'5m':>28s} {'1h':>28s}")
+              for sym, r in sorted(out, key=lambda x: -max((m['score'] for m in x[1].values() if m), default=0)):
+                  L.append(f"  {sym[:-5]:10s} {fmt(r.get('1m')):>28s} {fmt(r.get('5m')):>28s} {fmt(r.get('1h')):>28s}")
+              L.append("")
+              both = [sym[:-5] for sym, r in out if sum(1 for k in TF if r.get(k) and r[k]['gliding']) >= 2]
+              L.append("Gliding on 2+ timeframes: " + (", ".join(both) if both else "none"))
+              L.append("Note: this describes shape only. Whether gliding coins go on to run is untested; if you want it tested, the permanent scanner column would let the review measure it.")
+              text = "\n".join(L)
+              print(text)
+              with open("report_glide.txt", "w") as f:
+                  f.write(text + "\n")
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_glide.txt", "w") as f:
+                      f.write("PROBE CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_glide.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "glide probe report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
