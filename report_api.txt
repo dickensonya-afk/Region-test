@@ -1,0 +1,67 @@
+API PROBE - run 12-17 00:10 UTC = 12-17 03:10 Nairobi (GitHub runner)
+
+Gate contracts: HTTP 200 1674ms, 1032 trading
+--- Gate contract_stats CLO_USDT
+  5m limit=100                     HTTP 200 1040ms  rows 99  first 12-16 15:55  newest 12-17 00:05 (5.0 min old)  step_s [300]
+      fields: last_funding_rate,long_liq_amount,long_liq_size,long_liq_usd,long_liq_usd_new,long_taker_size,long_users,lsr_account,lsr_taker,mark_price,open_interest,open_interest_usd,short_liq_amount,short_liq_size,short_liq_usd,short_liq_usd_new,short_taker_size,short_users,time,top_long_account,top_long_size,top_lsr_account,top_lsr_size,top_short_account,top_short_size
+      newest row: {'time': 1797465900, 'lsr_taker': 2.4780361757105944, 'lsr_account': 0.450381679389313, 'long_liq_size': 0, 'short_liq_size': 0, 'open_interest': 1488988, 'short_liq_usd': 0, 'mark_price': 0.06604, 'top_lsr_size': 1.2125167838167457, 'top_long_size': 630322, 'top_short_size': 519846, 'short_liq_amount': 0, 'long_liq_amount': 0, 'short_liq_usd_new': 0, 'long_liq_usd_new': 0, 'open_interest_usd': 983327.6752, 'top_lsr_account': 0.5681818181818182, 'top_long_account': 50, 'top_short_account': 88, 'long_liq_usd': 0, 'long_taker_size': 1918, 'short_taker_size': 774, 'long_users': 354, 'short_users': 786, 'last_funding_rate': '0.00067'}
+  5m limit=300                     HTTP 200 1131ms  rows 299  first 12-15 23:15  newest 12-17 00:05 (5.0 min old)  step_s [300]
+  5m from=now-24h-15m limit=8      HTTP 200 648ms  rows 9  first 12-16 00:00  newest 12-16 00:40 (1410.0 min old)  step_s [300]
+  5m from=now-3d limit=100         HTTP 200 970ms  rows 101  first 12-14 00:15  newest 12-14 08:35 (3815.0 min old)  step_s [300]
+  1h limit=30                      HTTP 200 800ms  rows 30  first 12-15 19:00  newest 12-17 00:00 (10.0 min old)  step_s [3600]
+--- Gate contract_stats BTC_USDT
+  5m limit=100                     HTTP 200 953ms  rows 99  first 12-16 15:55  newest 12-17 00:05 (5.0 min old)  step_s [300]
+      fields: last_funding_rate,long_liq_amount,long_liq_size,long_liq_usd,long_liq_usd_new,long_taker_size,long_users,lsr_account,lsr_taker,mark_price,open_interest,open_interest_usd,short_liq_amount,short_liq_size,short_liq_usd,short_liq_usd_new,short_taker_size,short_users,time,top_long_account,top_long_size,top_lsr_account,top_lsr_size,top_short_account,top_short_size
+      newest row: {'time': 1797465900, 'lsr_taker': 2.0109100893037772, 'lsr_account': 1.8412642045454546, 'long_liq_size': 0, 'short_liq_size': 0, 'open_interest': 827437616, 'short_liq_usd': 0, 'mark_price': 44002.6, 'top_lsr_size': 1.015895439501896, 'top_long_size': 54142694, 'top_short_size': 53295538, 'short_liq_amount': 0, 'long_liq_amount': 0, 'short_liq_usd_new': 0, 'long_liq_usd_new': 0, 'open_interest_usd': 3640940644.18016, 'top_lsr_account': 0.3707865168539326, 'top_long_account': 33, 'top_short_account': 89, 'long_liq_usd': 0, 'long_taker_size': 139159, 'short_taker_size': 69202, 'long_users': 20740, 'short_users': 11264, 'last_funding_rate': '0.0001'}
+  5m limit=300                     HTTP 200 1109ms  rows 300  first 12-15 23:10  newest 12-17 00:05 (5.0 min old)  step_s [300]
+  5m from=now-24h-15m limit=8      HTTP 200 643ms  rows 9  first 12-16 00:00  newest 12-16 00:40 (1410.0 min old)  step_s [300]
+  5m from=now-3d limit=100         HTTP 200 978ms  rows 101  first 12-14 00:15  newest 12-14 08:35 (3815.0 min old)  step_s [300]
+  1h limit=30                      HTTP 200 788ms  rows 30  first 12-15 19:00  newest 12-17 00:00 (10.0 min old)  step_s [3600]
+--- Gate contract_stats FRAX_USDT
+  5m limit=100                     HTTP 200 965ms  rows 99  first 12-16 15:55  newest 12-17 00:05 (5.0 min old)  step_s [300]
+      fields: last_funding_rate,long_liq_amount,long_liq_size,long_liq_usd,long_liq_usd_new,long_taker_size,long_users,lsr_account,lsr_taker,mark_price,open_interest,open_interest_usd,short_liq_amount,short_liq_size,short_liq_usd,short_liq_usd_new,short_taker_size,short_users,time,top_long_account,top_long_size,top_lsr_account,top_lsr_size,top_short_account,top_short_size
+      newest row: {'time': 1797465900, 'lsr_taker': 0.8448810754912099, 'lsr_account': 0.4134615384615385, 'long_liq_size': 0, 'short_liq_size': 0, 'open_interest': 247462, 'short_liq_usd': 0, 'mark_price': 0.2777, 'top_lsr_size': 1.1555010078029895, 'top_long_size': 115802, 'top_short_size': 100218, 'short_liq_amount': 0, 'long_liq_amount': 0, 'short_liq_usd_new': 0, 'long_liq_usd_new': 0, 'open_interest_usd': 687201.974, 'top_lsr_account': 0.4777777777777778, 'top_long_account': 43, 'top_short_account': 90, 'long_liq_usd': 0, 'long_taker_size': 817, 'short_taker_size': 967, 'long_users': 215, 'short_users': 520, 'last_funding_rate': '-0.0032772'}
+  5m limit=300                     HTTP 200 1271ms  rows 299  first 12-15 23:15  newest 12-17 00:05 (5.0 min old)  step_s [300]
+  5m from=now-24h-15m limit=8      HTTP 200 639ms  rows 9  first 12-16 00:00  newest 12-16 00:40 (1410.0 min old)  step_s [300]
+  5m from=now-3d limit=100         HTTP 200 968ms  rows 101  first 12-14 00:15  newest 12-14 08:35 (3815.0 min old)  step_s [300]
+  1h limit=30                      HTTP 200 796ms  rows 30  first 12-15 19:00  newest 12-17 00:00 (10.0 min old)  step_s [3600]
+
+--- Gate live OI alternative (contracts / tickers)
+  contract CLO_USDT: HTTP 200 641ms  position_size=752758  quanto_multiplier=10  mark_price=0.06648
+  ticker CLO_USDT: HTTP 200 646ms  total_size=1505524  volume_24h_quote=8848573
+
+--- OKX
+  open-interest all SWAP: HTTP 200 222ms  rows 571  sample {'instId': 'BTC-USD-SWAP', 'instType': 'SWAP', 'oi': '5545214.09999999985', 'oiCcy': '12613.1651794548681071', 'oiUsd': '554521409.999999985', 'ts': '1797466219047'}
+  rubik open-interest-history 5m (BTC): HTTP 200 195ms  rows 100  sample [['1797465900000', '3205084.6100000113', '32050.846100000113', '1409330189.4553749688021'], ['1797465600000', '3204113.42000001154', '32041.1342000001154', '1410111091.46148507868476']]
+
+--- Bitget
+  tickers: HTTP 200 694ms  rows 923  holdingAmount sample BTCUSDT 36630.7720000006185
+  open-interest BTCUSDT: HTTP 200 252ms  {'code': '00000', 'msg': 'success', 'requestTime': 1797466220135, 'data': {'openInterestList': [{'symbol': 'BTCUSDT', 'size': '36630.7720000006185'}], 'ts': '1797466220136'}}
+
+--- Reachability only (information, no workaround): Binance / Bybit futures OI
+  Binance fapi openInterest      HTTP 451 128ms  {
+  "code": 0,
+  "msg": "Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please cont
+  Binance openInterestHist 5m    HTTP 451 37ms  {
+  "code": 0,
+  "msg": "Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please cont
+  Bybit open-interest 5min       HTTP 403 153ms  {
+    error:The Amazon CloudFront distribution is configured to block access from your country
+}
+
+=== VERDICT on what the v2e scanner assumes ===
+CLO_USDT:
+  5m series returned (>=60 rows needed for 4h look-back): PASS  rows 99
+  newest 5m point <= 10 min old: PASS  (5.0 min)
+  24h-ago point available via from=: PASS  first point 12-16 00:00 vs target 12-16 00:10
+  hourly fallback available: PASS  newest 10.0 min old
+BTC_USDT:
+  5m series returned (>=60 rows needed for 4h look-back): PASS  rows 99
+  newest 5m point <= 10 min old: PASS  (5.0 min)
+  24h-ago point available via from=: PASS  first point 12-16 00:00 vs target 12-16 00:10
+  hourly fallback available: PASS  newest 10.0 min old
+FRAX_USDT:
+  5m series returned (>=60 rows needed for 4h look-back): PASS  rows 99
+  newest 5m point <= 10 min old: PASS  (5.0 min)
+  24h-ago point available via from=: PASS  first point 12-16 00:00 vs target 12-16 00:10
+  hourly fallback available: PASS  newest 10.0 min old
