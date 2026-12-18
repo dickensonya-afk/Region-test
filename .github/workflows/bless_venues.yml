@@ -3,15 +3,9 @@ name: bless-venues
 on:
   workflow_dispatch:
     inputs:
-      sym:
-        description: "Coin ticker (no USDT)"
-        default: "BLESS"
-      start:
-        description: "Window start, UTC (YYYY-MM-DD HH:MM)"
-        default: "2026-12-17 21:30"
-      end:
-        description: "Window end, UTC (YYYY-MM-DD HH:MM)"
-        default: "2026-12-18 03:00"
+      jobs:
+        description: "Jobs as COIN|start UTC|end UTC, separated by ; (start = 70 min before the move you care about)"
+        default: "NOT|2026-12-17 08:30|2026-12-17 13:00;NOT|2026-12-17 19:30|2026-12-17 23:30;CLO|2026-12-17 00:00|2026-12-17 05:00;B2|2026-12-16 13:30|2026-12-16 17:30;TAKE|2026-12-18 02:30|2026-12-18 08:00"
 
 permissions:
   contents: write
@@ -19,15 +13,13 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - name: Run venue volume probe
         env:
-          PROBE_SYM: ${{ inputs.sym }}
-          PROBE_START: ${{ inputs.start }}
-          PROBE_END: ${{ inputs.end }}
+          PROBE_JOBS: ${{ inputs.jobs }}
         run: |
           python3 - <<'PY'
           """One-off BLESS probe (runs on GitHub). Rebuilds what the scanner's trigger saw minute by minute: Gate 1m price, Gate and
@@ -38,9 +30,10 @@ jobs:
 
           UA = {"User-Agent": "Mozilla/5.0"}
           UTC = dt.timezone.utc
-          SYM = os.environ.get("PROBE_SYM", "BLESS").strip().upper()
-          START = os.environ.get("PROBE_START", "2026-12-17 21:30").strip()
-          END = os.environ.get("PROBE_END", "2026-12-18 03:00").strip()
+          SYM = "BLESS"
+          START = ""
+          END = ""
+          JOBS = os.environ.get("PROBE_JOBS", "")
           LOG_P, LOG_V, FLOOR = 2.0, 2.0, 100.0
           L = []
 
@@ -291,7 +284,7 @@ jobs:
               out(f"\nPer-minute check (UTC | Nairobi): price, 10-min move, Gate 10-min $ and vol multiple, combined 10-min $ and multiple")
               out("time UTC / EAT   price      p10%   gateQ10   gateVM   combQ10   combVM   result")
               for r in rows:
-                  if r["t"] % 300 == 0 or r["p10"] >= LOG_P:
+                  if r["p10"] >= LOG_P:
                       res = "TRIGGER" if not r["fail"] else "no: " + "+".join(r["fail"])
                       out(f"{hhmm(r['t'])} / {hhmm(r['t'], 10800)}   {r['price']:<9.6g} {r['p10']:6.2f}  {r['gq10']:9.0f}  {r['gvm']:7.2f}  {r['cq10']:9.0f}  {r['cvm']:7.2f}   {res}")
               big = [r for r in rows if r["p10"] >= LOG_P]
@@ -316,8 +309,8 @@ jobs:
                   return
               out(f"Gate 1m candles: {len(g)} rows")
               extra = {}
-              for name, fn in (("OKX", okx_1m), ("Bitget", bg_1m), ("BinanceSpot", bn_1m), ("MEXC", mexc_1m), ("BingX", bingx_1m), ("KuCoin", kucoin_1m),
-                               ("HTX", htx_1m), ("Hyperliquid", hl_1m), ("BinanceFutures", binfut_1m)):
+              for name, fn in (("OKX", okx_1m), ("Bitget", bg_1m), ("BinanceSpot", bn_1m), ("MEXC", mexc_1m), ("KuCoin", kucoin_1m),
+                               ("Hyperliquid", hl_1m), ("BinanceFutures", binfut_1m)):
                   try:
                       m, err = fn(SYM, t0, t1)
                   except Exception as ex:
@@ -349,7 +342,19 @@ jobs:
 
 
           try:
-              main()
+              jobs = [j.strip() for j in JOBS.replace(";", "\n").splitlines() if j.strip()]
+              if not jobs:
+                  jobs = ["BLESS|2026-12-17 21:30|2026-12-18 03:00"]
+              for j in jobs:
+                  try:
+                      SYM, START, END = [x.strip() for x in j.split("|")]
+                      SYM = SYM.upper()
+                      RAW.clear()
+                      out("\n" + "#" * 70 + f"\n# JOB {SYM}  {START} -> {END} UTC  (add 3h for Nairobi)\n" + "#" * 70)
+                      main()
+                  except Exception:
+                      import traceback
+                      out(f"JOB {j} ERROR: " + traceback.format_exc()[-400:])
           except Exception as ex:
               import traceback
               out("PROBE ERROR: " + traceback.format_exc())
@@ -365,6 +370,6 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add report_bless.txt || true
           if ! git diff --cached --quiet; then
-            git commit -m "bless venues report"
+            git commit -m "venues report"
             for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
           fi
