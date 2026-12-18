@@ -1,0 +1,252 @@
+name: bless-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      sym:
+        description: "Coin ticker (no USDT)"
+        default: "BLESS"
+      start:
+        description: "Window start, UTC (YYYY-MM-DD HH:MM)"
+        default: "2026-12-17 21:30"
+      end:
+        description: "Window end, UTC (YYYY-MM-DD HH:MM)"
+        default: "2026-12-18 03:00"
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run BLESS probe
+        env:
+          PROBE_SYM: ${{ inputs.sym }}
+          PROBE_START: ${{ inputs.start }}
+          PROBE_END: ${{ inputs.end }}
+        run: |
+          python3 - <<'PY'
+          """One-off BLESS probe (runs on GitHub). Rebuilds what the scanner's trigger saw minute by minute: Gate 1m price, Gate and
+          combined (Gate+OKX+Bitget+Binance spot) 10-min volume vs the prior 60 min, and which trigger test failed. Report: report_bless.txt.
+          Nothing in the scanner is changed."""
+          import json, os, sys, time, urllib.request, urllib.error
+          import datetime as dt
+
+          UA = {"User-Agent": "Mozilla/5.0"}
+          UTC = dt.timezone.utc
+          SYM = os.environ.get("PROBE_SYM", "BLESS").strip().upper()
+          START = os.environ.get("PROBE_START", "2026-12-17 21:30").strip()
+          END = os.environ.get("PROBE_END", "2026-12-18 03:00").strip()
+          LOG_P, LOG_V, FLOOR = 2.0, 2.0, 100.0
+          L = []
+
+
+          def out(s=""):
+              L.append(s)
+              print(s, flush=True)
+
+
+          def jget(url, tries=3):
+              err = ""
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
+                          return json.loads(r.read()), ""
+                  except urllib.error.HTTPError as e:
+                      err = f"HTTP {e.code}"
+                  except Exception as e:
+                      err = f"{type(e).__name__}: {e}"[:120]
+                  time.sleep(1.5)
+              return None, err
+
+
+          def ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=UTC).timestamp())
+
+
+          def hhmm(t, off=0):
+              return dt.datetime.fromtimestamp(t + off, UTC).strftime("%H:%M")
+
+
+          def fnum(x):
+              try:
+                  return float(x)
+              except Exception:
+                  return None
+
+
+          def gate_1m(sym, t0, t1):
+              r, e = jget(f"https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract={sym}_USDT&interval=1m&from={t0}&to={t1}")
+              if r is None:
+                  return None, e
+              mult = 1.0
+              c, _ = jget(f"https://api.gateio.ws/api/v4/futures/usdt/contracts/{sym}_USDT")
+              if isinstance(c, dict):
+                  mult = fnum(c.get("quanto_multiplier")) or 1.0
+              o = {}
+              for x in r:
+                  try:
+                      cl = float(x["c"])
+                      q = fnum(x.get("sum"))
+                      if q is None:
+                          q = float(x.get("v", 0)) * cl * mult
+                      o[int(x["t"])] = (float(x["o"]), float(x["h"]), float(x["l"]), cl, q)
+                  except Exception:
+                      pass
+              return o, ""
+
+
+          def okx_1m(sym, t0, t1):
+              inst = f"{sym}-USDT-SWAP"
+              o, after, err = {}, (t1 + 120) * 1000, ""
+              for _ in range(12):
+                  r, e = jget(f"https://www.okx.com/api/v5/market/history-candles?instId={inst}&bar=1m&after={after}&limit=100")
+                  if r is None:
+                      err = e
+                      break
+                  rows = r.get("data") or []
+                  if not rows:
+                      err = r.get("msg", "") or err
+                      break
+                  for x in rows:
+                      t = int(x[0]) // 1000
+                      o[t] = float(x[7])
+                  oldest = min(int(x[0]) for x in rows)
+                  if oldest // 1000 <= t0:
+                      break
+                  after = oldest
+              return o or None, err
+
+
+          def bg_1m(sym, t0, t1):
+              o, end, err = {}, (t1 + 120) * 1000, ""
+              for _ in range(8):
+                  r, e = jget(f"https://api.bitget.com/api/v2/mix/market/history-candles?symbol={sym}USDT&productType=USDT-FUTURES&granularity=1m&endTime={end}&limit=200")
+                  if r is None:
+                      err = e
+                      break
+                  rows = r.get("data") or []
+                  if not rows:
+                      err = r.get("msg", "") or err
+                      break
+                  for x in rows:
+                      o[int(x[0]) // 1000] = float(x[6])
+                  oldest = min(int(x[0]) for x in rows)
+                  if oldest // 1000 <= t0:
+                      break
+                  end = oldest - 1
+              return o or None, err
+
+
+          def bn_1m(sym, t0, t1):
+              r, e = jget(f"https://data-api.binance.vision/api/v3/klines?symbol={sym}USDT&interval=1m&startTime={t0 * 1000}&endTime={(t1 + 60) * 1000}&limit=1000")
+              if not r:
+                  return None, e or "empty"
+              return {int(x[0]) // 1000: float(x[7]) for x in r}, ""
+
+
+          def analyse(g, extra, t0, t1):
+              """g: Gate minute dict t->(o,h,l,c,q). extra: {name: {t: quote_volume}}. Returns list of per-minute rows."""
+              close, gv = {}, {}
+              last = None
+              for t in range(t0, t1 + 1, 60):
+                  if t in g:
+                      last = g[t][3]
+                      close[t], gv[t] = last, g[t][4]
+                  elif last is not None:
+                      close[t], gv[t] = last, 0.0
+              rows = []
+              for end in range(t0 + 70 * 60, t1 + 1, 60):
+                  a, b = close.get(end - 600), close.get(end)
+                  if not a or not b:
+                      continue
+                  p10 = (b / a - 1) * 100
+                  gq10 = sum(gv.get(end - 60 * k, 0.0) for k in range(10))
+                  gq60 = sum(gv.get(end - 60 * k, 0.0) for k in range(10, 70))
+                  gvm = gq10 / (gq60 / 6) if gq60 > 0 else (999.0 if gq10 > 0 else 0.0)
+                  maps = [gv] + list(extra.values())
+                  cq10 = sum(m.get(end - 60 * k, 0.0) for m in maps for k in range(10))
+                  cq60 = sum(m.get(end - 60 * k, 0.0) for m in maps for k in range(10, 70))
+                  cvm = cq10 / (cq60 / 6) if cq60 > 0 else (999.0 if cq10 > 0 else 0.0)
+                  fail = []
+                  if p10 < LOG_P:
+                      fail.append("price")
+                  if cvm < LOG_V:
+                      fail.append("volume")
+                  if gq10 < FLOOR:
+                      fail.append("floor")
+                  rows.append(dict(t=end, price=b, p10=p10, gq10=gq10, gvm=gvm, cq10=cq10, cvm=cvm, fail=fail))
+              return rows
+
+
+          def report(rows):
+              out(f"\nPer-minute check (UTC | Nairobi): price, 10-min move, Gate 10-min $ and vol multiple, combined 10-min $ and multiple")
+              out("time UTC / EAT   price      p10%   gateQ10   gateVM   combQ10   combVM   result")
+              for r in rows:
+                  if r["t"] % 300 == 0 or r["p10"] >= LOG_P:
+                      res = "TRIGGER" if not r["fail"] else "no: " + "+".join(r["fail"])
+                      out(f"{hhmm(r['t'])} / {hhmm(r['t'], 10800)}   {r['price']:<9.6g} {r['p10']:6.2f}  {r['gq10']:9.0f}  {r['gvm']:7.2f}  {r['cq10']:9.0f}  {r['cvm']:7.2f}   {res}")
+              big = [r for r in rows if r["p10"] >= LOG_P]
+              trig = [r for r in rows if not r["fail"]]
+              out(f"\nMinutes in window: {len(rows)}; price test passed: {len(big)}; full trigger: {len(trig)}")
+              if big:
+                  fv = [r for r in big if "volume" in r["fail"]]
+                  out(f"Of the {len(big)} price-passing minutes, {len(fv)} failed on volume (combined multiple < {LOG_V}); "
+                      f"median combined multiple on those: {sorted(r['cvm'] for r in fv)[len(fv) // 2] if fv else 0:.2f}")
+                  top = max(big, key=lambda r: r["p10"])
+                  out(f"Largest 10-min move: {top['p10']:.2f}% at {hhmm(top['t'])} UTC ({hhmm(top['t'], 10800)} EAT), combined volume multiple {top['cvm']:.2f}")
+              if trig:
+                  out("Trigger minutes (UTC / EAT): " + ", ".join(f"{hhmm(r['t'])}/{hhmm(r['t'], 10800)}" for r in trig[:30]))
+
+
+          def main():
+              t0, t1 = ts(START), ts(END)
+              out(f"BLESS probe: {SYM}, window {START} to {END} UTC ({START[11:]} UTC = {hhmm(t0, 10800)} EAT)")
+              g, e = gate_1m(SYM, t0, t1)
+              if not g:
+                  out(f"Gate candles failed: {e}")
+                  return
+              out(f"Gate 1m candles: {len(g)} rows")
+              extra = {}
+              for name, fn in (("OKX", okx_1m), ("Bitget", bg_1m), ("BinanceSpot", bn_1m)):
+                  try:
+                      m, err = fn(SYM, t0, t1)
+                  except Exception as ex:
+                      m, err = None, f"{type(ex).__name__}: {ex}"[:100]
+                  if m:
+                      extra[name] = m
+                      out(f"{name} 1m volume rows: {len(m)}")
+                  else:
+                      out(f"{name}: no data ({err})")
+              rows = analyse(g, extra, t0, t1)
+              report(rows)
+              hv = {}
+              for t, v in g.items():
+                  hv[t // 3600 * 3600] = hv.get(t // 3600 * 3600, 0) + v[4]
+              out("\nGate hourly volume ($), shows how high the baseline was: " + ", ".join(f"{hhmm(h)}={v / 1e6:.2f}M" for h, v in sorted(hv.items())))
+
+
+          try:
+              main()
+          except Exception as ex:
+              import traceback
+              out("PROBE ERROR: " + traceback.format_exc())
+          finally:
+              with open("report_bless.txt", "w") as f:
+                  f.write("\n".join(L))
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_bless.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "bless probe report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
