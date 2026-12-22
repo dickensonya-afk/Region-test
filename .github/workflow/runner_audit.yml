@@ -1,0 +1,249 @@
+name: runner-audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      from_day:
+        description: "First UTC day to audit (YYYY-MM-DD)"
+        default: "2026-12-14"
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run runner audit
+        env:
+          AUDIT_FROM: ${{ inputs.from_day }}
+        run: |
+          python3 - <<'PY'
+          """Runner audit (runs on GitHub). Finds every Gate USDT perpetual that ran (UTC day high vs day open >= +30/+50/+100%) and checks
+          whether our scanner alerted, logged or rejected it, or never saw it; for coins never seen it replays the scanner's Gate-only trigger on
+          1-minute candles to say why. Report: report_runners.txt. Nothing is changed anywhere."""
+          import csv, io, json, os, sys, time, urllib.request, urllib.error
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UA = {"User-Agent": "Mozilla/5.0"}
+          UTC = dt.timezone.utc
+          GATE = "https://api.gateio.ws/api/v4"
+          RAW = "https://raw.githubusercontent.com/dickensonya-afk/Teeg/main/live/"
+          FROM = os.environ.get("AUDIT_FROM", "2026-12-14").strip()
+          L = []
+
+
+          def out(s=""):
+              L.append(s)
+              print(s, flush=True)
+
+
+          def jget(url, tries=4):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=25) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          time.sleep(2 + i * 2)
+                      elif e.code in (400, 404):
+                          return None
+                  except Exception:
+                      pass
+                  time.sleep(1 + i)
+              return None
+
+
+          def raw_csv(name):
+              for i in range(3):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(RAW + name + f"?x={int(time.time())}", headers={**UA, "Cache-Control": "no-cache"}), timeout=30) as r:
+                          return list(csv.DictReader(io.StringIO(r.read().decode("utf8", "ignore"))))
+                  except Exception:
+                      time.sleep(2)
+              return []
+
+
+          def day_ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
+
+
+          def fnum(x):
+              try:
+                  return float(x)
+              except Exception:
+                  return None
+
+
+          def daily(contract, t0, t1):
+              r = jget(f"{GATE}/futures/usdt/candlesticks?contract={contract}&interval=1d&from={t0}&to={t1}")
+              o = []
+              for x in r or []:
+                  try:
+                      o.append((int(x["t"]), float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"]), fnum(x.get("sum")) or 0.0))
+                  except Exception:
+                      pass
+              return o
+
+
+          def minute(contract, t0, t1):
+              r = jget(f"{GATE}/futures/usdt/candlesticks?contract={contract}&interval=1m&from={t0}&to={t1}")
+              o = {}
+              for x in r or []:
+                  try:
+                      o[int(x["t"])] = (float(x["c"]), fnum(x.get("sum")) or 0.0)
+                  except Exception:
+                      pass
+              return o
+
+
+          def replay(m, lo, hi, log_p=2.0, log_v=2.0, floor=100.0):
+              """Gate-only version of the scanner trigger on minute data. Returns the minutes (epoch) where it fires inside [lo, hi]."""
+              ts = sorted(m)
+              if not ts:
+                  return []
+              close, vol, last = {}, {}, None
+              for t in range(ts[0], ts[-1] + 60, 60):
+                  if t in m:
+                      last = m[t][0]
+                      close[t], vol[t] = last, m[t][1]
+                  elif last is not None:
+                      close[t], vol[t] = last, 0.0
+              hits = []
+              for end in range(max(lo, ts[0] + 70 * 60), min(hi, ts[-1]) + 1, 60):
+                  a, b = close.get(end - 600), close.get(end)
+                  if not a or not b:
+                      continue
+                  p10 = (b / a - 1) * 100
+                  q10 = sum(vol.get(end - 60 * k, 0.0) for k in range(10))
+                  q60 = sum(vol.get(end - 60 * k, 0.0) for k in range(10, 70))
+                  vm = q10 / (q60 / 6) if q60 > 0 else (999.0 if q10 > 0 else 0.0)
+                  if p10 >= log_p and vm >= log_v and q10 >= floor:
+                      hits.append((end, p10, vm, q10))
+              return hits
+
+
+          def classify(sym, day, ev, rj):
+              """ev: {(sym, day): [rows]}; rj: same for rejects."""
+              e = ev.get((sym, day), [])
+              if any(str(x.get("sent")) in ("1", "1.0") for x in e):
+                  return "ALERTED"
+              if e:
+                  return "LOGGED, not alerted"
+              r = rj.get((sym, day), [])
+              if r:
+                  return "REJECTED only (" + ",".join(sorted({x["reason"] for x in r})) + ")"
+              return "NEVER SEEN"
+
+
+          def main():
+              now = int(time.time())
+              t0 = day_ts(FROM)
+              out(f"RUNNER AUDIT - Gate USDT perpetuals, UTC days {FROM} to {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d} (today is partial)")
+              ev_rows, rj_rows = raw_csv("events.csv"), raw_csv("rejects.csv")
+              ev, rj, hours = {}, {}, set()
+              for x in ev_rows:
+                  ev.setdefault((x["sym"], x["ts_utc"][:10]), []).append(x)
+                  hours.add(x["ts_utc"][:13])
+              for x in rj_rows:
+                  rj.setdefault((x["sym"], x["ts_utc"][:10]), []).append(x)
+                  hours.add(x["ts_utc"][:13])
+              out(f"Scanner log: {len(ev_rows)} events, {len(rj_rows)} rejects")
+              cons = jget(f"{GATE}/futures/usdt/contracts") or []
+              names = [c["name"] for c in cons if c.get("name", "").endswith("_USDT") and c.get("status", "trading") == "trading"]
+              out(f"Gate USDT perpetuals trading now: {len(names)}")
+              if not names:
+                  out("Could not list contracts")
+                  return
+
+              def work(n):
+                  return n, daily(n, t0, now)
+              with ThreadPoolExecutor(5) as pool:
+                  res = list(pool.map(work, names))
+              runners = []
+              for n, cs in res:
+                  for t, o, h, l, c, q in cs:
+                      if o > 0 and h / o - 1 >= 0.30:
+                          day = dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d")
+                          runners.append(dict(sym=n, day=day, t=t, open=o, high=h, close=c, vol=q, up=round((h / o - 1) * 100), cl=round((c / o - 1) * 100)))
+              out(f"Coin-days with day high >= +30% vs open: {len(runners)}")
+              for r in runners:
+                  r["cls"] = classify(r["sym"], r["day"], ev, rj)
+              for thr in (30, 50, 100):
+                  sub = [r for r in runners if r["up"] >= thr]
+                  cnt = {}
+                  for r in sub:
+                      k = r["cls"].split(" (")[0]
+                      cnt[k] = cnt.get(k, 0) + 1
+                  out(f"  >= +{thr}%: {len(sub)} coin-days | " + " | ".join(f"{k}: {v}" for k, v in sorted(cnt.items())))
+              out("\nNote: 14 Dec is partial for the scanner (it started 01:05 UTC) and there were short outages (hours with no log at all are listed below).")
+              allh = sorted(hours)
+              gap = []
+              if allh:
+                  a = dt.datetime.strptime(allh[0], "%Y-%m-%d %H").replace(tzinfo=UTC)
+                  b = dt.datetime.strptime(allh[-1], "%Y-%m-%d %H").replace(tzinfo=UTC)
+                  while a <= b:
+                      if a.strftime("%Y-%m-%d %H") not in hours:
+                          gap.append(a.strftime("%m-%d %H"))
+                      a += dt.timedelta(hours=1)
+              out("Hours with no scanner log at all (UTC): " + (", ".join(gap) if gap else "none"))
+
+              out("\n=== RUNNERS >= +50% (all classes) ===")
+              out("coin           day(UTC)  open->high  day vol $M  close vs open  class")
+              for r in sorted([x for x in runners if x["up"] >= 50], key=lambda x: -x["up"]):
+                  out(f"{r['sym'][:-5]:14s} {r['day']}  +{r['up']:4d}%     {r['vol'] / 1e6:8.2f}      {r['cl']:+5d}%   {r['cls']}")
+
+              never = [r for r in runners if r["cls"] == "NEVER SEEN" or r["cls"].startswith("REJECTED")]
+              never = sorted(never, key=lambda x: -x["up"])[:40]
+              out(f"\n=== WHY WERE THEY NOT LOGGED? Gate-only trigger replay on 1-minute candles (up to 40 coin-days, never seen or rejected only) ===")
+              out("(trigger = >=2% in 10 min, Gate volume >= 2x prior hour average, 10-min volume >= $100; the live scanner can only be better than this on volume)")
+
+              def replay_job(r):
+                  lo, hi = r["t"], min(r["t"] + 86399, now)
+                  m = minute(r["sym"], lo - 4200, hi)
+                  return r, m
+              with ThreadPoolExecutor(4) as pool:
+                  jobs = list(pool.map(replay_job, never))
+              for r, m in jobs:
+                  lo, hi = r["t"], min(r["t"] + 86399, now)
+                  hits = replay(m, lo, hi)
+                  off = [h for h in hits if dt.datetime.fromtimestamp(h[0], UTC).strftime("%m-%d %H") in gap]
+                  if not m:
+                      why = "no minute data"
+                  elif r["vol"] < 20000:
+                      why = f"not watched: Gate day volume ${r['vol'] / 1e3:.0f}k < $20k"
+                  elif not hits:
+                      why = "trigger never fired (gradual rise or low volume ratio)"
+                  elif len(off) == len(hits):
+                      why = "trigger fired only while the scanner was off"
+                  else:
+                      h = hits[0]
+                      why = f"TRIGGER FIRED {len(hits)}x, first {dt.datetime.fromtimestamp(h[0], UTC):%H:%M} UTC (p10 {h[1]:.1f}%, vm {h[2]:.1f}x) but not logged -> check"
+                  out(f"{r['sym'][:-5]:12s} {r['day']} +{r['up']}% vol ${r['vol'] / 1e6:.2f}M  [{r['cls']}]  {why}")
+              out("\nDone.")
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+              out("AUDIT ERROR: " + traceback.format_exc())
+          finally:
+              with open("report_runners.txt", "w") as f:
+                  f.write("\n".join(L))
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_runners.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "runner audit report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
