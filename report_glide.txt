@@ -1,5 +1,5 @@
-GLIDE PROBE (10 SMA acting as support while price moves up) - run 2026-12-22 19:52 UTC = 22:52 Nairobi
-Coins: 348 that the scanner logged since 2026-12-20 00:00 UTC (03:00 Nairobi). Candles: Gate USDT perpetuals.
+GLIDE PROBE (10 SMA acting as support while price moves up) - run 2026-12-23 05:25 UTC = 08:25 Nairobi
+Coins: 389 that the scanner logged since 2026-12-21 00:00 UTC (03:00 Nairobi). Candles: Gate USDT perpetuals.
 Gliding = in the window: closes above the SMA10 in >=85% of candles, <=2 closes that crossed down through it, SMA10 rising in >=65% of candles,
 net move >= +3%, and >=2 touches (low dipped to the SMA and the candle closed back above it). Score 0-100 = how clean the hug is (not a signal).
 
@@ -10,364 +10,407 @@ net move >= +3%, and >=2 touches (low dipped to the SMA and the candle closed ba
   none
 
 === 1h (last 24 h) - GLIDING coins, best first  [score*  net move, crosses down 'x', touches 't', distance above SMA now 'd'] ===
-  龙虾          98* net+49.6% x0 t10 d+2.0%   events 12, alerts 0, last event 15:29 Nairobi
-  KOMA        92* net +8.4% x2 t17 d+1.5%   events 8, alerts 0, last event 16:39 Nairobi
-  KAVA        88* net +3.4% x1 t21 d+0.8%   events 1, alerts 0, last event 12:59 Nairobi
-  BWET        87* net+10.6% x2 t18 d+5.8%   events 5, alerts 0, last event 20:12 Nairobi
-  MEME        87* net+10.9% x2 t18 d+3.4%   events 3, alerts 1, last event 15:59 Nairobi
-  BANK        86* net+38.0% x1 t13 d+12.2%   events 8, alerts 0, last event 06:03 Nairobi
-  ZEST        84* net+16.6% x2 t13 d-1.7%   events 9, alerts 0, last event 20:46 Nairobi
+  SOMI        94* net+11.7% x1 t14 d+0.7%   events 3, alerts 0, last event 07:36 Nairobi
+  KOMA        92* net +9.0% x2 t18 d+0.2%   events 4, alerts 0, last event 16:39 Nairobi
+  SENT        92* net +7.2% x1 t19 d+0.2%   events 4, alerts 0, last event 15:08 Nairobi
+  YINN        92* net +7.0% x0 t15 d+1.6%   events 2, alerts 0, last event 12:17 Nairobi
+  BWET        90* net+10.0% x2 t14 d-0.3%   events 5, alerts 0, last event 20:12 Nairobi
+  KAVA        90* net +3.9% x2 t19 d-0.4%   events 3, alerts 0, last event 01:16 Nairobi
+  SKYAI       90* net+44.9% x1 t5 d-7.7%   events 12, alerts 0, last event 05:03 Nairobi
+  WET         90* net+10.4% x1 t17 d+1.6%   events 9, alerts 0, last event 07:26 Nairobi
+  Q           88* net +5.2% x0 t20 d+0.1%   events 1, alerts 0, last event 07:29 Nairobi
 
 === ALL COINS (score, * = gliding) ===
   coin                                 1m                           5m                           1h
-  龙虾          37  net -4.1% x11 t36 d+0.3%  47  net +1.2% x6 t26 d+0.2%  98* net+49.6% x0 t10 d+2.0%
-  KOMA        48  net -0.2% x10 t35 d+0.4%  54  net +2.3% x6 t30 d+0.5%  92* net +8.4% x2 t17 d+1.5%
-  SNDQ        48  net -1.6% x4 t10 d+0.1%  52  net -1.2% x3 t18 d+0.4%   90  net+11.8% x0 t7 d+0.1%
-  KAVA        62  net +0.6% x6 t58 d-0.0%  68  net +0.8% x5 t43 d+0.1%  88* net +3.4% x1 t21 d+0.8%
-  BWET        72  net +3.0% x2 t16 d+0.0%  64  net +8.3% x5 t26 d+0.4%  87* net+10.6% x2 t18 d+5.8%
-  MEME        59  net +2.5% x13 t61 d+0.4%  53  net +0.6% x5 t35 d+0.1%  87* net+10.9% x2 t18 d+3.4%
-  BANK        49  net +6.2% x12 t31 d-0.3%  61  net+16.8% x5 t22 d+1.3%  86* net+38.0% x1 t13 d+12.2%
-  APLD        84  net +2.8% x0 t22 d+0.0%  75  net -2.8% x1 t23 d+0.1%   26  net -6.7% x1 t2 d-1.2%
-  BROCCOLI    67  net -0.3% x1 t27 d+0.0%  61  net +2.7% x3 t26 d+0.3%  84  net +7.1% x3 t15 d+0.7%
-  MIRA        45  net -0.9% x8 t47 d+0.2%  38  net -4.2% x8 t33 d-0.0%  84  net+19.4% x2 t14 d+0.6%
-  ZEST        46  net -2.2% x11 t46 d-0.0%  44  net -1.9% x5 t23 d-0.6%  84* net+16.6% x2 t13 d-1.7%
-  B2          54  net +0.0% x8 t57 d-0.2%  61  net +0.2% x10 t42 d-0.3%  82  net +1.7% x3 t18 d+0.2%
-  CAP         53  net -0.3% x9 t56 d+0.0%  40  net -3.3% x7 t24 d+0.1%  82  net +4.3% x3 t18 d-0.5%
-  SSPC        75  net +0.0% x0 t120 d+0.0%  82  net +3.8% x0 t55 d+0.0%   68  net +2.4% x1 t4 d+1.8%
-  TA          55  net -0.4% x6 t35 d+0.0%  57  net +0.9% x7 t28 d-0.1%  82  net +2.7% x1 t16 d+0.5%
-  YPF          75  net +0.0% x0 t0 d+0.0%  72  net +1.0% x1 t17 d+0.0%  82  net +1.1% x2 t16 d+0.3%
-  币安人生        65  net +1.1% x5 t50 d+0.0%  82  net +4.6% x3 t56 d+0.4%   61  net +1.4% x1 t9 d+2.7%
-  AWE         81  net +0.9% x1 t37 d+0.0%  70  net +1.1% x3 t38 d+0.0%  72  net +1.9% x2 t10 d+0.3%
-  COTI        81  net +2.5% x0 t12 d+0.0%  67  net +2.1% x2 t26 d+0.3%  53  net +0.7% x4 t10 d+1.1%
-  CSOPSKHYNIX2L   75  net +0.0% x0 t0 d+0.0%   81  net +1.9% x0 t8 d+0.0%   35  net-10.3% x1 t8 d+0.3%
-  GRVT         63  net -1.3% x2 t3 d+0.0%  68  net +0.4% x1 t10 d-0.3%  81  net +1.8% x2 t14 d-0.5%
-  SHEIN       81  net +0.4% x0 t27 d+0.0%  69  net +0.1% x2 t21 d+0.1%  74  net +2.6% x2 t12 d+0.2%
-  WUXIBIO      77  net +2.0% x0 t1 d+0.0%   81  net +3.9% x0 t6 d+0.0%  69  net +3.5% x2 t11 d+1.6%
-  DGAI        50  net -1.8% x5 t35 d+0.0%  44  net -1.9% x7 t26 d-0.1%  80  net +1.5% x1 t14 d-1.8%
-  DOOD        80  net +1.6% x0 t14 d+0.0%  58  net +0.4% x4 t26 d+0.2%  69  net +2.2% x2 t14 d-0.1%
-  F           80  net +2.9% x1 t69 d+0.0%  64  net +2.1% x3 t35 d+0.4%   47  net +1.3% x4 t9 d+1.4%
-  LA          61  net -0.1% x8 t71 d-0.0%  62  net +0.2% x5 t40 d+0.1%  80  net +5.0% x4 t19 d+0.1%
-  OPG         50  net -1.7% x4 t21 d-0.0%  40  net -1.7% x6 t21 d-0.1%  80  net -0.1% x2 t18 d-1.5%
-  SQD         67  net +1.6% x3 t24 d+0.0%  58  net +1.8% x4 t21 d+0.1%  80  net +3.9% x3 t18 d+0.7%
-  TFC         80  net +2.9% x0 t16 d+0.0%  69  net +3.9% x4 t26 d+0.1%   34  net -5.6% x1 t0 d+2.2%
-  WANGSU       75  net +0.0% x0 t0 d+0.0%   75  net +0.0% x0 t0 d+0.0%   80  net +4.3% x2 t6 d+0.0%
-  BLESS       60  net +3.1% x13 t64 d+0.2%  60  net +3.4% x6 t40 d+0.8%  79  net +6.7% x0 t15 d+2.7%
-  CC          31  net -4.4% x8 t25 d-0.3%  48  net -0.1% x6 t23 d-0.9%  79  net +5.9% x2 t12 d-2.3%
-  COOKIE      79  net +0.7% x0 t16 d+0.0%  62  net +0.0% x3 t22 d+0.0%  65  net +0.7% x3 t14 d-0.2%
-  GUN         79  net +1.6% x0 t10 d+0.0%  62  net -0.5% x2 t22 d+0.1%   49  net +0.5% x4 t7 d-0.3%
-  MP          68  net +2.5% x4 t48 d-0.4%  65  net+11.5% x5 t22 d-0.9%   79  net+15.0% x2 t8 d+6.1%
-  ONDS        79  net +1.1% x0 t11 d+0.0%  54  net -2.0% x3 t11 d+0.2%   38  net -6.8% x1 t4 d-1.2%
-  SKUU         79  net +1.9% x0 t6 d+0.1%  70  net +3.5% x2 t18 d+1.0%   32  net -9.7% x2 t6 d+1.7%
-  SONIC        67  net -0.6% x1 t0 d+0.0%  60  net +0.8% x3 t15 d+0.0%  79  net +2.8% x3 t17 d-0.1%
-  SSV         78  net +1.2% x1 t27 d+0.1%  79  net +0.8% x2 t47 d+0.2%  63  net +0.9% x5 t16 d+0.3%
-  BREV        78  net +1.3% x1 t42 d-0.0%  63  net +0.7% x4 t41 d+0.1%  54  net -0.6% x3 t10 d+0.5%
-  BYD         78  net +0.2% x0 t13 d+0.0%  68  net +0.7% x3 t27 d+0.0%  66  net +0.1% x2 t12 d+0.3%
-  MAV         78  net +0.6% x1 t34 d+0.0%  63  net +0.4% x4 t33 d+0.2%  77  net +1.5% x3 t16 d+0.0%
-  SPCH         75  net +0.0% x0 t0 d+0.0%   78  net +0.1% x0 t9 d+0.0%   44  net -0.5% x1 t4 d-0.2%
-  THE          78  net +1.0% x0 t5 d+0.4%  63  net +0.5% x2 t25 d+0.5%  61  net +0.5% x4 t13 d-0.3%
-  AVA          77  net +0.5% x0 t5 d+0.0%  55  net -0.9% x4 t15 d+0.0%   51  net -0.3% x3 t9 d-0.6%
-  CHILLGUY    77  net +0.6% x2 t42 d+0.0%  67  net +0.1% x2 t33 d+0.0%  58  net -1.4% x2 t12 d-0.3%
-  CLS          75  net +0.0% x0 t0 d+0.0%   77  net +2.8% x0 t3 d+0.0%   46  net -2.4% x0 t6 d+0.7%
-  CRDO         77  net +0.4% x0 t7 d+0.0%  61  net -1.2% x4 t34 d+0.0%   26  net -7.9% x2 t3 d-0.8%
-  CYPH         77  net +1.6% x0 t2 d+1.5%  59  net -1.3% x3 t19 d+1.5%   35  net -3.9% x2 t7 d-0.9%
-  FLOW        77  net +1.1% x1 t27 d+0.0%  66  net +2.1% x4 t32 d+0.3%  70  net +2.1% x3 t16 d+1.1%
-  GGLL         77  net +1.1% x0 t2 d+0.0%  63  net +0.2% x3 t17 d+0.0%   47  net -1.6% x3 t7 d+0.3%
-  KUAISHOU     77  net +0.3% x0 t8 d+0.0%  72  net +0.4% x2 t25 d+0.0%   42  net -4.9% x1 t6 d+0.4%
-  LPT         77  net +1.0% x1 t36 d+0.0%  52  net -1.8% x3 t22 d+0.0%   49  net -4.1% x3 t9 d-1.5%
-  NAVER       77  net +0.3% x0 t10 d+0.0%  75  net +0.7% x2 t33 d+0.2%  52  net +0.1% x3 t10 d+0.4%
-  ONG          77  net +0.3% x0 t9 d+0.0%  67  net -0.1% x2 t26 d+0.0%  58  net +0.1% x4 t11 d-0.3%
-  PARTI        77  net +1.3% x0 t3 d+0.6%  69  net +1.4% x1 t23 d+1.1%  73  net +3.7% x3 t15 d+0.9%
-  PENG         77  net +0.2% x0 t9 d+0.0%  76  net +0.7% x1 t14 d+0.0%   30  net -6.4% x1 t1 d-0.4%
-  POWER       35  net -2.1% x10 t27 d+1.4%  51  net +2.8% x9 t31 d-5.6%  77  net+19.2% x2 t14 d+0.2%
-  RDW          77  net +1.6% x0 t1 d+0.0%  62  net -2.4% x3 t13 d+0.5%   31  net -6.5% x1 t0 d-0.8%
-  SHAZ        77  net +0.7% x2 t70 d+0.0%  54  net -1.1% x3 t18 d-0.0%   27  net -7.4% x2 t3 d-1.2%
-  TEM          77  net +1.1% x0 t2 d+0.0%  74  net -1.8% x1 t18 d+0.0%   44  net -3.7% x2 t6 d-0.8%
-  TOSHI        77  net +1.0% x0 t3 d+0.0%  70  net +0.0% x3 t37 d+0.0%  72  net +3.0% x1 t13 d+0.6%
-  TUT          77  net +0.5% x0 t5 d+0.0%  55  net -1.2% x3 t20 d+0.0%  58  net -1.0% x4 t11 d-1.1%
-  AIGENSYN    76  net +2.2% x1 t14 d+0.0%  54  net +0.1% x3 t11 d-0.0%  73  net +2.6% x3 t15 d+0.1%
-  ESPORTS     54  net +0.4% x13 t62 d+0.2%  56  net +1.0% x11 t38 d+0.2%  76  net +3.6% x3 t15 d+1.1%
-  KERNEL      76  net +0.9% x1 t12 d+0.0%  63  net +0.2% x2 t20 d+0.5%   39  net -3.2% x2 t7 d+0.8%
-  NVDL        76  net +1.4% x2 t39 d+0.0%  68  net +2.2% x4 t38 d+0.2%   35  net -8.2% x3 t8 d+0.9%
-  RARE        76  net +0.7% x1 t26 d+0.0%  67  net +0.5% x5 t45 d+0.0%   46  net -1.4% x3 t6 d-0.1%
-  SKDD        57  net -1.1% x2 t19 d+0.1%  37  net -2.3% x8 t20 d+0.4%   76  net +9.9% x3 t8 d-1.0%
-  SKYAI       48  net +6.3% x10 t39 d-0.2%  53  net+13.4% x11 t28 d+3.9%  76  net+90.3% x0 t3 d+10.2%
-  TRIA         76  net +3.2% x0 t0 d+2.3%  61  net +3.3% x3 t18 d+2.9%  63  net +0.3% x2 t10 d+2.3%
-  2Z          75  net +0.8% x0 t109 d+0.2%  62  net -0.4% x3 t30 d+0.6%  57  net +1.2% x4 t10 d-0.5%
-  AXIS        75  net +1.3% x2 t61 d-0.5%  65  net +3.2% x4 t26 d-0.5%   67  net -0.5% x1 t9 d+1.6%
-  BAND         75  net +0.0% x0 t0 d+0.0%   64  net -1.2% x1 t0 d+0.0%   45  net -1.3% x3 t7 d-0.7%
-  CARDS        75  net +0.0% x0 t0 d+0.0%   52  net -2.5% x3 t0 d+0.0%  56  net -1.3% x3 t11 d-1.5%
-  CETUS        75  net +0.0% x0 t0 d+0.0%   67  net -0.6% x1 t5 d+0.0%   54  net +0.6% x3 t6 d-0.5%
-  CONL         75  net +0.0% x0 t0 d+0.0%   66  net -3.1% x1 t1 d+0.0%   50  net -4.1% x3 t6 d-1.6%
-  DEEP         75  net +0.6% x0 t0 d+0.5%  63  net +0.5% x3 t10 d+0.6%   48  net -0.6% x3 t6 d+0.2%
-  DOLO        70  net -0.1% x1 t68 d+0.0%  41  net -2.8% x3 t14 d+0.0%  75  net +1.7% x2 t11 d-1.7%
-  JUSUNG      75  net +0.0% x0 t120 d+0.0%  68  net -1.2% x2 t57 d+0.0%   36  net -8.7% x1 t4 d-0.4%
-  LGELECTRONICS  75  net +0.0% x0 t120 d+0.0%  74  net +0.0% x0 t70 d+0.0%   50  net -2.5% x1 t5 d-0.3%
-  MITO         75  net +0.0% x0 t0 d+0.0%  59  net -2.3% x2 t13 d+0.0%   62  net +5.3% x2 t8 d-0.8%
-  MOCA         75  net +0.0% x0 t0 d+0.0%   50  net -5.4% x3 t3 d+0.0%   51  net -2.9% x2 t7 d-2.4%
-  PRL         75  net -0.4% x1 t34 d-0.0%  59  net -0.6% x4 t42 d-0.8%  70  net +1.7% x3 t14 d-0.8%
-  RAM          75  net +0.0% x0 t0 d+0.0%  69  net +0.8% x2 t15 d+0.0%   29  net-11.8% x2 t5 d-0.7%
-  SKL          75  net +0.2% x0 t9 d+0.0%  62  net +0.5% x4 t28 d+0.0%  61  net +3.2% x3 t11 d-0.4%
-  SMR          75  net +0.0% x0 t0 d+0.0%  65  net -1.6% x2 t11 d+0.0%   26  net -6.3% x1 t1 d-0.9%
-  SOXS        40  net -2.3% x6 t46 d+0.0%  37  net -1.4% x6 t21 d+0.1%   75  net+14.5% x2 t6 d-0.8%
-  SPELL        75  net +0.0% x0 t0 d+0.0%  49  net -0.6% x5 t12 d+0.0%  63  net +2.1% x2 t13 d-0.3%
-  SYRUP       62  net +0.9% x5 t41 d+0.0%  64  net +2.6% x6 t44 d-0.0%  75  net +3.1% x3 t17 d+1.2%
-  TW88         75  net +0.0% x0 t0 d+0.0%   72  net +0.0% x1 t9 d+0.0%   31  net -5.5% x2 t4 d-0.1%
-  US2000       75  net +0.0% x0 t0 d+0.0%   59  net -0.5% x2 t0 d+0.0%  72  net -0.5% x1 t14 d-0.4%
-  ZRX          75  net +0.0% x0 t1 d+0.0%  69  net -0.5% x1 t39 d+0.0%  63  net -1.1% x3 t14 d-0.9%
-  CATI        57  net +1.2% x9 t32 d-0.2%  74  net +4.2% x4 t45 d+0.1%  63  net +4.5% x2 t10 d+2.5%
-  CELR        74  net +0.5% x1 t14 d+0.0%  60  net -0.1% x3 t29 d+0.0%   52  net +1.6% x2 t1 d-0.6%
-  COLLECT     74  net +2.1% x2 t23 d+0.0%  50  net -0.0% x4 t22 d+0.0%  58  net -1.6% x3 t11 d-0.3%
-  COW         66  net +1.7% x5 t50 d+0.1%  69  net +2.7% x3 t42 d+0.2%  74  net +4.4% x3 t13 d+1.1%
-  LUNC        74  net +1.2% x4 t62 d+0.4%  65  net +1.5% x3 t41 d+0.6%   50  net -0.1% x2 t7 d+0.5%
-  MSTU        74  net +3.9% x2 t31 d+0.2%  54  net +2.3% x5 t16 d+0.6%   40  net +1.6% x5 t8 d+0.4%
-  ON           74  net +1.4% x1 t7 d-0.0%  59  net +0.1% x3 t27 d+0.1%   52  net -1.6% x2 t6 d+0.2%
-  PENDLE      68  net +1.2% x3 t35 d+0.3%  55  net -0.4% x4 t30 d+0.7%  74  net +3.5% x2 t15 d-0.6%
-  VELVET      55  net +0.6% x6 t59 d+0.2%  48  net +0.7% x9 t30 d+0.7%  74  net +2.0% x3 t18 d+0.0%
-  XCN         74  net +0.4% x1 t17 d+0.0%  62  net -0.8% x3 t33 d+0.0%   41  net -1.0% x4 t9 d-0.5%
-  XUNCE       74  net +0.4% x1 t16 d+0.0%  70  net +0.0% x3 t38 d+0.0%   34  net -8.0% x1 t5 d+0.4%
-  YB          63  net +0.5% x3 t42 d+0.0%  47  net -0.7% x6 t21 d-0.2%  74  net +3.0% x5 t16 d+0.0%
-  APR         73  net +1.1% x2 t42 d+0.0%  55  net +0.2% x5 t31 d+0.2%   35  net -1.2% x4 t8 d+0.0%
-  ARPA        73  net +1.2% x2 t25 d+0.1%  67  net +0.2% x3 t40 d+0.6%   40  net -0.6% x3 t5 d-0.0%
-  CIEN         73  net +1.2% x1 t3 d+0.0%  56  net -1.4% x4 t15 d-0.0%   28  net -8.0% x1 t2 d-0.5%
-  FHE         73  net +2.5% x2 t24 d+0.2%  50  net +1.5% x7 t27 d+1.4%   31  net -2.6% x2 t4 d+1.7%
-  FRHC        47  net -1.2% x6 t14 d+0.0%  57  net +2.4% x6 t31 d-0.4%  73  net +1.2% x1 t10 d+0.9%
-  GILD        73  net +0.4% x1 t11 d+0.0%  62  net -1.1% x2 t13 d+0.4%   71  net +4.8% x1 t7 d+0.6%
-  GPS         60  net +1.6% x4 t24 d+0.0%  57  net +0.3% x7 t39 d+0.1%  73  net +6.6% x3 t11 d+1.4%
-  HYUNDAI     62  net +0.6% x16 t70 d-0.0%  73  net +1.3% x3 t49 d+0.0%  59  net +0.0% x2 t10 d+0.6%
-  LRC          73  net +0.2% x1 t1 d+0.0%  67  net -1.0% x2 t17 d+0.0%   40  net -3.2% x2 t3 d-1.4%
-  MON         52  net +4.8% x8 t28 d-0.3%  73  net +6.4% x4 t46 d+0.0%   48  net +4.0% x3 t9 d+4.2%
-  MRNA        58  net +0.5% x8 t42 d-0.5%  51  net -0.3% x8 t33 d-0.6%  73  net +0.6% x1 t15 d+0.2%
-  RATS        73  net +1.0% x3 t35 d+0.4%  61  net +1.6% x4 t39 d+0.1%   51  net +0.1% x3 t9 d+0.4%
-  SAHARA       73  net +0.5% x1 t6 d+0.0%  61  net +0.5% x2 t11 d+0.0%  48  net -0.3% x6 t10 d-0.1%
-  ALAB         72  net +1.6% x1 t5 d-0.0%  56  net +1.3% x5 t20 d-0.5%   34  net -5.8% x1 t6 d+0.3%
-  ANIME        72  net +0.0% x1 t8 d+0.0%  62  net -0.7% x3 t26 d+0.0%  52  net +0.3% x4 t10 d-0.4%
-  ASTER       51  net +0.3% x5 t39 d+0.1%  41  net -0.6% x7 t23 d+0.1%  72  net +2.0% x1 t15 d-0.6%
-  BASED       62  net +3.9% x11 t49 d-0.1%  69  net +4.5% x7 t47 d+0.4%  72  net +6.5% x2 t15 d+3.7%
-  BERA        70  net -0.5% x2 t17 d+0.0%  61  net +0.7% x4 t27 d-0.5%  72  net -0.5% x3 t15 d-0.6%
-  C98         60  net +0.3% x4 t41 d-0.3%  62  net +3.7% x4 t25 d+0.3%  72  net +4.4% x4 t17 d+1.1%
-  CGPT        72  net +0.6% x2 t30 d+0.0%  57  net -0.5% x4 t27 d+0.2%  49  net -1.0% x4 t11 d-0.7%
-  IDOL        49  net -0.0% x12 t53 d+0.2%  52  net +1.1% x8 t30 d+0.3%  72  net +1.1% x3 t11 d+2.1%
-  OGN         72  net -0.2% x1 t19 d+0.2%  62  net -2.5% x3 t27 d+0.3%  60  net +0.2% x4 t11 d-1.1%
-  PHA         56  net +0.3% x5 t44 d+0.0%  58  net +1.1% x4 t26 d+0.1%  72  net +2.7% x2 t13 d+0.5%
-  ROBO        72  net +2.1% x2 t16 d+0.7%  70  net +3.0% x4 t50 d+0.8%   40  net +0.4% x3 t6 d+1.9%
-  TREE        70  net +0.1% x2 t14 d+0.0%  54  net -0.4% x5 t22 d+0.0%  72  net +2.6% x1 t16 d+0.0%
-  WAL         72  net +0.3% x1 t13 d+0.0%  53  net -0.3% x5 t28 d-0.1%  54  net +0.7% x3 t12 d-0.3%
-  W           49  net +1.0% x10 t47 d+0.7%  48  net +2.1% x7 t27 d+0.8%  72  net +2.7% x3 t17 d+1.1%
-  YINN         71  net +0.0% x1 t5 d+0.0%  72  net +1.8% x2 t20 d+0.2%  70  net +2.9% x1 t11 d+1.7%
-  ZCSH         72  net +7.3% x0 t0 d+5.7%   66  net +3.8% x1 t0 d+6.5%  48  net +4.1% x2 t12 d+4.0%
-  0G           71  net -0.2% x1 t6 d+0.0%  58  net -1.2% x3 t33 d+0.0%  60  net -0.5% x3 t11 d-1.3%
-  AUCTION      71  net +0.2% x1 t3 d+0.0%  53  net -1.4% x3 t31 d+0.5%  64  net -1.1% x2 t11 d-1.0%
-  CLANKER      71  net +0.4% x1 t3 d+0.0%  67  net +0.7% x3 t33 d+0.0%  62  net -1.4% x3 t13 d-0.1%
-  CP          71  net +1.2% x3 t19 d-0.2%  59  net +2.1% x4 t25 d-0.2%  67  net +2.9% x4 t16 d+1.1%
-  CYBER        71  net -0.3% x1 t8 d+0.0%  48  net -0.3% x4 t10 d+0.0%   48  net -1.4% x3 t7 d-0.7%
-  INX         71  net +0.7% x3 t58 d-0.1%  61  net +1.4% x6 t44 d-0.0%   48  net -0.2% x3 t7 d+0.0%
-  LUNA        71  net +0.9% x3 t85 d+0.0%  58  net -0.1% x4 t39 d+0.3%   53  net -0.5% x2 t8 d-0.3%
-  ONE         71  net +0.6% x1 t41 d+0.0%  58  net -0.7% x3 t25 d+0.0%  61  net +0.0% x3 t11 d-0.5%
-  SECZ        66  net -1.1% x2 t11 d+0.0%  54  net +4.8% x4 t18 d-0.0%   71  net +5.4% x1 t9 d+1.1%
-  ZHIPUHKD    71  net -0.1% x3 t45 d+0.0%  49  net -2.5% x4 t28 d-0.5%   21  net-15.0% x2 t3 d-1.7%
-  ASTR        70  net +0.6% x2 t20 d+0.1%  55  net +0.3% x4 t14 d+0.6%  64  net +1.4% x3 t13 d+0.4%
-  CTSI        66  net +0.7% x3 t18 d+0.1%  46  net -0.4% x7 t22 d+0.2%  70  net +2.6% x2 t14 d-0.3%
-  DATA        70  net +0.6% x2 t18 d+0.0%  52  net -1.3% x3 t16 d+0.0%   43  net -3.9% x2 t6 d-1.1%
-  GENIUS      57  net +1.8% x12 t41 d-0.9%  70  net +6.2% x6 t35 d-0.5%  66  net +7.4% x3 t11 d+4.3%
-  HAEDAL       68  net -1.3% x1 t0 d+0.0%   59  net -1.5% x2 t1 d+0.0%  70  net +1.2% x3 t13 d-1.4%
-  HEMI        57  net +1.4% x6 t48 d+0.0%  58  net +2.6% x4 t29 d+0.2%  70  net +2.3% x3 t17 d+1.0%
-  PROMPT       70  net -0.4% x1 t6 d+0.0%  51  net -0.2% x8 t24 d-0.1%  54  net -1.6% x3 t10 d+0.1%
-  RAVE        70  net +2.6% x4 t63 d-0.0%  61  net +2.4% x5 t30 d+0.1%  41  net -0.5% x3 t10 d+0.8%
-  STO         64  net +3.2% x6 t49 d+0.2%  70  net +6.6% x4 t34 d+1.1%  67  net +6.1% x2 t13 d+2.9%
-  USDEX       70  net +0.7% x2 t15 d+0.0%  53  net -4.3% x3 t22 d+0.0%   45  net -7.0% x2 t6 d-2.5%
-  BMT         47  net -0.9% x12 t51 d-0.4%  31  net -5.9% x7 t24 d-1.1%   69  net+14.7% x2 t4 d-7.4%
-  BULLA       56  net -0.0% x4 t37 d-0.0%  52  net +0.6% x6 t23 d-0.2%  69  net +4.7% x3 t12 d-0.4%
-  CORE        69  net +1.4% x3 t21 d+0.1%  60  net +1.0% x4 t37 d+0.2%  55  net -0.4% x2 t11 d+0.5%
-  EDU         59  net +0.2% x4 t24 d-0.2%  48  net -0.7% x9 t23 d-0.4%  69  net +0.1% x4 t17 d-0.6%
-  GLXY         69  net -0.6% x1 t0 d+0.0%   34  net -8.8% x5 t3 d+0.0%   25  net-14.4% x0 t0 d-5.2%
-  MANTA       69  net +1.3% x4 t50 d+0.0%  51  net +1.3% x6 t25 d+0.0%  54  net -3.5% x2 t12 d+0.1%
-  NAORIS      69  net +0.6% x4 t40 d+0.1%  51  net -0.9% x6 t27 d+0.2%   39  net -4.5% x3 t7 d-1.0%
-  REZ         69  net -0.3% x2 t10 d+0.0%  51  net -2.0% x4 t27 d-0.1%   52  net -1.8% x2 t9 d-1.4%
-  SCR         69  net +0.6% x3 t24 d-0.4%  46  net -0.5% x8 t22 d-0.1%  66  net +3.8% x3 t10 d-1.0%
-  WCT         69  net +0.5% x1 t13 d+0.0%  64  net -1.1% x2 t22 d+0.3%   52  net -1.3% x2 t9 d-0.7%
-  WET         61  net +0.7% x6 t52 d+0.0%  57  net +0.5% x7 t32 d-0.1%  69  net +3.6% x2 t14 d+0.7%
-  XDP          69  net +1.0% x2 t6 d+0.0%  54  net -2.9% x5 t21 d+0.0%   36  net -2.3% x2 t6 d-1.9%
-  AVGO        68  net +0.7% x11 t83 d+0.0%  65  net +1.1% x6 t51 d+0.1%  55  net -2.8% x1 t10 d+1.0%
-  BTR         68  net -0.7% x2 t28 d+0.0%  57  net +0.4% x5 t29 d-0.2%  66  net +0.7% x5 t13 d+0.1%
-  INTC        68  net +1.7% x6 t82 d-0.0%  58  net -0.1% x7 t43 d+0.0%   47  net -4.3% x1 t8 d+0.5%
-  OPN         68  net +2.2% x4 t61 d+0.0%  62  net +1.4% x5 t44 d+0.2%  47  net -1.7% x3 t10 d+0.6%
-  POPMART      68  net -0.0% x1 t0 d+0.0%  68  net +0.6% x3 t34 d+0.0%   48  net -2.0% x1 t7 d+0.3%
-  SKR         68  net -0.2% x3 t34 d+0.0%  48  net -0.3% x5 t26 d-0.2%   32  net -4.0% x1 t1 d-0.8%
-  SPK          68  net -0.4% x1 t0 d+0.0%   49  net -1.4% x3 t8 d+0.0%   52  net -0.2% x3 t7 d-1.1%
-  UB          68  net +3.0% x12 t66 d+0.3%  53  net +1.5% x4 t29 d+0.5%   26  net -6.5% x1 t3 d+1.0%
-  BSV         67  net +0.6% x2 t11 d+0.0%  59  net -0.1% x2 t24 d+0.0%   45  net -1.7% x3 t7 d-0.0%
-  IONQ         67  net +0.1% x2 t5 d+0.0%  47  net -4.4% x3 t22 d+0.0%   25  net-10.0% x1 t1 d-2.4%
-  KIOXIA      67  net +0.8% x2 t71 d+0.4%  61  net -3.3% x3 t17 d-0.1%   48  net -0.3% x2 t7 d+0.1%
-  MAGMA       51  net +2.6% x9 t33 d-0.2%  31  net-10.1% x5 t15 d-0.1%  67  net +1.0% x2 t12 d-3.6%
-  MPWR        67  net +0.7% x5 t74 d-0.0%  55  net -2.2% x5 t37 d-0.0%   41  net -6.5% x1 t6 d-1.2%
-  SENT        67  net +0.5% x3 t42 d+0.3%  51  net +1.4% x5 t25 d+0.0%  64  net +3.6% x2 t11 d+0.5%
-  SNX          65  net -1.4% x2 t7 d-0.0%  67  net -1.2% x3 t36 d-1.4%   56  net -4.8% x3 t9 d-1.8%
-  TWST         67  net +0.4% x1 t4 d+0.0%  46  net -6.2% x4 t22 d-0.1%   42  net -8.4% x2 t9 d-3.0%
-  WLD         52  net -0.2% x14 t60 d+0.4%  29  net -3.4% x7 t17 d+0.7%  67  net +2.5% x1 t11 d-2.9%
-  AKT         66  net +1.8% x4 t36 d+0.1%  60  net +0.7% x4 t27 d+0.2%  56  net +0.3% x2 t13 d+0.5%
-  ATH         58  net +1.4% x7 t57 d+0.1%  60  net +1.5% x5 t37 d+0.2%  66  net +1.7% x4 t16 d+0.2%
-  BEL          66  net +0.1% x3 t7 d+0.0%  57  net +0.1% x4 t22 d+0.0%  59  net +0.1% x3 t10 d-0.5%
-  CVC         66  net +0.3% x3 t23 d+0.0%  53  net -0.2% x4 t26 d-0.1%   43  net -3.0% x2 t8 d-0.9%
-  EWZS        66  net +1.0% x3 t11 d+0.1%  43  net -0.3% x5 t13 d+0.2%  63  net -0.7% x2 t13 d-0.5%
-  RUNE        59  net +2.3% x9 t65 d+1.0%  60  net +3.0% x7 t42 d+1.7%  66  net +2.8% x3 t14 d+1.8%
-  SPACE       64  net +1.8% x5 t52 d+0.3%  54  net +3.1% x5 t28 d+0.6%  66  net +3.9% x3 t13 d+1.7%
-  US          59  net +1.6% x14 t62 d+0.0%  49  net +0.4% x6 t35 d-0.0%  66  net +3.6% x3 t13 d+0.1%
-  VELO        57  net -0.9% x4 t27 d+0.2%  44  net -2.3% x6 t35 d-0.4%  66  net +3.7% x3 t12 d-1.4%
-  ZKC         57  net +0.1% x4 t31 d+0.3%  50  net -1.5% x6 t37 d+0.0%  66  net +1.6% x3 t12 d-0.7%
-  ZORA        64  net -0.5% x1 t10 d+0.0%  56  net -0.3% x5 t25 d+0.0%   66  net +3.7% x2 t5 d-0.2%
-  AMDL        65  net +3.2% x4 t10 d-0.0%   48  net -1.3% x3 t5 d-0.1%   31  net-12.9% x2 t6 d+0.1%
-  BANANA      65  net -0.1% x2 t16 d+0.0%  63  net +1.0% x3 t36 d+0.1%  59  net +1.1% x3 t12 d-0.4%
-  BILL        65  net +1.2% x3 t23 d-0.0%  56  net +1.5% x5 t16 d-0.1%  56  net -1.4% x2 t13 d+0.1%
-  CTR         51  net -0.7% x8 t34 d-0.1%  60  net +2.7% x8 t33 d-0.1%  65  net +2.3% x4 t15 d+1.2%
-  DOS         65  net +1.7% x3 t40 d-0.1%  60  net +0.8% x3 t29 d-0.0%  60  net +4.3% x1 t11 d+0.1%
-  FLUX        65  net -0.1% x4 t28 d+0.0%  62  net +2.6% x5 t25 d-0.4%   57  net -0.3% x3 t8 d+4.7%
-  GRT         65  net +0.8% x1 t13 d+0.0%   46  net -1.5% x4 t8 d+0.0%   48  net -2.3% x3 t9 d-1.4%
-  OG          61  net +0.4% x4 t21 d-0.0%  55  net -0.4% x3 t23 d+0.3%  65  net -2.3% x2 t12 d-0.8%
-  PLTR        62  net -0.1% x8 t75 d-0.2%  65  net +1.1% x5 t44 d-0.3%   57  net -1.3% x1 t7 d+0.4%
-  RDDT        47  net +1.2% x3 t21 d-0.0%  65  net +2.7% x4 t34 d-0.0%  62  net +0.2% x2 t10 d+1.3%
-  RECALL      58  net +1.3% x5 t22 d-0.0%  55  net -1.0% x4 t28 d-0.6%   65  net +7.3% x2 t9 d-0.3%
-  RED          65  net -0.3% x2 t0 d+0.0%   50  net -1.5% x2 t3 d+0.0%   35  net -3.9% x1 t2 d-1.3%
-  SAFE        47  net +0.1% x4 t22 d+0.1%  41  net -1.8% x4 t23 d+0.3%  65  net -0.4% x3 t14 d-1.8%
-  TAG         54  net +0.3% x13 t61 d+0.2%  52  net +0.4% x7 t33 d+0.4%  65  net +1.0% x2 t13 d+0.7%
-  BIO         64  net +1.1% x5 t56 d+0.0%  55  net +1.4% x8 t39 d+0.3%  58  net +1.5% x4 t12 d+0.3%
-  CRML        64  net +0.2% x4 t18 d-1.8%  49  net +4.1% x4 t14 d-2.0%   51  net +7.7% x2 t6 d+2.2%
-  FORM        64  net +1.3% x3 t44 d+0.0%  49  net -0.3% x8 t28 d+0.2%   62  net +2.7% x3 t9 d-1.2%
-  KITE        57  net +1.5% x7 t48 d-0.0%  64  net +1.0% x3 t40 d+0.1%  54  net -1.5% x4 t13 d+0.6%
-  OKLO         64  net +0.7% x3 t9 d+0.0%   45  net -1.7% x3 t8 d+0.5%   26  net -5.4% x1 t1 d-1.1%
-  PROVE       64  net +0.1% x3 t16 d+0.0%  62  net -0.6% x3 t23 d+0.2%   29  net -4.3% x1 t1 d-1.1%
-  Q           64  net +0.9% x13 t73 d+0.0%  64  net +1.0% x7 t47 d+0.2%  57  net +0.8% x0 t11 d+0.5%
-  STABLE      64  net +2.7% x6 t37 d+0.2%  42  net -4.3% x5 t22 d+0.9%   34  net -9.1% x2 t4 d-2.7%
-  T           64  net +1.0% x2 t29 d+0.1%  60  net -0.5% x4 t34 d+0.3%   45  net -1.8% x3 t6 d-0.3%
-  USAR        57  net +2.9% x13 t46 d-0.2%  53  net +5.6% x5 t27 d-0.7%   64  net +9.2% x2 t9 d+4.2%
-  VET          64  net -0.9% x2 t0 d+0.0%  49  net -1.3% x4 t25 d+0.0%   35  net -4.2% x2 t5 d-1.7%
-  AEVO        62  net -1.3% x1 t36 d+0.0%  40  net -5.3% x3 t14 d+0.0%  63  net -2.1% x3 t13 d-3.3%
-  AR          63  net +0.7% x3 t34 d-0.0%  60  net -0.5% x5 t43 d+0.1%  46  net -1.4% x2 t10 d-0.3%
-  BTGO        60  net -0.5% x3 t10 d-1.4%  43  net -9.4% x4 t16 d-2.1%   63  net -1.3% x3 t9 d-4.6%
-  DRIFT       63  net +0.0% x4 t30 d+0.0%  54  net +0.7% x7 t33 d+0.2%  49  net -0.2% x3 t11 d+0.3%
-  GIGGLE      61  net +1.8% x8 t51 d+0.1%  63  net +2.4% x7 t42 d+0.6%   63  net +1.0% x1 t7 d+1.4%
-  PROM        56  net +0.1% x13 t66 d+0.2%  52  net +0.5% x8 t30 d+0.1%  63  net +0.9% x5 t13 d+0.4%
-  ZAMA        63  net +3.9% x8 t54 d+0.5%  49  net +0.6% x4 t24 d+0.8%   32  net -3.7% x1 t5 d+1.5%
-  ALGO        52  net +0.7% x10 t52 d+0.2%  55  net +3.1% x8 t34 d+0.3%   62  net +8.0% x1 t6 d+1.6%
-  ARIA        38  net -4.1% x12 t35 d+0.0%  44  net -0.9% x7 t24 d-0.1%  62  net +1.6% x4 t12 d-0.6%
-  ATOM        58  net +0.4% x7 t66 d-0.0%  62  net +2.5% x9 t39 d-0.1%  60  net +1.2% x2 t11 d+1.0%
-  BLUR        62  net +1.1% x4 t26 d+0.1%  51  net +0.0% x3 t19 d+0.4%  61  net +0.7% x2 t13 d-0.7%
-  BOT         62  net +1.9% x16 t62 d+0.2%  61  net +1.4% x4 t37 d+0.5%   36  net -1.5% x2 t6 d+1.1%
-  BSB         62  net +0.8% x3 t34 d+0.0%  58  net +0.7% x5 t38 d-0.0%  58  net +0.6% x2 t11 d-0.7%
-  CLO         53  net +0.7% x8 t46 d+0.2%  45  net +0.9% x10 t27 d+0.3%   62  net+14.8% x1 t9 d+0.3%
-  EIGEN       62  net +2.1% x6 t61 d+0.2%  57  net +2.1% x6 t36 d+0.8%   36  net -1.8% x3 t8 d+1.1%
-  FOGO        62  net +2.5% x11 t64 d+0.1%  51  net +3.0% x8 t31 d+0.2%  50  net +1.3% x3 t13 d+1.6%
-  GPRO         62  net -0.4% x3 t9 d+0.0%  49  net -2.5% x4 t20 d-0.1%   49  net -1.3% x4 t9 d-1.6%
-  INTW        62  net +3.2% x7 t44 d-0.2%  54  net -0.4% x7 t29 d-0.1%   40  net -8.8% x1 t8 d+0.9%
-  KGEN        62  net +1.3% x4 t50 d+0.2%  48  net -0.4% x6 t30 d+0.4%   37  net -4.0% x3 t5 d-0.3%
-  LAB         62  net +2.6% x10 t67 d+0.6%  62  net +3.1% x4 t43 d+1.4%  50  net +0.7% x2 t11 d+2.0%
-  LAYER       43  net -0.3% x7 t32 d+0.2%  31  net -2.0% x6 t16 d-0.2%  62  net +2.7% x4 t10 d-0.9%
-  MANTRA      62  net +1.9% x8 t63 d+0.1%  59  net +1.3% x7 t43 d+0.2%   29  net -5.4% x2 t4 d+0.8%
-  SAPIEN      60  net +0.7% x4 t53 d+0.1%  62  net +1.8% x5 t41 d+0.4%   41  net +1.6% x3 t7 d+0.6%
-  SOPH        62  net +2.4% x12 t65 d+0.3%  59  net +2.6% x5 t39 d+0.6%   42  net +0.2% x3 t8 d+1.4%
-  ZETA        50  net +0.3% x13 t51 d+0.8%  58  net +3.1% x5 t40 d+0.7%  62  net +1.0% x2 t16 d+1.1%
-  BLUAI       47  net -1.1% x4 t30 d-0.0%  58  net +2.4% x5 t28 d-0.2%  61  net -0.5% x1 t13 d+0.9%
-  ENSO        61  net +0.2% x3 t11 d+0.0%  52  net -0.8% x5 t28 d-0.0%   51  net -1.7% x2 t7 d-2.0%
-  MINIMAXHKD  61  net +1.7% x5 t31 d+0.0%  59  net -1.3% x4 t31 d+0.0%   32  net -7.0% x2 t7 d-1.0%
-  USTC        52  net +0.7% x8 t41 d-0.1%  61  net +2.2% x6 t33 d+0.0%   46  net +0.3% x4 t8 d-0.0%
-  ACT         60  net -0.4% x4 t36 d+0.0%  39  net -1.3% x7 t21 d-0.1%   45  net -3.3% x3 t7 d-1.1%
-  ALLO        60  net +1.1% x5 t54 d+0.2%  47  net -0.0% x6 t22 d+0.4%  56  net -0.5% x3 t11 d+0.2%
-  BARD        55  net +1.3% x8 t42 d+0.1%  60  net +3.0% x4 t30 d+0.3%  57  net +3.0% x2 t13 d+1.8%
-  BEAMX       51  net -1.0% x3 t18 d-0.0%  47  net -1.9% x10 t29 d-0.7%  60  net -1.8% x2 t11 d-1.6%
-  BEAT        60  net +3.3% x14 t43 d+0.4%  56  net +2.3% x3 t32 d+1.5%   31  net -2.4% x1 t3 d+1.9%
-  CFG         48  net -0.7% x13 t48 d+0.0%  60  net +1.1% x8 t42 d+0.0%   35  net -5.1% x2 t4 d+0.1%
-  GRIFFAIN    55  net +5.5% x6 t30 d+0.0%  48  net +0.4% x3 t11 d+2.7%  60  net +2.0% x3 t12 d-0.2%
-  HOME        41  net -0.9% x9 t43 d-0.4%  60  net+10.1% x6 t35 d-2.2%   33  net +1.9% x4 t7 d+5.0%
-  H           44  net +0.2% x12 t37 d+0.1%  48  net +0.7% x6 t34 d+0.1%  60  net -2.2% x4 t13 d-0.0%
-  MMT         45  net -1.3% x11 t39 d+0.2%  50  net +3.0% x5 t26 d+0.7%  60  net +2.6% x1 t11 d+0.6%
-  NIL         58  net +0.0% x5 t33 d+0.4%  58  net +1.3% x3 t24 d+0.3%  60  net +1.2% x2 t12 d-1.3%
-  PREDICT     60  net +2.0% x5 t33 d-0.1%  57  net +4.2% x6 t27 d+0.8%   27  net -3.5% x0 t2 d+1.5%
-  SOFTBANK    52  net -0.1% x4 t49 d-0.0%  60  net +0.6% x6 t35 d-0.0%   47  net -1.2% x2 t8 d+0.3%
-  SOXL        60  net +3.2% x6 t61 d-0.1%  53  net +1.7% x6 t30 d-0.3%   35  net-14.5% x1 t8 d+1.0%
-  ZKP         60  net +1.2% x5 t49 d+0.2%  52  net -0.5% x4 t29 d+0.1%  47  net -0.2% x4 t10 d-0.5%
-  牛来          60  net +1.4% x5 t21 d+0.7%  48  net +0.7% x7 t28 d+0.8%   33  net -1.5% x3 t7 d+0.2%
-  ASTS        59  net +0.5% x10 t63 d-0.3%  46  net -5.6% x5 t29 d-0.5%   36  net -7.8% x3 t5 d-2.4%
-  EUL         53  net +0.2% x10 t56 d+0.1%  50  net +1.1% x8 t28 d+0.0%  59  net +2.6% x4 t13 d-0.5%
-  IN          55  net +0.7% x7 t44 d+0.0%  59  net +0.2% x4 t28 d-0.2%   29  net -5.5% x2 t4 d-0.5%
-  LISTA       52  net +0.3% x10 t41 d-0.1%  59  net +3.5% x7 t30 d+0.3%   56  net +4.2% x1 t9 d+1.8%
-  PIEVERSE    53  net +0.5% x11 t62 d+0.1%  53  net +1.0% x4 t29 d+0.7%  59  net -0.0% x1 t11 d+1.6%
-  RKLB        59  net +0.6% x8 t67 d-0.2%  48  net -3.7% x6 t36 d-0.5%   25  net -7.2% x2 t1 d-1.8%
-  ZEC         59  net +7.6% x10 t71 d+5.0%  52  net +5.7% x5 t35 d+6.2%   36  net +3.6% x3 t9 d+4.9%
-  ZK          59  net +1.8% x6 t64 d+0.5%  56  net +1.8% x6 t36 d+0.2%   33  net -2.2% x2 t5 d+0.4%
-  4           38  net -2.8% x5 t18 d-0.0%  47  net -4.0% x2 t16 d+0.2%  58  net -4.5% x3 t12 d-3.8%
-  AIN         56  net +0.4% x7 t37 d+0.0%  51  net -0.7% x7 t33 d+0.1%  58  net +0.1% x4 t13 d-0.4%
-  BAN         51  net +0.1% x8 t54 d+0.0%  58  net +0.9% x7 t40 d+0.1%   47  net -0.9% x3 t8 d+0.3%
-  LIGHT       58  net +0.4% x5 t28 d-0.1%  51  net -0.6% x9 t31 d-0.1%  40  net +0.1% x4 t11 d-0.0%
-  XPL         58  net +1.7% x12 t60 d+0.6%  48  net +0.0% x6 t35 d+0.9%  45  net -1.7% x3 t10 d+0.1%
-  BLEND       57  net -0.0% x4 t10 d+0.0%   48  net -1.1% x2 t7 d-0.0%   47  net -3.5% x1 t6 d-1.4%
-  JELLYJELLY  51  net +0.2% x8 t48 d-0.9%  45  net +0.2% x6 t24 d-1.1%  57  net +6.5% x2 t10 d+1.7%
-  KAT         57  net +0.0% x5 t30 d-0.3%  50  net -0.4% x9 t27 d+0.1%   25  net-13.8% x1 t2 d-0.2%
-  MUU         52  net +0.1% x7 t56 d-0.1%  57  net +3.3% x9 t40 d-0.6%   33  net -7.9% x2 t8 d+0.6%
-  STRK        47  net +0.2% x11 t43 d+0.6%  57  net +4.8% x4 t28 d+0.1%   44  net +0.2% x1 t7 d+1.4%
-  TRUST       57  net +1.9% x8 t40 d+0.2%  48  net -1.0% x7 t30 d+0.7%   42  net -8.6% x3 t8 d-0.1%
-  USELESS     57  net +1.9% x11 t64 d+1.3%  50  net +1.0% x5 t34 d+2.0%   22  net -6.1% x2 t4 d+1.0%
-  ARX         56  net -0.6% x4 t51 d+0.2%  42  net -1.9% x5 t24 d+0.5%   21  net -7.9% x2 t1 d-2.2%
-  BIGTIME     56  net +1.0% x7 t54 d+0.1%  49  net +0.8% x6 t25 d-0.4%   34  net -5.4% x2 t5 d+0.5%
-  BR          56  net +0.3% x5 t44 d+0.4%  47  net -0.5% x6 t26 d+0.4%   43  net -6.3% x2 t6 d-0.7%
-  CKB         49  net +0.3% x8 t45 d+0.0%  56  net +3.4% x6 t29 d-0.0%   38  net -1.2% x2 t8 d+0.8%
-  CYS         56  net -0.2% x5 t26 d+0.3%  55  net +0.0% x3 t28 d+1.0%   38  net +0.0% x3 t7 d-0.8%
-  DYM         56  net +0.5% x5 t51 d+0.0%  46  net -0.5% x6 t27 d-0.1%   50  net -2.8% x1 t9 d-0.5%
-  ELSA        56  net +0.4% x4 t41 d+0.0%  52  net +1.4% x7 t34 d+0.3%   27  net -9.7% x1 t3 d+0.5%
-  HEI         50  net +2.5% x9 t31 d-0.3%  56  net+12.4% x9 t35 d-0.2%   21  net-28.8% x0 t2 d+6.5%
-  IMX         56  net +0.5% x6 t38 d+0.1%  47  net -1.4% x6 t29 d+0.1%   23  net -9.4% x1 t1 d-1.4%
-  NOT         56  net +0.9% x11 t69 d+0.2%  52  net +0.0% x5 t32 d+0.2%   31  net -4.4% x1 t5 d-0.4%
-  QNTX        56  net +1.8% x6 t25 d-0.1%  44  net -2.1% x5 t17 d-0.1%   31  net -5.4% x2 t2 d-0.9%
-  SNXX        56  net +1.7% x9 t55 d-0.1%  47  net +1.7% x8 t29 d-0.7%   33  net-13.0% x1 t6 d-0.4%
-  TURBO       49  net -0.2% x5 t19 d+0.1%  52  net -1.7% x3 t20 d-0.0%   56  net -1.5% x2 t9 d-1.7%
-  AEON        46  net -0.9% x6 t15 d-0.3%  55  net +1.4% x9 t29 d-0.6%   33  net -4.0% x3 t8 d-0.0%
-  AGT         55  net +1.7% x10 t51 d+0.3%  53  net -1.3% x5 t33 d+0.2%   32  net -8.8% x3 t7 d-1.3%
-  HUMA        45  net -2.3% x10 t45 d+0.0%  52  net +0.2% x6 t24 d+0.1%  55  net +1.0% x3 t12 d-0.8%
-  MINIMAX     55  net +0.4% x13 t62 d-0.0%  48  net -1.5% x5 t29 d-0.1%   20  net -7.9% x3 t3 d-1.0%
-  MVLL        55  net +2.3% x8 t37 d-0.1%  47  net -4.1% x4 t20 d-0.2%   33  net-16.4% x1 t6 d-1.2%
-  RITUAL      55  net +0.4% x5 t34 d-0.0%  46  net -0.4% x6 t32 d+0.1%   20  net -7.4% x2 t4 d-0.5%
-  TNSR        55  net +0.4% x6 t61 d+0.1%  48  net +0.4% x6 t28 d+0.2%  48  net -0.6% x4 t10 d-0.7%
-  TRUTH       34  net -4.4% x8 t31 d+1.1%  30  net -7.7% x7 t14 d-0.1%  55  net -8.1% x2 t12 d-5.7%
-  VVV         55  net +1.0% x5 t62 d+0.7%  51  net +0.1% x5 t30 d+1.2%   37  net -1.7% x4 t5 d-0.0%
-  WLFI        55  net +1.7% x13 t53 d+0.4%  55  net +1.2% x8 t34 d+0.3%   38  net -1.6% x3 t6 d+0.6%
-  C           54  net +2.3% x5 t12 d-0.1%  46  net +2.4% x5 t23 d-0.2%   23  net -9.5% x0 t2 d+0.7%
-  EGLD        54  net +0.3% x8 t54 d+0.0%  48  net -1.7% x5 t30 d-0.1%   28  net -3.8% x3 t4 d-0.8%
-  FRAX        54  net +1.8% x10 t50 d+0.0%  52  net +3.7% x6 t26 d+0.5%   33  net -3.6% x1 t6 d+1.8%
-  JCT         54  net +1.4% x7 t30 d+0.4%  53  net +1.6% x5 t28 d+0.5%   48  net -0.8% x1 t8 d+0.8%
-  PROS        52  net +0.3% x8 t45 d+0.2%  54  net -2.6% x3 t19 d+1.0%   37  net-10.0% x1 t5 d-3.1%
-  CASHCAT     53  net -0.1% x5 t36 d+0.0%  45  net -1.4% x8 t29 d-0.1%   35  net -1.1% x3 t7 d-1.6%
-  ETHW         40  net +0.0% x0 t0 d-0.0%  48  net -0.5% x2 t13 d-0.0%   53  net -0.6% x2 t8 d-0.5%
-  NES         49  net +6.1% x7 t16 d+0.6%  53  net +7.7% x9 t20 d+1.1%   42  net +1.1% x2 t8 d+5.7%
-  VTHO        48  net +0.4% x7 t43 d+0.4%  49  net -0.6% x6 t30 d+0.4%   53  net -0.4% x3 t9 d-0.7%
-  AIOT        52  net -3.4% x6 t34 d+0.0%  31  net-12.2% x8 t16 d-0.7%   33  net-20.9% x1 t6 d-9.8%
-  EDEN        37  net -2.2% x11 t36 d+0.4%  52  net +2.1% x5 t25 d-0.2%  40  net -0.5% x2 t10 d+0.4%
-  FF          52  net +1.0% x9 t50 d-0.0%  51  net +0.7% x7 t37 d+0.8%   22  net -7.4% x1 t3 d+0.7%
-  MAGIC       52  net +0.5% x8 t46 d+0.3%  43  net -2.6% x4 t26 d-0.0%   34  net -6.2% x1 t3 d-1.8%
-  AXTI        51  net +0.6% x11 t39 d-0.1%  47  net -6.9% x6 t26 d-0.5%   33  net-14.9% x1 t6 d-3.0%
-  GRASS       51  net +0.6% x7 t34 d-0.1%  45  net +0.3% x8 t28 d+0.2%   49  net +3.1% x3 t6 d-0.3%
-  ICNT        45  net -1.3% x6 t35 d+0.0%  33  net -2.9% x6 t17 d-0.2%   51  net -2.9% x1 t6 d-2.9%
-  ONDO        51  net +2.6% x13 t45 d+0.4%  44  net +0.4% x7 t26 d+0.3%  35  net -2.9% x4 t10 d+0.3%
-  ANT         50  net +0.3% x7 t53 d-0.1%  36  net -4.7% x9 t30 d+0.0%   45  net -7.6% x1 t6 d-2.6%
-  BIRB        50  net -1.6% x6 t40 d-0.2%  48  net +3.2% x6 t22 d-1.0%   31  net -8.8% x3 t5 d+1.6%
-  FLNC        50  net -1.2% x5 t30 d-0.4%  40  net -4.4% x5 t14 d-0.8%   44  net -8.5% x1 t7 d-2.9%
-  MARSCOIN    50  net +0.7% x9 t27 d-0.0%  50  net +1.3% x6 t32 d-0.1%  44  net -2.3% x3 t10 d+0.4%
-  TAKE        46  net -1.1% x7 t27 d+0.0%  50  net -0.6% x6 t35 d-0.3%   48  net -3.1% x4 t8 d-1.5%
-  SIREN       49  net -1.0% x8 t51 d+0.4%  43  net -0.5% x5 t21 d+0.2%   18  net -8.6% x1 t1 d-0.8%
-  AT          48  net +4.1% x8 t34 d+0.2%  38  net +1.2% x7 t20 d+0.1%   44  net -1.3% x1 t6 d+1.2%
-  STONK       48  net +0.3% x5 t31 d+1.1%  39  net -1.5% x10 t22 d+1.3%   28  net -4.5% x3 t5 d-1.3%
-  ZHIPU       48  net -0.6% x10 t48 d-0.1%  41  net -2.5% x6 t26 d-0.7%   21  net-15.2% x2 t3 d-1.9%
-  CNPY        47  net -1.1% x6 t33 d+0.1%  35  net -4.4% x8 t22 d-0.1%   30  net -7.0% x1 t3 d-3.1%
-  MOVE         40  net +0.6% x0 t0 d+0.5%   39  net -0.3% x4 t6 d+0.5%   47  net -2.8% x3 t9 d-0.5%
-  PONS        47  net +0.1% x9 t43 d+1.4%  34  net -2.8% x6 t24 d+1.4%   24  net -9.8% x2 t3 d-2.0%
-  TAC         46  net +0.0% x9 t27 d-0.0%  42  net -0.8% x6 t22 d+0.5%   42  net -6.8% x2 t6 d-1.4%
-  AKE         45  net -1.4% x7 t54 d-0.1%  37  net -4.6% x8 t29 d+0.1%   25  net -6.1% x4 t5 d-3.6%
-  GWEI        45  net -1.9% x15 t45 d-0.1%  36  net -4.0% x5 t21 d-0.1%   35  net -7.9% x5 t7 d-2.3%
-  INIT        27  net-12.3% x8 t18 d+2.1%  45  net-12.6% x6 t15 d-0.4%   32  net-26.4% x5 t7 d-4.5%
-  UP          45  net -4.5% x14 t31 d-0.7%  25  net-26.6% x5 t12 d-1.3%  45  net +5.5% x4 t10 d-7.2%
-  RESOLV      44  net -8.3% x8 t30 d-2.4%  38  net -2.3% x4 t10 d-3.5%   41  net-13.3% x2 t9 d-3.9%
-  RIVER       44  net +0.3% x14 t41 d+0.3%  42  net -0.6% x7 t21 d-0.1%   34  net -3.2% x1 t7 d+0.6%
-  MOVR        39  net +0.9% x7 t11 d+0.7%  41  net -0.9% x7 t21 d+1.4%   21  net-19.4% x2 t5 d+0.5%
-  FIGHT       38  net -4.4% x15 t40 d-0.3%   37  net -8.3% x3 t9 d-0.4%   33  net -8.8% x3 t7 d-7.8%
-  BTW         28  net-12.5% x5 t15 d-0.5%  20  net-12.5% x6 t10 d-1.5%  31  net-34.9% x1 t3 d-12.7%
-  O           24  net -9.6% x10 t24 d+1.0%   18  net-21.0% x3 t9 d+1.5%  18  net-44.2% x0 t0 d-17.3%
+  SOMI        49  net -0.1% x10 t53 d-0.8%  46  net -0.4% x7 t30 d-1.2%  94* net+11.7% x1 t14 d+0.7%
+  KOMA        68  net +0.3% x3 t36 d-0.1%  52  net +0.2% x4 t16 d-0.2%  92* net +9.0% x2 t18 d+0.2%
+  SENT        51  net +0.8% x6 t35 d+0.0%  50  net -0.3% x6 t27 d-0.3%  92* net +7.2% x1 t19 d+0.2%
+  YINN         64  net -0.6% x2 t1 d+0.0%  70  net +3.4% x2 t22 d+0.0%  92* net +7.0% x0 t15 d+1.6%
+  BWET         70  net -0.3% x1 t3 d+0.0%  59  net +0.1% x5 t33 d+0.0%  90* net+10.0% x2 t14 d-0.3%
+  KAVA        66  net -0.1% x4 t60 d-0.1%  50  net -1.0% x7 t35 d-0.3%  90* net +3.9% x2 t19 d-0.4%
+  SKYAI       35  net -6.7% x11 t39 d+0.6%  42  net -5.4% x6 t26 d-3.5%   90* net+44.9% x1 t5 d-7.7%
+  WET         55  net +2.8% x6 t38 d+0.1%  52  net +1.0% x5 t25 d+0.2%  90* net+10.4% x1 t17 d+1.6%
+  ALGO        48  net -1.0% x14 t48 d-0.3%  37  net -2.0% x7 t23 d-0.6%  89  net+12.3% x1 t11 d-0.8%
+  Q           57  net +0.1% x12 t62 d-0.0%  53  net -0.1% x10 t34 d-0.0%  88* net +5.2% x0 t20 d+0.1%
+  YB          64  net +1.6% x5 t59 d+0.1%  55  net +2.1% x6 t33 d+0.4%  88  net +8.6% x3 t16 d+2.2%
+  BROCCOLI    61  net +0.5% x4 t19 d+0.0%  38  net -2.1% x6 t14 d-0.3%  87  net +8.5% x3 t13 d-0.5%
+  YPF          70  net -2.0% x1 t0 d-1.0%   78  net +0.7% x1 t9 d-1.6%  87  net +3.7% x2 t17 d-0.4%
+  PARTI       71  net +1.5% x2 t19 d+0.0%  56  net -1.3% x3 t30 d+0.1%  86  net +5.5% x1 t14 d+0.3%
+  LISTA       48  net -1.3% x9 t57 d+0.0%  48  net -0.4% x6 t31 d+0.1%  85  net +6.7% x1 t16 d-0.6%
+  TOSHI        70  net -0.3% x1 t0 d+0.0%   45  net -2.9% x3 t1 d+0.0%  85  net +3.6% x2 t13 d-1.0%
+  龙虾          48  net +6.2% x12 t42 d+0.1%  48  net -6.1% x4 t22 d-0.1%  85  net+43.6% x1 t10 d-3.1%
+  B2          49  net -2.4% x10 t60 d+0.1%  52  net +1.1% x6 t30 d-1.4%  84  net +3.1% x3 t18 d-0.8%
+  CTSI        66  net +1.6% x3 t30 d+1.1%  44  net -0.5% x5 t15 d+1.1%  84  net +5.7% x2 t15 d+0.5%
+  TREE        68  net +0.1% x2 t10 d+0.0%  46  net -1.7% x4 t10 d-0.1%  84  net +4.5% x2 t16 d-0.5%
+  AIGENSYN    81  net +4.0% x1 t34 d+0.0%  58  net +3.0% x3 t10 d+0.8%  83  net +9.0% x2 t15 d+3.0%
+  ATOM        60  net +1.6% x10 t63 d+0.1%  58  net +0.9% x5 t38 d+0.0%  83  net +9.2% x1 t14 d+1.3%
+  BTR         62  net +0.4% x4 t44 d-0.0%  62  net +0.1% x5 t39 d-0.3%  83  net -0.0% x2 t17 d+0.2%
+  MERL        72  net -0.2% x1 t52 d+0.0%  47  net -1.4% x3 t21 d+0.0%  83  net +3.1% x2 t16 d-0.4%
+  SQD         56  net -0.1% x5 t21 d-0.0%  52  net -1.5% x5 t25 d-0.6%  83  net +5.5% x3 t16 d-0.3%
+  DOOD         58  net -1.0% x3 t9 d+0.0%  41  net -2.7% x5 t19 d-0.7%  82  net +4.3% x3 t16 d-1.4%
+  SHEIN       69  net +0.6% x2 t15 d-0.2%  77  net +3.0% x3 t25 d-0.5%  82  net +3.1% x1 t14 d+1.6%
+  ASTR        70  net +1.3% x2 t20 d-0.0%  57  net -0.8% x3 t28 d+0.2%  81  net +6.9% x2 t15 d+0.3%
+  STBL         50  net +0.2% x2 t9 d-0.0%  55  net -1.2% x3 t23 d-0.0%  81  net +3.2% x3 t13 d-0.4%
+  CLO         56  net +2.2% x13 t45 d-0.7%  42  net -2.9% x9 t27 d-0.2%  80  net+15.4% x1 t10 d-1.0%
+  DOLO        70  net +1.8% x1 t24 d-0.0%  68  net -0.5% x2 t22 d+0.1%  80  net +5.1% x1 t10 d+0.6%
+  OPG         68  net +1.6% x5 t75 d+0.1%  70  net +3.2% x9 t52 d+0.1%  80  net +5.6% x1 t17 d+2.8%
+  SNDQ         61  net +0.5% x2 t3 d+0.7%  57  net +2.3% x5 t16 d+1.0%   80  net +5.1% x1 t7 d+1.7%
+  ZETA        53  net +0.2% x11 t54 d-0.1%  49  net -0.2% x5 t32 d-0.3%  80  net +8.3% x1 t18 d-0.3%
+  APLD        79  net +0.8% x0 t15 d+0.0%  51  net -2.1% x4 t16 d+0.2%   36  net -4.7% x2 t6 d-0.8%
+  AWE         71  net +0.4% x2 t23 d+0.0%  59  net +0.3% x3 t30 d-0.2%  79  net +2.2% x1 t15 d+0.2%
+  BREV        56  net -0.4% x2 t37 d+0.0%  55  net +0.7% x5 t31 d+0.0%  79  net +7.4% x1 t13 d+0.7%
+  ESPORTS     51  net -0.1% x19 t57 d+0.0%  54  net -0.3% x10 t40 d-0.3%  79  net +4.0% x4 t16 d-0.6%
+  F           79  net +0.9% x0 t55 d+0.0%  63  net -1.1% x2 t14 d+0.0%   56  net +1.3% x3 t8 d-0.0%
+  GILD        73  net +0.2% x1 t12 d+0.0%  60  net -1.4% x3 t16 d+0.0%  79  net +4.8% x1 t11 d-0.4%
+  GUN         79  net +0.6% x0 t16 d+0.0%  58  net -3.6% x2 t11 d+0.0%   57  net +0.4% x3 t8 d-1.7%
+  LGELECTRONICS  79  net +1.2% x0 t12 d+0.0%  75  net +0.9% x0 t14 d+0.0%   62  net +0.2% x0 t9 d+0.9%
+  NAVER       79  net +0.3% x0 t16 d+0.0%  69  net +0.9% x3 t32 d+0.1%  70  net +1.5% x1 t14 d+0.6%
+  A            63  net +0.9% x2 t2 d-0.0%  54  net -1.0% x2 t16 d-0.1%  78  net +5.3% x4 t14 d-0.0%
+  DEEP        78  net +0.9% x0 t11 d+0.3%  61  net -1.1% x1 t21 d+0.5%   57  net +3.6% x1 t3 d-0.1%
+  IBIT         43  net +0.2% x1 t5 d+0.0%  54  net -3.3% x3 t35 d-0.2%  78  net +5.3% x2 t10 d-1.1%
+  MEME        46  net -0.4% x9 t49 d-0.0%  28  net -4.4% x9 t13 d-0.3%  78  net +8.3% x1 t11 d-2.4%
+  MON         59  net +2.3% x7 t52 d+0.1%  53  net +2.3% x10 t30 d-0.2%  78  net+10.4% x2 t12 d+1.0%
+  SMR         78  net +0.3% x0 t13 d+0.0%  73  net -0.9% x1 t26 d+0.0%   24  net -7.0% x1 t1 d-0.3%
+  BLUR        57  net +2.1% x6 t33 d-0.2%  55  net +1.4% x8 t35 d-0.1%  77  net +5.4% x1 t13 d+2.0%
+  CIEN         77  net +0.3% x0 t9 d+0.0%  68  net -0.4% x1 t15 d+0.0%   29  net -5.5% x1 t2 d-0.3%
+  COOKIE      50  net -0.8% x5 t31 d-0.3%  50  net -1.5% x9 t29 d-0.8%  77  net +6.2% x2 t13 d-0.6%
+  FRHC         77  net +0.5% x0 t6 d+0.0%  70  net -0.1% x1 t17 d+0.1%  68  net +2.3% x1 t10 d+0.1%
+  GRVT         75  net +0.0% x0 t0 d+0.0%   68  net -0.5% x0 t0 d+0.0%  77  net +1.6% x3 t16 d-0.1%
+  LRC          77  net +0.6% x0 t5 d+0.0%   61  net -1.1% x2 t3 d+0.4%   56  net +0.4% x2 t5 d+0.2%
+  NEO          77  net +0.4% x0 t6 d+0.0%  44  net -2.6% x5 t20 d+0.0%  74  net +3.6% x3 t11 d-0.7%
+  OGN          77  net +0.3% x0 t9 d+0.0%  52  net -2.1% x3 t21 d+0.0%   63  net +2.0% x3 t8 d-0.7%
+  ONG          77  net +1.0% x0 t2 d+0.0%   49  net -2.2% x4 t9 d+0.1%  72  net +5.8% x4 t11 d-0.1%
+  RDW          77  net +0.3% x0 t9 d+0.0%  58  net -1.5% x1 t11 d+0.1%   36  net -7.3% x1 t4 d-0.7%
+  SONIC        77  net +0.2% x0 t9 d+0.0%  68  net -1.6% x1 t12 d+0.0%  73  net +2.9% x3 t12 d-0.8%
+  ZORA        51  net -2.4% x2 t20 d+0.0%  50  net -3.7% x3 t18 d-0.7%   77  net +4.9% x2 t6 d-2.4%
+  AIN         59  net +0.1% x6 t55 d+0.1%  48  net -0.6% x8 t27 d-0.1%  76  net +2.0% x2 t15 d-0.4%
+  JTO         62  net +1.7% x15 t65 d-0.3%  57  net +1.1% x8 t38 d-0.1%  76  net +8.2% x1 t13 d+0.9%
+  MAV          68  net -1.5% x1 t0 d+0.0%   51  net -3.1% x3 t0 d+0.0%  76  net +1.9% x3 t12 d-1.4%
+  OP          47  net -0.8% x14 t51 d-0.3%  28  net -5.4% x7 t18 d-0.8%  76  net +4.8% x3 t12 d-2.7%
+  RDDT         76  net +0.4% x0 t5 d+0.1%  58  net -0.3% x2 t20 d+0.3%  68  net +2.8% x1 t11 d+0.0%
+  TWT         76  net +0.3% x0 t18 d+0.0%  44  net -4.0% x2 t12 d+0.1%   45  net -0.3% x1 t3 d-1.9%
+  ZRX          76  net +0.2% x0 t7 d+0.1%   56  net -2.1% x2 t2 d+0.1%   65  net +3.1% x3 t9 d-0.2%
+  ALLO        58  net +1.4% x11 t57 d+0.1%  58  net +0.9% x5 t33 d-0.3%  75  net +5.0% x2 t18 d+1.3%
+  ANIME        75  net +0.0% x0 t0 d+0.0%   65  net -1.0% x1 t0 d+0.0%  73  net +5.1% x2 t11 d+0.2%
+  BANANA       75  net +0.0% x0 t0 d+0.0%  53  net -1.1% x2 t12 d+0.0%  74  net +6.1% x2 t11 d-0.6%
+  BAND         75  net +0.0% x0 t0 d+0.0%   58  net -1.4% x1 t1 d+0.0%  69  net +4.1% x2 t10 d-0.2%
+  CETUS        75  net +0.0% x0 t0 d+0.0%   48  net -3.0% x2 t2 d+0.0%   69  net +3.5% x2 t3 d-1.0%
+  CGPT         75  net +0.0% x0 t0 d+0.0%   58  net -1.2% x2 t5 d+0.0%  65  net +3.6% x3 t12 d-0.3%
+  CONL         75  net +0.0% x0 t0 d+0.0%   51  net -7.2% x2 t0 d+0.0%   46  net +0.6% x2 t3 d-2.3%
+  CVX         75  net +0.0% x0 t120 d+0.0%  57  net -2.7% x2 t43 d+0.0%  73  net +3.9% x3 t10 d-0.8%
+  GGLL         75  net +0.0% x0 t0 d+0.0%   71  net -0.7% x1 t9 d+0.0%  68  net -0.2% x1 t10 d+0.0%
+  GLM          75  net +0.0% x0 t0 d+0.0%   62  net -1.1% x1 t0 d+0.0%   48  net +0.8% x2 t7 d-0.0%
+  KERNEL      75  net +0.0% x1 t16 d+0.0%  50  net -1.1% x2 t15 d+0.0%   54  net +2.0% x3 t9 d-0.2%
+  MMT         47  net -1.3% x12 t46 d-0.0%  52  net +1.4% x10 t33 d+0.2%  75  net +5.5% x1 t11 d+0.3%
+  MOCA         75  net +0.0% x0 t0 d+0.0%  59  net -2.4% x2 t15 d+0.0%   65  net -0.7% x2 t9 d-0.9%
+  MRNA        60  net +0.4% x3 t46 d+0.0%  53  net -0.3% x5 t29 d-0.1%  75  net +2.7% x2 t16 d-0.2%
+  OKTA        75  net +0.0% x0 t120 d+0.0%  55  net -1.4% x3 t26 d+0.0%  73  net +1.9% x2 t11 d-0.4%
+  PROMPT       65  net -0.4% x2 t3 d+0.0%  54  net -1.8% x3 t25 d+0.0%  75  net +3.9% x2 t15 d-0.4%
+  PROM        59  net +0.3% x8 t71 d+0.1%  62  net +2.5% x5 t40 d-0.2%  75  net +3.4% x3 t16 d+1.1%
+  PURR         75  net +0.0% x0 t0 d+0.0%   50  net -3.6% x3 t3 d+0.0%   56  net +0.2% x3 t2 d-1.4%
+  QNTX        75  net +0.5% x1 t27 d+0.0%  68  net -1.3% x3 t36 d+0.0%   30  net -4.5% x2 t3 d-0.6%
+  RIF          75  net +0.0% x0 t0 d+0.0%   58  net -1.9% x2 t9 d+0.0%   48  net +1.1% x4 t6 d-0.5%
+  ROSE        75  net +0.0% x0 t120 d+0.0%  59  net -2.6% x2 t36 d+0.0%   65  net +3.3% x3 t9 d-0.8%
+  SECZ         72  net +0.2% x1 t8 d+0.0%  61  net -1.9% x3 t29 d+0.0%   75  net +7.7% x2 t9 d-0.3%
+  SOLV         75  net +0.0% x0 t0 d+0.0%   58  net -2.3% x1 t9 d+0.0%   50  net -1.3% x1 t3 d-1.1%
+  SOXS        44  net -0.4% x10 t42 d+0.5%  58  net +6.2% x8 t36 d+1.1%   75  net +9.4% x1 t6 d+3.6%
+  SPCH         75  net +0.0% x0 t0 d+0.0%   75  net +0.0% x0 t0 d+0.0%   53  net -2.3% x1 t2 d+0.0%
+  THE          75  net +0.0% x0 t0 d+0.0%   52  net -2.9% x3 t1 d+0.0%  65  net +2.0% x4 t11 d-0.9%
+  TW88         75  net +0.0% x0 t0 d+0.0%   75  net +0.0% x0 t0 d+0.0%   61  net -0.8% x0 t9 d+0.0%
+  VELO        54  net +0.0% x5 t25 d-0.1%  46  net -1.2% x8 t29 d-0.2%  75  net +6.2% x2 t12 d-0.6%
+  WANGSU       64  net -1.3% x2 t2 d+0.0%  55  net -2.3% x4 t10 d-0.3%  75  net -2.1% x2 t10 d-1.4%
+  WUXIBIO      75  net +0.0% x0 t0 d+0.0%  59  net -1.2% x3 t14 d+0.0%  63  net -0.6% x3 t10 d+0.2%
+  BTC         52  net +0.0% x12 t53 d-0.1%  41  net -2.4% x4 t19 d-0.3%  74  net +4.9% x3 t10 d-1.0%
+  BYD          48  net -1.1% x4 t8 d+0.0%  67  net +0.4% x2 t29 d-0.3%  74  net +1.0% x1 t14 d-0.1%
+  CLS          74  net +0.2% x0 t9 d+0.0%   69  net -5.0% x1 t9 d+0.0%   54  net -5.7% x1 t9 d-3.6%
+  FLNC        74  net -0.2% x2 t36 d-0.3%  61  net -1.5% x3 t35 d-0.3%   25  net -6.4% x1 t1 d-0.7%
+  MOVE         74  net +0.3% x0 t9 d+0.0%  50  net -1.9% x2 t16 d+0.0%   60  net +1.4% x2 t7 d-1.0%
+  POWER       52  net +0.1% x13 t61 d+0.1%  57  net +2.8% x8 t41 d+0.1%  74  net +2.7% x2 t17 d+1.1%
+  SKUU        74  net +0.4% x1 t15 d+0.0%  61  net +0.2% x3 t24 d+0.2%   50  net +1.0% x2 t6 d-0.1%
+  TEM          74  net +0.0% x0 t0 d+0.0%   61  net -1.3% x2 t6 d+0.0%   35  net -1.5% x3 t5 d-0.8%
+  USDEX        74  net +0.9% x1 t6 d+0.0%   47  net -2.2% x3 t7 d+0.5%   37  net -4.3% x2 t3 d-0.6%
+  VET         74  net +0.6% x1 t15 d+0.0%  59  net -0.7% x3 t29 d+0.0%   49  net -0.0% x2 t7 d-0.3%
+  ARK         49  net -0.5% x10 t35 d+0.3%  43  net +0.6% x7 t18 d+0.5%  73  net +4.8% x2 t14 d+0.6%
+  BASED       52  net +0.9% x8 t55 d+0.9%  39  net -2.3% x5 t22 d+0.9%  73  net+12.7% x1 t10 d-0.2%
+  POLYX        62  net +0.3% x3 t4 d-0.0%  54  net -1.2% x3 t26 d-0.2%  73  net +3.1% x3 t12 d-0.8%
+  SYRUP       68  net +0.5% x3 t46 d+0.0%  47  net -0.8% x7 t33 d-0.1%  73  net +7.3% x4 t11 d-0.4%
+  TOWNS       40  net +0.9% x9 t30 d-0.4%  51  net+16.8% x4 t19 d+0.1%  73  net+42.6% x2 t8 d+13.5%
+  2Z          72  net -1.6% x1 t18 d+0.0%  62  net -2.3% x2 t15 d+0.0%   54  net +2.1% x5 t6 d-0.9%
+  AKT          70  net -0.4% x1 t3 d+0.0%  59  net -3.0% x1 t18 d+0.0%  72  net +5.8% x2 t14 d-1.0%
+  CTR         70  net +0.8% x2 t27 d-0.1%  58  net +0.5% x8 t41 d-0.0%  72  net +3.9% x3 t16 d+0.5%
+  DYDX        60  net +0.1% x5 t77 d-0.0%  54  net -1.3% x4 t35 d-0.4%  72  net +6.0% x4 t13 d-0.6%
+  GPRO        72  net +0.1% x1 t10 d+0.0%  70  net +0.5% x2 t28 d+0.1%   50  net -1.4% x2 t9 d+0.7%
+  MARA         72  net -0.1% x1 t9 d+0.0%  48  net -1.9% x2 t14 d-0.1%   54  net +1.6% x1 t5 d-0.6%
+  OG          72  net +0.5% x2 t26 d+0.0%  48  net -0.9% x7 t34 d+0.0%   48  net +0.2% x3 t7 d-0.5%
+  0G          71  net -0.1% x2 t28 d-0.3%  43  net -2.5% x6 t24 d-0.6%   61  net +1.5% x4 t8 d-0.9%
+  AXIS        56  net +0.2% x5 t13 d-0.3%  54  net -5.0% x3 t21 d-1.0%   71  net +7.1% x1 t5 d-1.9%
+  CARDS        71  net -0.7% x1 t9 d+0.7%  62  net -0.6% x3 t12 d+0.9%   64  net +2.8% x2 t9 d-0.3%
+  CLANKER     71  net +0.1% x1 t15 d+0.0%  46  net -1.8% x4 t10 d-0.2%   61  net +3.8% x3 t7 d-1.0%
+  ENS          71  net +0.6% x1 t3 d+0.0%  48  net -1.8% x3 t15 d-0.1%   58  net +3.1% x3 t7 d-0.5%
+  IDOL        63  net +1.0% x10 t76 d+0.0%  68  net +1.2% x7 t54 d-0.0%  71  net +1.7% x3 t13 d+1.0%
+  MP          71  net +0.0% x1 t18 d+0.0%  57  net -0.2% x3 t25 d+0.0%   70  net+13.1% x2 t3 d-0.8%
+  ONT         71  net -0.2% x1 t12 d+0.0%  40  net -2.5% x4 t12 d+0.0%   66  net +2.6% x3 t9 d-1.1%
+  PENG         71  net -0.1% x1 t5 d+0.0%   63  net -1.2% x2 t6 d+0.0%   38  net -4.9% x1 t5 d-0.9%
+  POPMART      61  net -0.5% x2 t0 d+0.0%  60  net +0.6% x3 t14 d-0.1%  71  net +0.8% x0 t15 d+0.1%
+  SAFE         71  net -0.6% x1 t9 d+0.0%  52  net -1.1% x4 t19 d+0.0%  66  net +3.5% x2 t10 d-0.6%
+  SSPC        71  net +0.7% x1 t92 d+0.0%  70  net +0.0% x1 t62 d+0.2%   68  net +2.9% x1 t5 d+0.4%
+  1INCH        70  net +0.1% x1 t9 d+0.0%  46  net -2.3% x4 t20 d+0.0%   62  net +3.0% x3 t6 d-0.8%
+  BEL          70  net -0.1% x1 t0 d+0.0%  43  net -3.1% x4 t11 d+0.0%   63  net +0.3% x3 t9 d-1.1%
+  BLESS       57  net +1.2% x12 t59 d+0.1%  51  net -0.2% x7 t39 d-0.3%  70  net +2.2% x1 t15 d+0.1%
+  CATI        56  net -0.8% x4 t29 d+0.0%  43  net -2.6% x7 t18 d-0.4%   70  net+10.4% x3 t6 d-0.9%
+  HAEDAL       38  net +0.0% x1 t2 d-0.0%   44  net -3.4% x2 t8 d-0.0%  70  net +2.4% x2 t10 d-1.6%
+  LA          59  net -0.1% x3 t27 d+0.0%  42  net -4.0% x3 t15 d-0.3%  70  net -0.0% x3 t14 d-2.1%
+  LPT         70  net +0.1% x1 t12 d+0.0%  48  net -2.7% x3 t17 d-0.5%  58  net +0.7% x2 t10 d-1.3%
+  SAHARA      70  net +0.0% x2 t14 d-0.2%  50  net -1.8% x4 t16 d-0.5%   63  net +2.5% x4 t8 d-1.1%
+  SHAZ        70  net -0.2% x1 t25 d+0.0%  55  net -2.2% x3 t12 d-0.0%   30  net -6.2% x1 t4 d-1.0%
+  AUCTION      69  net -0.9% x1 t1 d+0.0%   54  net -1.5% x1 t1 d+0.0%   65  net +0.1% x2 t8 d-0.6%
+  BIO         56  net +1.0% x9 t52 d+0.0%  34  net -2.5% x6 t20 d-0.2%   69  net +5.3% x3 t9 d-1.0%
+  CORE        69  net -0.2% x2 t18 d+0.0%  41  net -2.9% x5 t21 d-0.2%   55  net +2.3% x2 t5 d-1.1%
+  DRIFT       66  net +0.3% x3 t36 d+0.0%  52  net -0.3% x4 t29 d-0.3%  69  net +4.4% x2 t15 d-0.0%
+  EDU         69  net +0.2% x2 t24 d+0.0%  39  net -1.7% x7 t23 d-0.1%  66  net +2.1% x2 t14 d-1.0%
+  ETHW         69  net -1.2% x1 t0 d-0.2%   60  net -2.1% x2 t9 d-0.8%   59  net +1.5% x2 t6 d-1.4%
+  IN          69  net +0.2% x2 t19 d+0.0%  37  net -3.7% x5 t18 d+0.0%   44  net -0.6% x2 t5 d-1.6%
+  LAYER       49  net -0.6% x6 t43 d-0.2%  43  net -2.7% x4 t20 d-0.7%  69  net +4.9% x3 t10 d-2.3%
+  W           56  net +0.6% x9 t60 d+0.1%  38  net -2.1% x7 t25 d+0.1%  69  net +4.3% x2 t13 d-1.2%
+  ZCSH        64  net -0.8% x2 t29 d+0.0%  23  net -8.8% x5 t13 d-0.7%  69  net+17.8% x2 t10 d-5.1%
+  ZKC         53  net -0.7% x7 t34 d-0.3%  46  net -2.5% x4 t27 d-0.7%  69  net +2.6% x2 t10 d-1.2%
+  ALAB         68  net -0.1% x2 t4 d+0.0%  53  net -1.9% x4 t19 d+0.0%   36  net -4.8% x1 t6 d-1.2%
+  BERA        64  net -0.5% x3 t18 d-0.2%  49  net -2.8% x5 t28 d-0.5%   68  net +4.3% x4 t9 d-1.5%
+  BTGO         68  net -0.7% x1 t0 d+0.0%   44  net -0.2% x3 t4 d+0.0%  58  net -3.6% x4 t10 d-0.3%
+  CP          68  net +0.5% x2 t14 d+0.0%  43  net -3.2% x4 t22 d+0.0%  68  net +3.4% x2 t13 d-1.3%
+  CSOPSKHYNIX2L  68  net -1.3% x1 t27 d+0.0%   55  net +1.3% x3 t8 d-0.3%  54  net -0.1% x1 t11 d-0.4%
+  EUL         47  net -0.9% x12 t47 d-0.1%  42  net -1.7% x8 t23 d-0.4%  68  net +2.7% x5 t13 d-0.9%
+  IOTA        56  net +0.2% x6 t35 d+0.0%  46  net -0.5% x6 t24 d-0.3%  68  net +5.7% x4 t12 d-0.5%
+  JELLYJELLY  42  net -2.1% x13 t46 d-0.8%  41  net +1.8% x10 t22 d-1.0%  68  net+12.4% x3 t13 d-1.5%
+  KAS         54  net -0.3% x5 t39 d-0.1%  36  net -3.5% x5 t21 d-0.7%   68  net +3.8% x3 t9 d-1.7%
+  POWR        52  net -0.1% x5 t21 d+0.0%  43  net -2.0% x5 t12 d-0.3%  68  net +4.5% x3 t11 d-0.3%
+  RAM          68  net -0.1% x2 t6 d+0.0%  50  net -0.9% x5 t15 d+0.0%   45  net -3.3% x2 t6 d-0.7%
+  RATS        68  net +0.9% x3 t66 d+0.0%  44  net -2.1% x6 t25 d-0.1%   53  net +2.1% x2 t5 d-0.4%
+  RECALL      62  net -0.3% x2 t23 d+0.1%  46  net -2.1% x4 t13 d-0.2%   68  net +1.8% x3 t8 d-1.1%
+  STO         50  net -0.8% x5 t17 d+0.1%  38  net -2.5% x6 t21 d-0.4%  68  net +3.7% x2 t10 d-1.7%
+  TUT          68  net -1.5% x2 t9 d-0.0%  57  net -2.4% x3 t14 d-0.0%   68  net +2.1% x3 t9 d-1.4%
+  T           68  net -0.3% x3 t25 d-0.8%  54  net -2.1% x2 t25 d-0.8%   58  net +1.2% x3 t7 d-1.2%
+  AEON        58  net +2.3% x5 t25 d+0.4%  57  net +2.8% x5 t27 d+0.5%  67  net +5.2% x2 t12 d+2.1%
+  BLEND       67  net -0.3% x2 t12 d+0.0%   40  net -4.9% x2 t3 d+0.0%   36  net -5.8% x2 t3 d-2.4%
+  CAP         60  net +0.2% x8 t66 d-0.0%  52  net -0.2% x9 t32 d-0.0%  67  net +0.3% x6 t15 d-0.0%
+  CYBER        67  net -0.3% x1 t0 d+0.0%   41  net -3.2% x4 t8 d-0.2%   65  net +2.8% x3 t7 d-1.3%
+  FORM        55  net +0.7% x5 t60 d+0.0%  47  net -0.9% x6 t29 d-0.1%   67  net +6.9% x2 t6 d-0.3%
+  HYPE        49  net -1.0% x11 t50 d-0.4%  28  net -4.7% x5 t13 d-0.7%  67  net +2.6% x2 t11 d-2.8%
+  KUAISHOU    67  net -0.5% x2 t11 d-0.5%  59  net -0.1% x3 t25 d-0.5%  67  net +0.4% x1 t14 d-0.5%
+  LINEA       48  net -0.9% x6 t47 d-0.2%  50  net -1.9% x3 t35 d-0.6%  67  net +2.9% x3 t14 d-1.0%
+  ROBO        67  net +0.4% x3 t30 d+0.0%  42  net -2.0% x3 t16 d-0.1%   56  net +3.9% x3 t7 d-1.1%
+  SKY         67  net -0.5% x2 t25 d+0.0%  50  net -1.8% x4 t23 d-0.9%  56  net +1.8% x2 t11 d-0.8%
+  TNSR        67  net +0.9% x4 t57 d+0.1%  42  net -1.9% x4 t18 d-0.1%   59  net +2.0% x3 t7 d-0.8%
+  USAR        51  net +0.4% x14 t53 d-0.3%  50  net -0.5% x7 t36 d-0.5%   67  net +9.3% x2 t9 d-0.6%
+  US          55  net +0.5% x8 t58 d+0.0%  35  net -4.3% x4 t15 d-0.4%   67  net +4.4% x3 t8 d-2.4%
+  ACT         54  net +0.7% x5 t41 d-0.0%  52  net -0.7% x6 t31 d-0.0%  66  net +2.7% x2 t12 d+0.2%
+  BANK        48  net -2.3% x11 t45 d-0.1%  40  net -2.6% x9 t26 d-0.6%   66  net +7.8% x3 t9 d-2.7%
+  BSB         49  net +0.7% x9 t30 d+0.5%  60  net +4.4% x2 t22 d+1.4%   66  net +5.6% x2 t9 d+3.4%
+  C98         66  net +0.0% x3 t17 d-0.0%  44  net -3.7% x2 t11 d-0.1%  65  net +3.4% x3 t11 d-2.0%
+  CRDO         66  net -0.4% x2 t6 d+0.0%   44  net -3.3% x3 t3 d+0.0%   30  net -5.3% x1 t4 d-1.6%
+  FLUX        53  net -1.0% x5 t23 d+0.0%  43  net -1.9% x7 t24 d-0.3%   66  net +4.4% x2 t3 d-1.2%
+  PLTR        58  net +0.3% x10 t67 d-0.1%  51  net -0.8% x8 t33 d-0.2%  66  net +0.5% x1 t11 d-0.4%
+  RARE        60  net +0.2% x5 t39 d-0.1%  43  net -0.5% x6 t21 d-0.4%  66  net +2.1% x3 t11 d-0.2%
+  SAPIEN      48  net -0.5% x8 t41 d-0.1%  55  net -0.2% x8 t33 d-1.0%  66  net +6.3% x3 t12 d+0.2%
+  SPELL       66  net +0.6% x3 t19 d+0.0%  61  net -1.2% x3 t13 d-0.3%   55  net +0.8% x4 t9 d-0.6%
+  BSV         50  net -0.4% x10 t51 d-0.0%  45  net -1.2% x8 t25 d-0.4%  65  net +3.5% x2 t11 d-0.7%
+  CELR        56  net +0.0% x6 t23 d-0.1%  48  net -3.5% x3 t24 d-0.5%   65  net +0.8% x3 t4 d-1.0%
+  CRML         65  net -0.3% x2 t7 d+0.0%  64  net -0.9% x3 t22 d-0.2%   55  net +6.2% x4 t7 d-0.4%
+  CRV         52  net -0.2% x9 t55 d-0.2%  31  net -3.8% x6 t17 d-0.5%   65  net +2.6% x3 t9 d-2.3%
+  DOGE        54  net -0.1% x15 t63 d-0.1%  35  net -3.6% x5 t17 d-0.4%  65  net +5.1% x3 t10 d-2.0%
+  EWZS        65  net +0.8% x4 t33 d+0.0%  61  net +0.8% x2 t13 d+0.7%  58  net -1.0% x2 t13 d+0.8%
+  GPS         61  net -0.1% x5 t46 d-0.6%  55  net -7.1% x8 t43 d-0.8%   65  net +0.9% x3 t8 d-2.6%
+  MAGMA       53  net -0.6% x7 t59 d-0.3%  44  net -3.1% x9 t27 d-0.6%   65  net +0.8% x2 t9 d-1.1%
+  RUNE        42  net -0.2% x8 t27 d-0.0%  39  net -1.4% x7 t20 d-0.2%   65  net +4.0% x3 t8 d-0.9%
+  SEI         51  net -0.2% x9 t46 d-0.2%  36  net -4.1% x5 t20 d-0.6%  65  net +2.9% x3 t10 d-2.4%
+  TAKE        65  net -0.2% x4 t57 d+0.0%  61  net +0.6% x7 t43 d-0.1%  59  net +0.5% x2 t13 d+0.4%
+  ZEST        63  net +0.7% x5 t60 d-0.1%  60  net +0.5% x7 t43 d-0.9%  65  net -1.7% x3 t11 d+0.3%
+  CHZ         52  net -0.3% x8 t33 d-0.1%  52  net +3.5% x6 t32 d-0.2%  64  net +5.0% x2 t14 d+1.1%
+  CKB         48  net +0.5% x9 t37 d-0.0%  42  net -1.6% x8 t31 d-0.6%  64  net +6.7% x4 t12 d-0.8%
+  ENSO        64  net +0.7% x3 t18 d+0.0%  52  net -1.2% x4 t25 d-0.0%   58  net -3.8% x2 t5 d-0.3%
+  FLOCK        64  net -0.6% x2 t0 d+0.0%   45  net -3.9% x3 t5 d-0.2%   64  net +3.1% x2 t7 d-1.6%
+  KAT         64  net +1.7% x5 t36 d-0.4%  51  net +0.9% x6 t29 d+0.1%   52  net +1.3% x0 t7 d+1.2%
+  NAORIS      64  net +0.1% x4 t20 d-0.3%  54  net +0.4% x7 t30 d-0.3%  51  net -0.7% x1 t11 d+0.0%
+  OKLO         64  net -0.7% x2 t0 d+0.0%   48  net -1.9% x3 t9 d+0.0%   30  net -6.5% x1 t1 d-1.1%
+  ONE         53  net +0.2% x3 t25 d-0.0%  48  net -2.4% x4 t30 d-0.3%   64  net +2.8% x2 t7 d-0.9%
+  SCR         64  net -0.1% x2 t11 d-0.1%  44  net -3.0% x5 t20 d-0.6%   59  net +3.1% x3 t5 d-1.0%
+  SNX         64  net +0.1% x1 t17 d+0.0%  42  net -2.4% x4 t20 d-0.1%  55  net +0.9% x3 t10 d-0.9%
+  TFC         64  net -0.2% x3 t12 d-0.1%  45  net -4.0% x5 t20 d-0.6%   41  net -1.1% x1 t2 d-1.9%
+  VELVET      64  net +2.5% x11 t56 d-0.1%  62  net +3.5% x8 t40 d-0.2%  64  net +3.4% x4 t14 d+2.2%
+  WLFI        52  net -0.3% x14 t60 d-0.3%  38  net -1.9% x11 t23 d-0.3%   64  net +7.1% x3 t7 d-1.1%
+  ZKP         53  net -0.3% x4 t31 d+0.0%  39  net -2.9% x6 t19 d-0.5%  64  net +1.4% x2 t10 d-1.3%
+  ARX         63  net -0.1% x4 t52 d-0.7%  44  net -1.8% x6 t27 d-0.9%   35  net -3.3% x3 t5 d-0.7%
+  BEAMX       56  net +1.9% x5 t47 d+0.0%  55  net +0.1% x3 t23 d+0.1%  63  net +2.0% x2 t12 d+1.2%
+  BIGTIME     54  net +0.4% x9 t61 d+0.0%  50  net -0.1% x5 t28 d-0.3%  63  net +5.5% x1 t10 d+0.3%
+  IO          63  net +0.4% x4 t33 d+0.0%  46  net -1.6% x5 t25 d-0.1%   59  net +4.1% x3 t9 d-0.1%
+  JCT         40  net +1.1% x6 t21 d+0.3%  47  net +4.0% x8 t17 d+0.2%   63  net +6.9% x0 t7 d+1.6%
+  OPN         57  net +0.4% x5 t25 d+0.0%  50  net -2.7% x2 t20 d-0.3%  63  net +3.3% x3 t10 d-1.2%
+  PENDLE      63  net -0.9% x3 t58 d-0.1%  38  net -3.6% x5 t17 d-0.7%  62  net +2.5% x3 t10 d-2.3%
+  PHA         46  net -1.9% x9 t45 d-0.2%  52  net -2.9% x3 t26 d-0.7%  63  net +2.6% x2 t14 d-1.9%
+  SKDD        44  net +0.5% x6 t12 d+0.6%  56  net +0.8% x5 t23 d+0.7%   63  net +0.5% x2 t9 d+1.4%
+  SKL         63  net -0.6% x3 t18 d-0.2%  42  net -2.9% x5 t21 d-0.4%  63  net -0.1% x3 t10 d-1.4%
+  TRIA        63  net -0.2% x3 t14 d-0.1%  54  net -3.4% x3 t25 d-0.4%   56  net +4.2% x2 t5 d-2.0%
+  TURBO       53  net -0.2% x3 t51 d-0.0%  43  net -2.2% x5 t26 d-0.1%   63  net +2.0% x3 t8 d-0.9%
+  YJTECH      49  net -0.7% x6 t14 d+0.0%  63  net +1.0% x4 t36 d+0.2%   51  net +0.1% x2 t8 d+0.2%
+  ARKM        61  net -0.2% x1 t72 d-0.4%  48  net -2.7% x3 t28 d-0.6%   62  net +2.9% x2 t4 d-1.5%
+  BARD        56  net -0.3% x5 t46 d+0.2%  39  net -3.6% x5 t19 d-0.3%  62  net +1.7% x1 t12 d-1.6%
+  CHILLGUY    62  net +1.8% x5 t54 d+0.3%  50  net -0.7% x3 t20 d+0.1%   59  net +4.8% x2 t8 d+0.3%
+  DASH        50  net -0.4% x14 t48 d-0.2%  35  net -3.9% x4 t16 d-0.4%   62  net +3.6% x2 t8 d-2.2%
+  FHE         62  net -0.5% x4 t21 d+0.0%  42  net -1.4% x6 t21 d-0.2%   50  net +2.7% x1 t4 d-0.6%
+  HYUNDAI     61  net +1.0% x12 t58 d-0.3%  56  net -1.3% x6 t40 d-0.0%  62  net +0.7% x1 t11 d-0.2%
+  H           46  net -0.5% x12 t48 d+0.0%  40  net -1.4% x7 t29 d-0.3%   62  net +5.1% x3 t9 d-1.3%
+  NOT         62  net +1.6% x10 t68 d-0.2%  40  net -0.8% x8 t22 d-0.3%   39  net -0.9% x2 t4 d-0.3%
+  ONDS         62  net +0.0% x3 t4 d+0.0%  50  net -2.3% x4 t13 d-0.3%   22  net -8.3% x0 t0 d-1.2%
+  PROS        55  net -2.5% x8 t53 d+0.2%  62  net -1.7% x3 t30 d-2.3%  52  net-12.2% x2 t11 d-2.6%
+  SPACE       48  net +0.6% x5 t23 d-0.1%  45  net -0.9% x5 t22 d-0.1%  62  net +2.4% x2 t11 d-0.7%
+  XCN          62  net +0.7% x3 t3 d+0.4%  44  net -1.3% x5 t16 d+0.1%   53  net +1.8% x4 t8 d-0.3%
+  ALT         53  net -0.1% x16 t62 d-0.2%  41  net -2.3% x4 t19 d-0.4%   61  net +2.9% x3 t9 d-1.3%
+  CFG         59  net +0.3% x9 t66 d-0.0%  48  net -0.2% x6 t32 d+0.2%  61  net +3.3% x1 t10 d+0.1%
+  COW         54  net -0.2% x4 t21 d-0.1%  32  net -3.7% x5 t11 d-0.1%  61  net +2.9% x4 t10 d-2.0%
+  INJ         61  net +1.0% x10 t73 d-0.5%  36  net -2.9% x5 t22 d-0.5%   53  net +0.4% x2 t6 d-1.4%
+  LIGHT       61  net -0.0% x5 t38 d+0.0%  53  net -1.9% x4 t27 d-0.1%  47  net -2.4% x5 t10 d-0.7%
+  MINA        49  net -0.5% x9 t47 d-0.3%  33  net -3.7% x6 t15 d-0.8%   61  net +4.5% x3 t7 d-2.4%
+  ONDO        51  net +0.5% x18 t53 d-0.5%  37  net -3.2% x5 t25 d-0.6%  61  net +1.7% x2 t10 d-1.3%
+  STRK        35  net -2.7% x10 t36 d-0.1%  26  net -5.5% x8 t16 d-0.3%   61  net+11.5% x2 t7 d-2.5%
+  TAO         61  net +1.3% x15 t75 d-0.2%  38  net -4.4% x3 t21 d-0.3%   36  net -2.2% x2 t4 d-2.4%
+  VVV         61  net +2.1% x13 t65 d-0.1%  38  net -1.0% x7 t23 d-0.7%   42  net -1.1% x4 t6 d-0.7%
+  ARIA        60  net +2.3% x13 t60 d-0.1%  57  net +2.5% x4 t34 d+0.1%  60  net +2.4% x3 t12 d+1.3%
+  COTI         55  net -0.3% x4 t3 d+0.0%   34  net -3.5% x5 t8 d-0.4%   60  net +2.3% x3 t6 d-1.8%
+  GIGGLE      59  net +0.8% x11 t64 d-0.1%  44  net -2.5% x9 t29 d-0.2%   60  net +4.2% x1 t6 d-0.7%
+  HUMA        53  net +0.0% x6 t32 d-0.0%  41  net -2.6% x5 t19 d-0.4%  60  net +2.4% x5 t13 d-0.8%
+  ON          60  net +2.3% x3 t12 d+0.2%  47  net -0.8% x2 t14 d-1.0%   53  net +2.3% x1 t5 d+0.5%
+  QNT         49  net -0.6% x11 t50 d-0.2%  37  net -5.9% x4 t19 d-0.6%   60  net +1.5% x2 t6 d-2.9%
+  RIVER       43  net +2.0% x18 t40 d-0.2%  32  net -2.6% x10 t21 d-0.1%  60  net +8.9% x3 t10 d-0.2%
+  SAMSUNG     57  net +0.4% x10 t62 d-0.2%  48  net +0.7% x6 t28 d-0.2%  60  net +1.4% x3 t12 d-0.2%
+  SOFTBANK    57  net +0.3% x3 t27 d-0.0%  52  net +1.5% x8 t32 d-0.1%  60  net +1.4% x1 t13 d+0.9%
+  AEVO        52  net +0.3% x3 t12 d-0.0%  43  net -1.4% x5 t20 d-0.2%  59  net +1.9% x3 t12 d-0.3%
+  ASTS        59  net +0.1% x10 t68 d-0.2%  48  net -2.1% x4 t26 d-0.4%   24  net -7.3% x1 t1 d-1.1%
+  BOT         59  net +0.3% x13 t69 d-0.0%  55  net -0.7% x7 t42 d-0.0%  58  net +1.6% x2 t11 d-0.1%
+  C           59  net +1.9% x6 t23 d-0.1%  54  net +2.7% x5 t11 d-0.1%   54  net +2.1% x0 t7 d+3.0%
+  FF          59  net +0.9% x15 t53 d-0.1%  57  net +0.3% x8 t38 d-0.2%  56  net +0.5% x0 t11 d+0.7%
+  IMX         59  net +0.5% x7 t55 d+0.0%  45  net -0.9% x5 t22 d-0.2%   46  net -2.1% x1 t5 d-0.3%
+  INX         59  net -0.2% x5 t45 d+0.0%  43  net -1.5% x6 t25 d-0.4%   54  net -0.7% x2 t8 d-1.1%
+  NVDL        59  net +0.5% x5 t48 d+0.0%  36  net -4.1% x8 t23 d-0.2%   38  net -4.2% x3 t9 d-1.8%
+  STABLE      59  net +2.0% x5 t32 d-0.0%  58  net +3.8% x5 t21 d-0.1%   51  net +0.6% x1 t4 d+3.2%
+  XUNCE       59  net -3.0% x3 t16 d+0.0%  59  net -4.0% x2 t13 d+0.2%   41  net -1.7% x3 t9 d-1.9%
+  币安人生         59  net +3.0% x4 t6 d+0.0%  47  net -0.3% x4 t11 d-0.4%   54  net +2.5% x2 t6 d-0.3%
+  AVGO        58  net +0.2% x9 t68 d-0.1%  49  net -1.7% x7 t33 d-0.2%   49  net -1.8% x1 t8 d-1.0%
+  CC          45  net -1.8% x8 t48 d-0.1%  42  net -2.7% x11 t26 d-0.5%  58  net -0.7% x3 t10 d-1.7%
+  EGLD        53  net +1.3% x11 t59 d+0.3%  57  net +4.6% x6 t38 d+0.7%   58  net +6.4% x2 t5 d+2.7%
+  ELSA        58  net -0.9% x5 t61 d+0.0%  43  net -1.5% x5 t24 d+0.0%  53  net -3.1% x2 t11 d-1.0%
+  GENIUS      52  net +3.8% x7 t20 d+0.1%  37  net -5.9% x3 t14 d-0.3%   58  net -2.5% x1 t6 d-3.1%
+  INTC        58  net +0.1% x12 t66 d-0.2%  45  net -1.9% x9 t27 d-0.4%   47  net -2.4% x1 t7 d-1.1%
+  MIRA        54  net -0.3% x16 t61 d-0.2%  36  net -7.3% x7 t27 d-0.5%   58  net+10.7% x2 t7 d-4.2%
+  RESOLV      56  net +3.0% x10 t47 d+0.3%  58  net +2.6% x5 t36 d+0.5%   25  net -7.6% x1 t3 d+1.8%
+  TWST        58  net +0.1% x2 t30 d-0.0%  53  net -0.3% x5 t30 d-0.1%   32  net -4.8% x2 t5 d+0.0%
+  WLD         53  net +0.2% x14 t62 d-0.3%  32  net -3.8% x6 t24 d-0.4%   58  net +0.6% x2 t8 d-1.5%
+  XAN         58  net +2.1% x3 t15 d-0.1%  53  net +1.0% x4 t22 d+0.8%   45  net +2.2% x2 t6 d+1.8%
+  ZEC         41  net -2.0% x14 t45 d-0.3%  25  net-10.8% x3 t12 d-1.8%   58  net+16.5% x3 t8 d-6.2%
+  ZK          42  net -1.3% x10 t32 d-0.1%  47  net -0.2% x6 t34 d-0.6%   58  net +6.4% x3 t8 d-0.6%
+  BAN         49  net -2.0% x9 t43 d-0.3%  38  net -3.0% x9 t18 d-1.1%  57  net -1.7% x3 t11 d-2.2%
+  BLUAI       57  net +0.8% x7 t42 d-0.0%  44  net -1.4% x7 t19 d-0.2%  54  net +2.9% x1 t11 d-0.7%
+  BVOL         57  net -2.3% x3 t0 d+0.0%  54  net +0.3% x2 t17 d-0.1%   57  net +2.2% x3 t9 d-1.2%
+  GAS         56  net -0.4% x2 t35 d-0.0%   49  net -2.1% x4 t9 d-0.0%   57  net +2.0% x2 t3 d-0.5%
+  HEMI        56  net -1.2% x4 t13 d-0.5%  41  net -2.9% x4 t15 d-0.5%   57  net +2.3% x4 t9 d-1.9%
+  INTW        57  net +0.2% x9 t55 d-0.6%  40  net -3.8% x10 t19 d-0.9%   37  net -5.4% x1 t3 d-2.3%
+  KORU        57  net +1.2% x14 t61 d-0.6%  44  net +1.3% x6 t26 d-0.6%  53  net +2.6% x3 t11 d-0.2%
+  NIL         53  net +0.5% x15 t53 d-0.0%  38  net -3.2% x5 t20 d-0.5%   57  net -1.0% x2 t7 d-1.7%
+  RKLB        57  net +0.3% x13 t63 d-0.1%  48  net -1.1% x8 t32 d-0.2%   25  net -5.4% x0 t0 d-0.8%
+  SOL         51  net -0.1% x12 t56 d-0.2%  38  net -4.1% x3 t16 d-0.5%   57  net +2.7% x3 t8 d-2.3%
+  SOPH        53  net +0.0% x13 t58 d-0.2%  37  net -2.4% x6 t22 d-0.3%  57  net +2.0% x3 t10 d-1.1%
+  VIRTUAL     54  net +0.2% x11 t56 d-0.4%  36  net -3.1% x7 t22 d-0.6%   57  net +3.4% x3 t8 d-1.6%
+  XDP         56  net +2.0% x7 t36 d+0.7%  57  net +0.8% x8 t45 d+0.1%   51  net -3.0% x1 t8 d+0.9%
+  XMR         56  net -0.1% x7 t59 d-0.4%  43  net -1.4% x5 t23 d-0.4%   57  net +0.8% x2 t9 d-1.5%
+  XRP         56  net +0.1% x9 t61 d-0.2%  44  net -2.6% x4 t20 d-0.4%   57  net +3.1% x3 t7 d-1.3%
+  AKESO       46  net -0.4% x9 t29 d+0.1%  56  net +2.0% x9 t24 d-0.3%   50  net -1.7% x2 t9 d+0.6%
+  AMDL        56  net +0.0% x5 t10 d-0.0%  40  net -4.1% x6 t19 d-0.3%   34  net -6.2% x1 t3 d-1.6%
+  EDEN        52  net +0.1% x9 t55 d-0.0%  42  net -0.8% x10 t32 d+0.0%  56  net -2.7% x3 t14 d-0.9%
+  FRAX        49  net -1.5% x14 t50 d-0.3%  32  net -6.9% x8 t23 d-0.1%   56  net +4.8% x2 t8 d-3.5%
+  MINIMAXHKD  56  net +4.3% x4 t26 d+0.2%  48  net +5.0% x6 t17 d+2.7%   37  net -0.3% x2 t8 d+4.8%
+  MSTR        52  net -0.2% x8 t56 d-0.2%  38  net -3.1% x3 t14 d-0.6%   56  net +6.4% x4 t8 d-1.8%
+  MUU         56  net +0.4% x11 t68 d-0.3%  42  net -2.6% x10 t30 d-0.7%  45  net -2.6% x1 t10 d-1.8%
+  RAVE        56  net +1.1% x6 t59 d+0.0%  40  net -3.1% x5 t20 d-0.4%   48  net +2.3% x2 t7 d-1.5%
+  RENDER      56  net -0.6% x10 t62 d-0.6%  43  net -4.3% x2 t18 d-1.2%   43  net +0.1% x2 t4 d-2.7%
+  牛来          56  net -0.7% x4 t28 d+0.0%  31  net -5.3% x7 t20 d-1.1%   48  net +5.1% x2 t4 d-2.8%
+  ARPA        51  net -0.6% x8 t54 d-0.2%  43  net -2.7% x4 t16 d-0.5%   55  net +1.3% x2 t5 d-1.5%
+  AT          55  net +1.1% x7 t47 d+0.2%  52  net +0.7% x7 t30 d+0.1%  55  net -0.4% x1 t11 d+0.4%
+  AXTI        55  net -0.0% x8 t61 d-0.3%  45  net -2.0% x10 t31 d-0.5%   22  net-10.6% x1 t2 d-1.4%
+  BCH         55  net +0.5% x11 t63 d-0.0%  38  net -2.7% x4 t17 d-0.2%   55  net +1.1% x2 t4 d-1.3%
+  DOT         55  net +0.7% x15 t64 d-0.0%  32  net -3.6% x5 t16 d-0.1%   44  net +0.2% x1 t5 d-1.8%
+  ENA         55  net +1.3% x10 t58 d+0.1%  43  net -2.9% x4 t25 d-0.4%   39  net +1.6% x3 t4 d-0.6%
+  MINIMAX     55  net +2.7% x12 t56 d-0.9%  45  net +2.6% x8 t25 d+0.5%   30  net -1.4% x4 t7 d+2.8%
+  MPWR        55  net -0.5% x5 t30 d-0.5%  41  net -3.2% x5 t11 d-0.4%   26  net -7.2% x1 t3 d-1.8%
+  PIEVERSE    51  net -0.3% x10 t54 d+0.0%  38  net -0.4% x9 t24 d+0.0%   55  net +1.0% x1 t7 d-1.3%
+  TRUTH       45  net -0.7% x9 t34 d-0.2%  55  net +3.7% x5 t25 d+0.1%   28  net -6.7% x2 t4 d+2.3%
+  XPL         55  net +0.3% x16 t60 d-0.3%  42  net -2.9% x4 t23 d-0.6%   49  net +4.9% x4 t6 d-1.2%
+  ZHIPUHKD    55  net +0.6% x10 t39 d-1.0%  51  net -5.2% x5 t34 d-0.5%   25  net-10.2% x1 t4 d-2.6%
+  ZHIPU       55  net +0.5% x14 t58 d-1.0%  48  net -5.8% x4 t28 d-0.6%   24  net-10.7% x1 t4 d-2.8%
+  AGT         49  net -2.0% x10 t50 d-0.3%  54  net -1.5% x10 t38 d-1.5%   30  net -7.9% x3 t6 d-1.3%
+  ANT         54  net +0.1% x10 t57 d-0.2%  48  net -1.7% x8 t30 d-0.6%   37  net -6.1% x1 t4 d-0.8%
+  APR         49  net -0.3% x5 t28 d-0.1%  46  net -1.7% x5 t21 d-0.6%   54  net +2.0% x3 t9 d-1.1%
+  BR          54  net +0.3% x10 t53 d-0.4%  43  net -1.4% x6 t24 d-0.9%   32  net -3.5% x3 t5 d-1.0%
+  FARTCOIN    51  net -0.0% x12 t55 d-0.2%  47  net -1.9% x4 t32 d-0.8%   54  net +3.6% x1 t6 d-1.1%
+  FIGHT       47  net +0.1% x17 t43 d-0.1%  54  net +0.6% x7 t36 d-0.3%   29  net -4.6% x4 t6 d-0.2%
+  GRIFFAIN    38  net -6.7% x9 t24 d-0.2%   18  net-18.4% x2 t3 d-1.0%  54  net-13.8% x3 t6 d-12.2%
+  KGEN        54  net -0.4% x6 t53 d-0.0%  37  net -7.0% x4 t19 d-0.3%   41  net -4.2% x2 t5 d-3.8%
+  MITO         41  net +0.9% x2 t2 d-0.0%   49  net -0.9% x2 t3 d-0.0%   54  net -2.0% x4 t7 d-0.3%
+  NES         49  net +0.2% x6 t46 d+0.1%  43  net -3.3% x5 t27 d-0.5%   54  net +7.5% x1 t5 d-0.9%
+  PENGU       48  net -0.6% x13 t53 d-0.3%  35  net -4.7% x4 t19 d-0.8%   54  net +0.4% x2 t8 d-2.7%
+  UB          54  net +0.2% x11 t55 d-0.1%  47  net -1.3% x9 t30 d-0.1%   47  net -1.4% x1 t4 d-0.9%
+  UNITREE     54  net -0.5% x7 t60 d-0.2%  45  net -4.1% x7 t31 d-0.6%   42  net -4.0% x1 t7 d-2.5%
+  AIOT        48  net +2.9% x6 t23 d+0.3%  53  net +6.5% x5 t20 d-0.9%   31  net-11.7% x2 t4 d+4.6%
+  DATA        45  net -3.2% x4 t36 d-0.0%  44  net -0.5% x7 t30 d-1.3%   53  net +2.7% x1 t3 d-1.4%
+  MVLL        53  net +0.1% x9 t56 d-0.7%  37  net -5.1% x10 t21 d-1.0%   26  net-11.6% x1 t3 d-3.1%
+  PEPE        45  net -1.6% x12 t49 d-0.4%  30  net -5.4% x5 t12 d-1.1%   53  net -1.8% x4 t8 d-3.7%
+  SNXX        53  net +0.3% x12 t58 d-0.4%  40  net -2.9% x6 t29 d-0.9%   34  net -6.2% x1 t6 d-2.1%
+  SOXL        53  net +0.4% x7 t63 d-0.6%  36  net -6.2% x8 t22 d-1.2%   34  net -9.8% x1 t4 d-3.7%
+  BMNR        51  net +0.2% x9 t56 d-0.1%  36  net -2.8% x7 t22 d-0.4%   52  net +2.2% x1 t3 d-1.2%
+  BTW         52  net+13.6% x8 t25 d+1.7%  31  net +0.8% x5 t17 d+3.7%   22  net-13.5% x1 t4 d+3.9%
+  CYPH        52  net -0.5% x5 t26 d-0.3%  27  net -7.4% x5 t15 d-1.1%   52  net+19.2% x2 t4 d-4.9%
+  DOS         52  net -1.5% x8 t56 d-0.2%  36  net -4.5% x7 t25 d-0.5%   52  net -4.0% x2 t9 d-2.7%
+  GWEI        47  net -1.9% x10 t45 d+0.0%  47  net -1.3% x10 t30 d-0.6%  52  net +0.5% x4 t12 d-0.5%
+  HOME        44  net -0.6% x15 t41 d-0.3%  32  net -5.2% x12 t32 d+0.0%   52  net +9.6% x3 t5 d-3.4%
+  MANTA       52  net +0.1% x6 t27 d+0.0%  45  net -3.2% x3 t17 d-0.3%   34  net -3.2% x2 t4 d-2.4%
+  STX         52  net -0.8% x8 t42 d-0.1%  38  net -4.4% x4 t17 d-0.3%   49  net +2.0% x1 t4 d-1.3%
+  TIA         49  net -0.6% x15 t52 d-0.4%  31  net -4.0% x8 t20 d-0.5%   52  net +2.3% x3 t9 d-2.4%
+  AKE         51  net -0.1% x13 t57 d-0.1%  31  net -3.2% x5 t21 d-0.4%   40  net -1.6% x4 t8 d-2.3%
+  CASHCAT     51  net -1.0% x6 t36 d+0.1%  34  net -4.6% x4 t16 d-0.4%   47  net +0.7% x3 t8 d-2.3%
+  HEI         43  net -5.0% x9 t36 d+0.2%  42  net +4.5% x7 t21 d-0.0%   51  net -1.4% x1 t7 d+0.3%
+  MSTU        51  net -0.2% x4 t18 d-0.3%  34  net -6.2% x4 t15 d-1.2%   49  net+12.5% x4 t6 d-3.4%
+  TAC         51  net +0.8% x9 t39 d+0.3%  40  net -0.8% x7 t23 d+0.6%   19  net -8.5% x2 t1 d-0.6%
+  UNI         51  net -0.5% x13 t54 d-0.2%  40  net -4.2% x3 t22 d-0.7%   48  net +0.4% x2 t4 d-2.7%
+  ZAMA        51  net -0.5% x13 t52 d-0.3%  30  net -4.9% x5 t15 d-0.6%   47  net -1.7% x2 t7 d-2.5%
+  ARB         50  net -0.6% x13 t55 d-0.2%  32  net -4.9% x3 t16 d-0.6%   46  net +2.1% x1 t3 d-2.5%
+  BILL        50  net -0.9% x2 t36 d-0.2%   44  net -2.5% x3 t9 d-0.1%   50  net -1.1% x2 t6 d-1.2%
+  CYS         43  net -2.7% x8 t35 d-0.1%  37  net -3.9% x5 t16 d-1.0%  50  net -3.2% x4 t10 d-2.8%
+  GRASS       45  net -0.7% x12 t40 d+0.1%  29  net -4.1% x9 t18 d-0.4%   50  net +0.3% x3 t8 d-2.9%
+  MANTRA      50  net +0.2% x7 t41 d-0.1%  41  net -2.2% x4 t18 d-0.4%   48  net -0.2% x1 t6 d-0.9%
+  MARSCOIN    50  net -1.5% x4 t31 d+0.1%  31  net -4.0% x8 t18 d-0.2%   49  net +1.4% x2 t8 d-2.6%
+  PONS        50  net +0.7% x12 t50 d-0.1%  28  net -3.9% x9 t21 d-0.2%   37  net -4.3% x1 t4 d-1.8%
+  RITUAL      50  net -0.7% x8 t54 d-0.9%  44  net -6.1% x9 t34 d-1.0%   31  net -0.4% x2 t5 d-2.0%
+  TAG         49  net +0.1% x6 t47 d+0.1%  38  net -2.0% x7 t18 d-0.2%   50  net -0.4% x2 t9 d-1.0%
+  TRUST       43  net -2.4% x8 t43 d+0.3%  34  net -4.1% x7 t26 d-0.2%  50  net +0.9% x4 t11 d-3.0%
+  APT         49  net -0.5% x12 t52 d-0.1%  34  net -2.9% x6 t21 d-0.4%   48  net +0.3% x2 t6 d-1.8%
+  BEAT        49  net -0.5% x10 t51 d-0.1%  41  net -2.6% x8 t25 d-1.0%   47  net +3.7% x1 t3 d-2.1%
+  BIRB        48  net -1.1% x7 t35 d-0.1%  32  net -4.9% x7 t18 d-0.9%   49  net +0.5% x1 t4 d-2.5%
+  MAGIC       49  net -0.4% x6 t43 d-0.1%  36  net -4.4% x5 t17 d-0.5%   40  net -3.5% x1 t3 d-1.8%
+  STONK       47  net -3.2% x7 t41 d-0.4%  28  net -5.9% x8 t12 d-1.4%   49  net +6.7% x2 t6 d-2.4%
+  DYM         48  net -0.5% x6 t47 d+0.0%  41  net -3.4% x5 t21 d-0.3%   45  net -0.3% x1 t2 d-1.3%
+  FOGO        48  net +0.3% x6 t46 d+0.0%  38  net -2.3% x7 t23 d-0.1%  48  net -2.5% x2 t10 d-1.1%
+  NEAR        45  net -0.6% x12 t46 d-0.3%  30  net -5.3% x4 t16 d-0.8%   47  net +2.0% x2 t5 d-2.9%
+  SIREN       46  net -0.8% x6 t39 d-0.4%  47  net -0.9% x7 t33 d-0.5%   43  net -1.1% x2 t6 d-1.0%
+  USELESS     46  net -1.5% x9 t47 d-0.1%  26  net -5.7% x5 t17 d-1.1%   37  net -4.0% x1 t5 d-4.7%
+  IOTX        39  net -1.7% x9 t34 d+0.0%  43  net -0.5% x5 t19 d-0.3%   45  net -1.9% x2 t8 d-0.5%
+  CNPY        44  net -0.9% x10 t18 d+0.2%   21  net -8.9% x6 t8 d-1.7%   24  net-11.4% x1 t4 d-5.7%
+  JUSUNG       40  net +0.0% x0 t0 d-0.0%  44  net -1.5% x2 t13 d-0.0%   38  net -7.7% x2 t5 d-0.6%
+  UP          42  net -3.0% x8 t31 d-0.7%  29  net -9.8% x6 t18 d-2.0%   44  net +3.5% x4 t9 d-3.9%
+  BMT         43  net -1.2% x13 t41 d-0.0%  30  net -5.4% x6 t16 d-0.0%   39  net -5.0% x2 t1 d-2.9%
+  ICNT        42  net -1.2% x8 t33 d-0.1%  41  net -1.4% x10 t30 d+0.3%   19  net-12.4% x0 t0 d-2.1%
+  LIT         42  net -0.7% x12 t39 d-0.2%  26  net -6.4% x7 t16 d-0.3%   37  net -5.1% x1 t3 d-4.4%
+  ZRO         41  net -1.3% x15 t43 d-0.3%  27  net -5.9% x7 t20 d-1.0%   40  net -1.7% x2 t4 d-3.6%
+  INIT        36  net -7.6% x11 t27 d+0.6%  33  net-11.1% x9 t24 d+2.5%  40  net+45.5% x5 t11 d-6.5%
+  MOVR        37  net -0.9% x14 t28 d-0.1%  26  net -5.4% x7 t15 d-0.1%   31  net-13.2% x3 t7 d-3.8%
+  O           37  net -0.1% x9 t24 d+1.6%  32  net -2.7% x7 t19 d+1.6%   19  net-27.2% x1 t3 d-1.9%
 
 Gliding on 2+ timeframes: none
 Note: this describes shape only. Whether gliding coins go on to run is untested; if you want it tested, the permanent scanner column would let the review measure it.
