@@ -1,0 +1,270 @@
+name: power-replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      sym:
+        description: "Coin ticker (no USDT)"
+        default: "POWER"
+      start:
+        description: "Window start, UTC (21:00 UTC = 00:00 Nairobi)"
+        default: "2026-12-04 21:00"
+      end:
+        description: "Window end, UTC"
+        default: "2026-12-07 21:00"
+
+permissions:
+  contents: write
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run replay
+        env:
+          RP_SYM: ${{ inputs.sym }}
+          RP_START: ${{ inputs.start }}
+          RP_END: ${{ inputs.end }}
+        run: |
+          python3 - <<'PY'
+          """Replay of the scanner's trigger and rules on Gate 5-minute candles for one coin and a past window (runs on GitHub).
+          Approximation: 5-minute candles (live scanner uses 1-minute), Gate volume only, Gate OI only; no market-cap check, no budget.
+          Report: report_replay.txt. Nothing is changed anywhere."""
+          import json, os, time, urllib.request, urllib.error
+          import datetime as dt
+
+          UA = {"User-Agent": "Mozilla/5.0"}
+          UTC = dt.timezone.utc
+          API = "https://api.gateio.ws/api/v4"
+          SYM = os.environ.get("RP_SYM", "POWER").strip().upper()
+          START = os.environ.get("RP_START", "2026-12-04 21:00").strip()   # UTC; 21:00 UTC = 00:00 Nairobi
+          END = os.environ.get("RP_END", "2026-12-07 21:00").strip()
+          LOG_P, LOG_V, FLOOR, X_GATE = 2.0, 2.0, 500.0, 20.0
+          L = []
+
+
+          def out(s=""):
+              L.append(s)
+              print(s, flush=True)
+
+
+          def jget(url, tries=4):
+              err = ""
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=25) as r:
+                          return json.loads(r.read()), ""
+                  except urllib.error.HTTPError as e:
+                      err = f"HTTP {e.code}"
+                      try:
+                          err += " " + e.read().decode()[:150]
+                      except Exception:
+                          pass
+                      if e.code in (400, 404):
+                          return None, err
+                  except Exception as e:
+                      err = f"{type(e).__name__}: {e}"[:150]
+                  time.sleep(1.5)
+              return None, err
+
+
+          def ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=UTC).timestamp())
+
+
+          def fmt(t, off=0):
+              return dt.datetime.fromtimestamp(t + off, UTC).strftime("%m-%d %H:%M")
+
+
+          def fnum(x):
+              try:
+                  return float(x)
+              except Exception:
+                  return None
+
+
+          def candles(contract, iv, t0, t1):
+              step = {"5m": 300, "1d": 86400}[iv]
+              o = {}
+              cur = t0
+              while cur < t1:
+                  end = min(t1, cur + step * 1500)
+                  r, e = jget(f"{API}/futures/usdt/candlesticks?contract={contract}&interval={iv}&from={cur}&to={end}")
+                  if r is None:
+                      return o, e
+                  for x in r:
+                      try:
+                          o[int(x["t"])] = (float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"]), fnum(x.get("sum")) or 0.0)
+                      except Exception:
+                          pass
+                  cur = end + step
+              return o, ""
+
+
+          def oi_series(contract, t0, t1):
+              """Gate 5m open interest history; returns ({t: oi}, first_t, error)."""
+              o, err = {}, ""
+              cur = t0
+              while cur < t1:
+                  end = min(t1, cur + 300 * 290)
+                  r, e = jget(f"{API}/futures/usdt/contract_stats?contract={contract}&interval=5m&from={cur}&to={end}&limit=300")
+                  if r is None:
+                      err = e
+                  else:
+                      for x in r:
+                          v = fnum(x.get("open_interest"))
+                          if v:
+                              o[int(x["time"])] = v
+                  cur = end + 300
+              return o, err
+
+
+          def oi_change(oi, t, minutes, tol=900):
+              if not oi:
+                  return None
+              cur_k = min(oi, key=lambda k: abs(k - t))
+              if abs(cur_k - t) > tol:
+                  return None
+              base_k = min(oi, key=lambda k: abs(k - (t - minutes * 60)))
+              if abs(base_k - (t - minutes * 60)) > tol or oi[base_k] <= 0:
+                  return None
+              return (oi[cur_k] / oi[base_k] - 1) * 100
+
+
+          def rules(p, v, prev50, oi4, oi24, dist90):
+              ok = lambda x, th: x is not None and x >= th
+              m = []
+              if p >= 5 and v >= 2 and prev50 and ok(oi24, 10): m.append("A")
+              if p >= 5 and v >= 2 and prev50 and ok(oi4, 10): m.append("B")
+              if p >= 3 and v >= 2 and ok(oi4, 10) and dist90 is not None and dist90 <= -30: m.append("C")
+              return m
+
+
+          def near(p, v, prev50, oi4, oi24, dist90):
+              """Which single condition was short for each rule (None when OI is missing)."""
+              out_ = []
+              f = lambda x: "n/a" if x is None else f"{x:.1f}"
+              checks = {"A": [("P", p, 5), ("prev50", 1 if prev50 else 0, 1), ("OI24h", oi24, 10)],
+                        "B": [("P", p, 5), ("prev50", 1 if prev50 else 0, 1), ("OI4h", oi4, 10)],
+                        "C": [("P", p, 3), ("OI4h", oi4, 10), ("dist90", -dist90 if dist90 is not None else None, 30)]}
+              for r, cs in checks.items():
+                  miss = [f"{n} {f(x)}/{th}" for n, x, th in cs if x is None or x < th]
+                  if miss:
+                      out_.append(f"{r}:" + ",".join(miss))
+              return " | ".join(out_)
+
+
+          def replay(c5, daily, oi, t0, t1):
+              ts_ = sorted(c5)
+              rows, rejects = [], []
+              last_log = last_alert = 0
+              for t in ts_:
+                  end = t + 300                      # candle close time
+                  if end < t0 or end > t1 + 300:
+                      continue
+                  a, b = c5.get(t - 300), c5.get(t)
+                  if not a or not b:
+                      continue
+                  price = b[3]
+                  base = c5.get(t - 300 * 1)         # close 10 min ago = close of candle t-300 (two candles incl. current)
+                  prev_close = c5.get(t - 300)[3] if c5.get(t - 300) else None
+                  p10 = (price / c5[t - 300][0] - 1) * 100 if c5.get(t - 300) else None   # open of previous candle = price 10 min before this candle's close
+                  if p10 is None:
+                      continue
+                  q10 = c5[t][4] + c5[t - 300][4]
+                  q60 = sum(c5.get(t - 300 * k, (0, 0, 0, 0, 0.0))[4] for k in range(2, 14))
+                  vm = q10 / (q60 / 6) if q60 > 0 else (999.0 if q10 > 0 else 0.0)
+                  if not (p10 >= LOG_P and vm >= LOG_V and q10 >= FLOOR):
+                      continue
+                  day0 = t // 86400 * 86400
+                  dcs = sorted(daily)
+                  today = daily.get(day0)
+                  prior = [k for k in dcs if k < day0]
+                  if not today or len(prior) < 20:
+                      continue
+                  opn = today[0]
+                  pct_open = (price / opn - 1) * 100
+                  prev50 = any(daily[k][1] >= 1.5 * daily[k][0] for k in prior[-120:])
+                  h90 = max(daily[k][1] for k in prior[-90:])
+                  dist90 = (price / h90 - 1) * 100
+                  oi4, oi24, oi1 = oi_change(oi, end, 240), oi_change(oi, end, 1440), oi_change(oi, end, 60)
+                  row = dict(t=end, price=price, p10=p10, vm=vm, q10=q10, pct_open=pct_open, prev50=prev50, dist90=dist90, oi4=oi4, oi24=oi24)
+                  if pct_open > X_GATE:
+                      rejects.append(row)
+                      continue
+                  row["rules"] = rules(p10, vm, prev50, oi4, oi24, dist90)
+                  row["near"] = near(p10, vm, prev50, oi4, oi24, dist90)
+                  if not row["rules"] and end - last_log < 600:
+                      continue                      # same 10-minute silence as the scanner
+                  last_log = end
+                  row["alert"] = False
+                  if row["rules"]:
+                      if end - last_alert >= 3600:
+                          row["alert"] = True
+                          last_alert = end
+                      else:
+                          row["cooldown"] = True
+                  rows.append(row)
+              return rows, rejects
+
+
+          def main():
+              t0, t1 = ts(START), ts(END)
+              out(f"REPLAY {SYM}_USDT  window {START} -> {END} UTC  (= {fmt(t0, 10800)} -> {fmt(t1, 10800)} Nairobi)")
+              out("Approximation: Gate 5-minute candles and Gate-only volume and OI; 10-min move = last 2 candles; no market-cap check, no daily budget.")
+              c5, e = candles(f"{SYM}_USDT", "5m", t0 - 3 * 3600, t1 + 600)
+              out(f"5m candles: {len(c5)} rows" + (f"  [{e}]" if e else "") + (f"  first {fmt(min(c5))} last {fmt(max(c5))} UTC" if c5 else ""))
+              daily, e2 = candles(f"{SYM}_USDT", "1d", t0 - 130 * 86400, t1 + 86400)
+              out(f"daily candles: {len(daily)} rows" + (f"  [{e2}]" if e2 else ""))
+              oi, e3 = oi_series(f"{SYM}_USDT", t0 - 26 * 3600, t1 + 600)
+              out(f"OI 5m points: {len(oi)}" + (f"  first {fmt(min(oi))} last {fmt(max(oi))} UTC" if oi else "") + (f"  [{e3}]" if e3 else ""))
+              if not c5 or not daily:
+                  out("Not enough data to replay.")
+                  return
+              full_oi = bool(oi) and min(oi) <= t0 - 24 * 3600 + 900
+              out("OI covers the whole window incl. 24h look-back: " + ("YES" if full_oi else "NO - OI-based results are partial or n/a"))
+              rows, rejects = replay(c5, daily, oi, t0, t1)
+              out(f"\nEvents the scanner would have logged: {len(rows)}   | alerts (rule matched, after 60-min cooldown): {sum(1 for r in rows if r['alert'])}"
+                  f"   | x-gate rejects: {len(rejects)}")
+              byday = {}
+              for r in rows:
+                  d = fmt(r["t"], 10800)[:5]
+                  byday.setdefault(d, [0, 0])
+                  byday[d][0] += 1
+                  byday[d][1] += 1 if r["alert"] else 0
+              out("By Nairobi day (events, alerts): " + ", ".join(f"{d}: {a}, {b}" for d, (a, b) in sorted(byday.items())))
+              out("\nNairobi time   price      p10%    vm     %vs open  OI4h    OI24h   rules  result")
+              f = lambda x: "  n/a" if x is None else f"{x:6.1f}"
+              for r in rows:
+                  res = "ALERT" if r["alert"] else ("rule matched, cooldown" if r.get("cooldown") else "logged: " + (r["near"] or "-"))
+                  out(f"{fmt(r['t'], 10800)}  {r['price']:<9.6g} {r['p10']:6.2f} {r['vm']:6.1f} {r['pct_open']:8.1f}  {f(r['oi4'])}  {f(r['oi24'])}   {''.join(r['rules']) or '-':5s}  {res}")
+              if rejects:
+                  out("\nx-gate rejects (price already >20% above the day open):")
+                  for r in rejects:
+                      out(f"{fmt(r['t'], 10800)}  {r['price']:<9.6g} p10 {r['p10']:.1f}%  vm {r['vm']:.1f}  +{r['pct_open']:.0f}% above open")
+              out("\nDone.")
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+              out("REPLAY ERROR: " + traceback.format_exc())
+          finally:
+              with open("report_replay.txt", "w") as fh:
+                  fh.write("\n".join(L))
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_replay.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "replay report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
