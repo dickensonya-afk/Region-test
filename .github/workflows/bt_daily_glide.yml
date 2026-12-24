@@ -1,0 +1,301 @@
+name: bt-daily-glide
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First test day (YYYY-MM-DD)"
+        default: "2025-10-01"
+      split:
+        description: "In-sample ends / out-of-sample starts (YYYY-MM-DD)"
+        default: "2026-07-01"
+      tols:
+        description: "Touch tolerances to test, comma separated"
+        default: "0.04,0.02"
+      min_vol:
+        description: "Minimum 7-day average daily volume in USD"
+        default: "100000"
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run backtest
+        env:
+          BT_START: ${{ inputs.start }}
+          BT_SPLIT: ${{ inputs.split }}
+          BT_TOLS: ${{ inputs.tols }}
+          BT_MIN_VOL: ${{ inputs.min_vol }}
+        run: |
+          python3 - <<'PY'
+          """Backtest of the DAILY glide (10-day SMA acting as support) over all Gate USDT perpetuals + Binance spot USDT pairs.
+          For every coin-day from START: glide computed with data up to that day's close only (no lookahead); forward results are the
+          highest high / lowest low of the NEXT 7/14/30 days vs that close. Reports: report_bt.txt and bt_entries.csv. Nothing else is touched."""
+          import csv, json, math, os, re, statistics as st, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          GATE = "https://api.gateio.ws/api/v4"
+          BN = "https://data-api.binance.vision/api/v3"
+          START = os.environ.get("BT_START", "2025-10-01").strip()
+          WARM = os.environ.get("BT_WARM", "2025-07-01").strip()
+          SPLIT = os.environ.get("BT_SPLIT", "2026-07-01").strip()
+          TOLS = [float(x) for x in (os.environ.get("BT_TOLS", "0.04,0.02") or "0.04,0.02").split(",")]
+          MIN_VOL = float(os.environ.get("BT_MIN_VOL", "100000") or 100000)
+          WINDOW, SMA_N = 14, 10
+          HZ = (7, 14, 30)
+          STABLES = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "USDE", "XUSD", "BFUSD", "UST", "BUSD", "USD1", "USDT", "EURI", "GBP", "TRY", "BRL"}
+
+
+          def get(url, tries=3, timeout=40):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(2 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def day_ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
+
+
+          def dstr(t):
+              return dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d")
+
+
+          def norm(base):
+              b = base.upper()
+              for p in ("1000000", "1000", "1M"):
+                  if b.startswith(p) and len(b) > len(p):
+                      return b[len(p):]
+              return b
+
+
+          def gate_universe():
+              r = get(f"{GATE}/futures/usdt/contracts") or []
+              return {norm(c["name"][:-5]): c["name"] for c in r if c.get("name", "").endswith("_USDT") and c.get("status", "trading") == "trading"}
+
+
+          def binance_universe():
+              r = get(f"{BN}/exchangeInfo?permissions=SPOT") or {}
+              out = {}
+              for s in r.get("symbols", []):
+                  base = s.get("baseAsset", "")
+                  if s.get("quoteAsset") != "USDT" or s.get("status") != "TRADING" or base in STABLES:
+                      continue
+                  if re.search(r"(UP|DOWN|BULL|BEAR)$", base) and len(base) > 4:
+                      continue
+                  out[norm(base)] = s["symbol"]
+              return out
+
+
+          def gate_c(contract, t0, t1):
+              r = get(f"{GATE}/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": contract, "interval": "1d", "from": t0, "to": t1}))
+              try:
+                  return [(int(c["t"]), float(c["h"]), float(c["l"]), float(c["c"]), float(c.get("sum") or 0)) for c in r]
+              except Exception:
+                  return []
+
+
+          def bn_c(symbol, t0, t1):
+              r = get(f"{BN}/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1d", "startTime": t0 * 1000, "endTime": t1 * 1000, "limit": 1000}))
+              try:
+                  return [(int(c[0]) // 1000, float(c[2]), float(c[3]), float(c[4]), float(c[7])) for c in r]
+              except Exception:
+                  return []
+
+
+          def fetch(item):
+              base, (g, b), t0, t1 = item
+              cg = gate_c(g, t0, t1) if g else []
+              cb = bn_c(b, t0, t1) if b else []
+              cs = cg if len(cg) >= len(cb) else cb          # the longer history wins
+              return base, [c for c in cs if c[0] < t1 // 86400 * 86400 and c[3] > 0]    # drop today's partial candle
+
+
+          def coin_rows(cs, tol, d0):
+              """cs: [(t, high, low, close, quote_vol)] ascending. Returns per-day rows from d0 on (no lookahead in the glide)."""
+              n = len(cs)
+              hi, lo, cl, qv = [c[1] for c in cs], [c[2] for c in cs], [c[3] for c in cs], [c[4] for c in cs]
+              sma = [None] * n
+              run = 0.0
+              for i in range(n):
+                  run += cl[i]
+                  if i >= SMA_N:
+                      run -= cl[i - SMA_N]
+                  if i >= SMA_N - 1:
+                      sma[i] = run / SMA_N
+              gl, sc = [False] * n, [0] * n
+              for i in range(WINDOW + SMA_N, n):
+                  idx = range(i - WINDOW + 1, i + 1)
+                  above = sum(1 for j in idx if cl[j] >= sma[j]) / WINDOW
+                  holds = sum(1 for j in idx if lo[j] >= sma[j] * (1 - tol)) / WINDOW
+                  crosses = sum(1 for j in idx if cl[j] < sma[j] and cl[j - 1] >= sma[j - 1])
+                  touches = sum(1 for j in idx if lo[j] <= sma[j] * (1 + tol) and cl[j] > sma[j])
+                  slope = sum(1 for j in idx if sma[j] > sma[j - 1]) / WINDOW
+                  net = (cl[i] / cl[i - WINDOW + 1] - 1) * 100
+                  gl[i] = above >= 0.85 and crosses <= 2 and slope >= 0.65 and net >= 3 and touches >= 2
+                  sc[i] = round(100 * (0.35 * above + 0.25 * holds + 0.25 * slope + 0.15 * max(0, 1 - crosses / 6)))
+              rows, streak = [], 0
+              for i in range(n):
+                  streak = streak + 1 if gl[i] else 0
+                  if cs[i][0] < d0 or i < WINDOW + SMA_N or i < 6:
+                      continue
+                  v7 = sum(qv[i - 6:i + 1]) / 7
+                  if v7 < MIN_VOL:
+                      continue
+                  f = {}
+                  for h in HZ:
+                      if i + h <= n - 1:
+                          f[h] = (max(hi[i + 1:i + h + 1]) / cl[i] - 1) * 100, (min(lo[i + 1:i + h + 1]) / cl[i] - 1) * 100
+                      else:
+                          f[h] = None
+                  rows.append(dict(t=cs[i][0], gl=gl[i], entry=gl[i] and not gl[i - 1], streak=streak, score=sc[i], v7=v7, close=cl[i], f=f))
+              return rows
+
+
+          def wilson(k, n, z=1.96):
+              if n == 0:
+                  return (0.0, 0.0)
+              p = k / n
+              d = 1 + z * z / n
+              c = (p + z * z / (2 * n)) / d
+              w = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+              return (100 * max(0, c - w), 100 * min(1, c + w))
+
+
+          def stat(rows, h, label):
+              r = [x for x in rows if x["f"].get(h)]
+              n = len(r)
+              if not n:
+                  return f"  {label:44s} n=0"
+              coins = len({x["coin"] for x in r})
+              out = f"  {label:44s} n={n:6d} coins={coins:4d}"
+              for th in (30, 50, 100):
+                  k = sum(1 for x in r if x["f"][h][0] >= th)
+                  lo_, hi_ = wilson(k, n)
+                  out += f" | +{th}%: {100 * k / n:5.1f}% [{lo_:4.1f}-{hi_:4.1f}]"
+              percoin = {}
+              for x in r:
+                  percoin.setdefault(x["coin"], []).append(1 if x["f"][h][0] >= 50 else 0)
+              ca = 100 * sum(sum(v) / len(v) for v in percoin.values()) / len(percoin)
+              out += f" | coin-avg +50%: {ca:4.1f}% | median fwd high {st.median(x['f'][h][0] for x in r):+5.1f}% low {st.median(x['f'][h][1] for x in r):+5.1f}%"
+              return out
+
+
+          def report(allrows, tol, L):
+              L += ["", "#" * 100, f"TOLERANCE {tol * 100:.1f}%  (min 7-day avg volume ${MIN_VOL:,.0f})", "#" * 100]
+              sp = day_ts(SPLIT)
+              periods = [("ALL", lambda x: True), (f"IN-SAMPLE (< {SPLIT})", lambda x: x["t"] < sp), (f"OUT-OF-SAMPLE (>= {SPLIT})", lambda x: x["t"] >= sp)]
+              for h in (30, 14):
+                  for pname, pf in periods:
+                      rs = [x for x in allrows if pf(x)]
+                      L += ["", f"=== Forward {h} days | {pname}: highest high in next {h} days vs the close; [95% CI, pooled] ==="]
+                      L.append(stat(rs, h, "all liquid coin-days (baseline)"))
+                      L.append(stat([x for x in rs if not x["gl"]], h, "  not gliding"))
+                      L.append(stat([x for x in rs if x["gl"]], h, "  gliding (every gliding day)"))
+                      L.append(stat([x for x in rs if x["entry"]], h, "  glide ENTRY days (first day of a stretch)"))
+              rs = allrows
+              L += ["", "=== By streak length (gliding days, forward 30d, ALL) ==="]
+              for a, b in ((1, 3), (4, 9), (10, 20), (21, 999)):
+                  L.append(stat([x for x in rs if x["gl"] and a <= x["streak"] <= b], 30, f"streak {a}-{b if b < 999 else '+'} days"))
+              L += ["", "=== By score among gliding days (forward 30d, ALL) ==="]
+              for a, b in ((0, 89), (90, 94), (95, 100)):
+                  L.append(stat([x for x in rs if x["gl"] and a <= x["score"] <= b], 30, f"score {a}-{b}"))
+              L += ["", "=== By volume tier (7-day avg quote volume), forward 30d, ALL ==="]
+              for a, b, nm in ((MIN_VOL, 1e6, "$100k-1M"), (1e6, 1e7, "$1M-10M"), (1e7, 1e15, ">= $10M")):
+                  L.append(stat([x for x in rs if a <= x["v7"] < b], 30, f"all coin-days {nm}"))
+                  L.append(stat([x for x in rs if x["gl"] and a <= x["v7"] < b], 30, f"gliding {nm}"))
+              L += ["", "=== Month by month: glide ENTRY days vs all liquid coin-days (forward 30d reaching +50%) ==="]
+              months = sorted({dstr(x["t"])[:7] for x in rs})
+              for m in months:
+                  a = [x for x in rs if dstr(x["t"])[:7] == m and x["f"].get(30)]
+                  e = [x for x in a if x["entry"]]
+                  if a:
+                      ka = sum(1 for x in a if x["f"][30][0] >= 50)
+                      ke = sum(1 for x in e if x["f"][30][0] >= 50)
+                      L.append(f"  {m}  all: {100 * ka / len(a):5.1f}% (n={len(a):5d})   entries: {(100 * ke / len(e)) if e else 0:5.1f}% (n={len(e):4d})")
+              ent = sorted([x for x in rs if x["entry"] and x["f"].get(30) and x["f"][30][0] >= 100], key=lambda x: -x["f"][30][0])
+              L += ["", f"=== Glide ENTRIES followed by +100% within 30 days: {len(ent)} (top 30; check for stocks/ETF/anomalies yourself) ==="]
+              for x in ent[:30]:
+                  L.append(f"  {x['coin']:10s} {dstr(x['t'])}  close {x['close']:<10.5g} score {x['score']}  7d vol ${x['v7'] / 1e6:6.2f}M  fwd30 high {x['f'][30][0]:+7.0f}%  low {x['f'][30][1]:+5.0f}%")
+              lsk = [x for x in rs if x["coin"] == "LSK" and x["entry"]]
+              L += ["", "=== LSK glide entries (the coin you used as the example) ==="]
+              for x in lsk:
+                  f30 = x["f"].get(30)
+                  L.append(f"  {dstr(x['t'])}  close {x['close']:.5g} score {x['score']}  fwd30 high " + (f"{f30[0]:+.0f}% low {f30[1]:+.0f}%" if f30 else "n/a"))
+              if not lsk:
+                  L.append("  none in range")
+
+
+          def main():
+              now = int(time.time())
+              t0 = day_ts(WARM)
+              d0 = day_ts(START)
+              L = [f"DAILY GLIDE BACKTEST - run {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d %H:%M} UTC",
+                   f"Range {START} -> latest complete day; warm-up from {WARM}; window {WINDOW} days; SMA{SMA_N}; tolerances {', '.join(f'{t * 100:.0f}%' for t in TOLS)}.",
+                   "Glide at day D uses data up to D's close only. Forward numbers = highest high / lowest low of the next N days vs D's close (peaks, not tradable exits; no costs).",
+                   "CAUTIONS: survivorship bias (only coins listed today), overlapping days inflate n (see 'coins' and 'coin-avg'), stocks/ETFs not separated, multiple groups tested (compare IN-SAMPLE vs OUT-OF-SAMPLE).", ""]
+              gu, bu = gate_universe(), binance_universe()
+              items = [(b, (gu.get(b), bu.get(b)), t0, now) for b in sorted(set(gu) | set(bu))]
+              L.append(f"Universe: {len(items)} coins (Gate perps {len(gu)}, Binance spot {len(bu)}). Fetching daily candles ...")
+              with ThreadPoolExecutor(6) as pool:
+                  data = [x for x in pool.map(fetch, items) if x[1]]
+              L.append(f"Coins with candles: {len(data)}; coin-days of data: {sum(len(c) for _, c in data):,}; latest candle {dstr(max(c[-1][0] for _, c in data)) if data else '-'}")
+              entries_csv = []
+              for tol in TOLS:
+                  allrows = []
+                  for base, cs in data:
+                      for r in coin_rows(cs, tol, d0):
+                          r["coin"] = base
+                          allrows.append(r)
+                  L.append(f"[tol {tol * 100:.0f}%] liquid coin-days: {len(allrows):,}, gliding: {sum(1 for r in allrows if r['gl']):,}, entries: {sum(1 for r in allrows if r['entry']):,}")
+                  report(allrows, tol, L)
+                  for r in allrows:
+                      if r["entry"]:
+                          entries_csv.append([tol, r["coin"], dstr(r["t"]), r["close"], r["score"], round(r["v7"])] + [(round(r["f"][h][0], 1), round(r["f"][h][1], 1)) if r["f"][h] else ("", "") for h in HZ])
+              text = "\n".join(L)
+              print(text)
+              with open("report_bt.txt", "w") as f:
+                  f.write(text + "\n")
+              with open("bt_entries.csv", "w", newline="") as f:
+                  w = csv.writer(f)
+                  w.writerow(["tol", "coin", "date", "close", "score", "vol7d", "hi7", "lo7", "hi14", "lo14", "hi30", "lo30"])
+                  for r in entries_csv:
+                      w.writerow(r[:6] + [v for pair in r[6:] for v in pair])
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_bt.txt", "w") as f:
+                      f.write("BACKTEST CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_bt.txt bt_entries.csv || true
+          if ! git diff --cached --quiet; then
+            git commit -m "daily glide backtest"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
