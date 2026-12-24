@@ -1,0 +1,372 @@
+name: bt-glide-combo
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First test day (YYYY-MM-DD)"
+        default: "2025-10-01"
+      split:
+        description: "In-sample ends / out-of-sample starts (YYYY-MM-DD)"
+        default: "2026-07-01"
+      tol:
+        description: "Glide touch tolerance"
+        default: "0.04"
+      min_vol:
+        description: "Minimum 7-day average daily volume in USD"
+        default: "100000"
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run combination backtest
+        env:
+          BT_START: ${{ inputs.start }}
+          BT_SPLIT: ${{ inputs.split }}
+          BT_TOL: ${{ inputs.tol }}
+          BT_MIN_VOL: ${{ inputs.min_vol }}
+        run: |
+          python3 - <<'PY'
+          """Glide streak x volume combination test (daily glide, Gate USDT perps + Binance spot USDT). Pre-registered groups, one event per glide
+          stretch, in/out-of-sample, matched baselines, close-to-close returns, stop/target simulation. Writes report_combo.txt and combo_events.csv only."""
+          import csv, json, math, os, re, statistics as st, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          GATE = "https://api.gateio.ws/api/v4"
+          BN = "https://data-api.binance.vision/api/v3"
+          START = os.environ.get("BT_START", "2025-10-01").strip()
+          WARM = os.environ.get("BT_WARM", "2025-07-01").strip()
+          SPLIT = os.environ.get("BT_SPLIT", "2026-07-01").strip()
+          TOLS = [float(x) for x in (os.environ.get("BT_TOL", "0.04") or "0.04").split(",")]
+          MIN_VOL = float(os.environ.get("BT_MIN_VOL", "100000") or 100000)
+          WINDOW, SMA_N = 14, 10
+          HZ = (7, 14, 30)
+          STABLES = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "USDE", "XUSD", "BFUSD", "UST", "BUSD", "USD1", "USDT", "EURI", "GBP", "TRY", "BRL"}
+
+
+          def get(url, tries=3, timeout=40):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(2 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def day_ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
+
+
+          def dstr(t):
+              return dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d")
+
+
+          def norm(base):
+              b = base.upper()
+              for p in ("1000000", "1000", "1M"):
+                  if b.startswith(p) and len(b) > len(p):
+                      return b[len(p):]
+              return b
+
+
+          def gate_universe():
+              r = get(f"{GATE}/futures/usdt/contracts") or []
+              return {norm(c["name"][:-5]): c["name"] for c in r if c.get("name", "").endswith("_USDT") and c.get("status", "trading") == "trading"}
+
+
+          def binance_universe():
+              r = get(f"{BN}/exchangeInfo?permissions=SPOT") or {}
+              out = {}
+              for s in r.get("symbols", []):
+                  base = s.get("baseAsset", "")
+                  if s.get("quoteAsset") != "USDT" or s.get("status") != "TRADING" or base in STABLES:
+                      continue
+                  if re.search(r"(UP|DOWN|BULL|BEAR)$", base) and len(base) > 4:
+                      continue
+                  out[norm(base)] = s["symbol"]
+              return out
+
+
+          def gate_c(contract, t0, t1):
+              r = get(f"{GATE}/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": contract, "interval": "1d", "from": t0, "to": t1}))
+              try:
+                  return [(int(c["t"]), float(c["h"]), float(c["l"]), float(c["c"]), float(c.get("sum") or 0)) for c in r]
+              except Exception:
+                  return []
+
+
+          def bn_c(symbol, t0, t1):
+              r = get(f"{BN}/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1d", "startTime": t0 * 1000, "endTime": t1 * 1000, "limit": 1000}))
+              try:
+                  return [(int(c[0]) // 1000, float(c[2]), float(c[3]), float(c[4]), float(c[7])) for c in r]
+              except Exception:
+                  return []
+
+
+          def fetch(item):
+              base, (g, b), t0, t1 = item
+              cg = gate_c(g, t0, t1) if g else []
+              cb = bn_c(b, t0, t1) if b else []
+              cs = cg if len(cg) >= len(cb) else cb          # the longer history wins
+              return base, [c for c in cs if c[0] < t1 // 86400 * 86400 and c[3] > 0]    # drop today's partial candle
+
+
+          STREAKS = (10, 21)
+
+          STOCKS = set("""AAPL MSFT NVDA TSLA AMZN GOOGL GOOG META NFLX AMD INTC MSTR COIN HOOD PLTR BABA UBER ORCL CRM ADBE PYPL SQ SHOP SNOW DIS NKE
+          KO PEP MCD WMT COST JPM BAC GS V MA XOM CVX PFE JNJ MRNA GME AMC CRCL SPY QQQ IWM DIA GLD SLV TLT ARKK VOO VTI USO UNG EEM
+          TSM ASML AVGO MU QCOM ARM SMCI RIVN LCID NIO BA F GM T VZ LLY UNH ABBV HD LOW TGT SBUX PANW CRWD ZM RBLX DKNG SOFI AFRM UPST
+          RDDT APP TTD NOW INTU IBM CSCO BRK MRVL DELL HPQ NET DDOG MDB OKTA TWLO ROKU SPOT LYFT ABNB BKNG MARA RIOT CLSK BITF HUT CORZ IREN BMNR SBET FIG GLXY
+          XAU XAG PAXG XAUT XPT XPD WTI BRENT OIL NATGAS COPPER GOLD SILVER""".split())
+
+
+          def stock_like(base):
+              b = base.upper()
+              if b in STOCKS:
+                  return True
+              return len(b) > 3 and b.endswith("X") and b[:-1] in STOCKS      # xStocks style e.g. TSLAX
+
+
+          COST = 0.2        # percent, round trip
+          STOP, TARGET = 15.0, 30.0
+
+
+          def sim(c0, fut):
+              """fut = [(high, low, close)] for the next 30 days. Daily bars: if stop and target are both inside one bar, the STOP is assumed to hit first.
+              Stop fills exactly at the stop level (a gap through it would be worse; no open price here)."""
+              lo_stop, hi_tgt = c0 * (1 - STOP / 100), c0 * (1 + TARGET / 100)
+              A = B = None
+              for h, l, c in fut:
+                  if l <= lo_stop and B is None:
+                      B = -STOP
+                  if A is None:
+                      if l <= lo_stop:
+                          A = -STOP
+                      elif h >= hi_tgt:
+                          A = TARGET
+                  if A is not None and B is not None:
+                      break
+              last = (fut[-1][2] / c0 - 1) * 100
+              outA = A if A is not None else last
+              outB = B if B is not None else last
+              return outA - COST, outB - COST, ("T" if A == TARGET else "S" if A == -STOP else "-"), last - COST
+
+
+          def coin_rows(cs, tol, d0):
+              n = len(cs)
+              hi, lo, cl, qv = [c[1] for c in cs], [c[2] for c in cs], [c[3] for c in cs], [c[4] for c in cs]
+              sma = [None] * n
+              run = 0.0
+              for i in range(n):
+                  run += cl[i]
+                  if i >= SMA_N:
+                      run -= cl[i - SMA_N]
+                  if i >= SMA_N - 1:
+                      sma[i] = run / SMA_N
+              gl = [False] * n
+              for i in range(WINDOW + SMA_N, n):
+                  idx = range(i - WINDOW + 1, i + 1)
+                  above = sum(1 for j in idx if cl[j] >= sma[j]) / WINDOW
+                  crosses = sum(1 for j in idx if cl[j] < sma[j] and cl[j - 1] >= sma[j - 1])
+                  touches = sum(1 for j in idx if lo[j] <= sma[j] * (1 + tol) and cl[j] > sma[j])
+                  slope = sum(1 for j in idx if sma[j] > sma[j - 1]) / WINDOW
+                  net = (cl[i] / cl[i - WINDOW + 1] - 1) * 100
+                  gl[i] = above >= 0.85 and crosses <= 2 and slope >= 0.65 and net >= 3 and touches >= 2
+              rows, streak, seen = [], 0, set()
+              for i in range(n):
+                  prev = streak
+                  streak = streak + 1 if gl[i] else 0
+                  if cs[i][0] < d0 or i < WINDOW + SMA_N or i < 6:
+                      continue
+                  v7 = sum(qv[i - 6:i + 1]) / 7
+                  if v7 < MIN_VOL:
+                      continue
+                  r = dict(t=cs[i][0], gl=gl[i], streak=streak, v7=v7, close=cl[i], ev={})
+                  # event flags: first LIQUID day of this stretch with streak >= N (one event per stretch per N)
+                  start_id = i - streak + 1 if streak else None
+                  for N in STREAKS:
+                      if streak >= N and (start_id, N) not in seen:
+                          seen.add((start_id, N))
+                          r["ev"][N] = True
+                  f = None
+                  if i + 30 <= n - 1:
+                      fut = [(hi[j], lo[j], cl[j]) for j in range(i + 1, i + 31)]
+                      A_, B_, tag, last = sim(cl[i], fut)
+                      f = dict(hi30=(max(x[0] for x in fut) / cl[i] - 1) * 100, lo30=(min(x[1] for x in fut) / cl[i] - 1) * 100,
+                               A=A_, B=B_, tag=tag, r30=last, wick=any(x[0] > 3 * x[2] for x in fut),
+                               r7=(cl[i + 7] / cl[i] - 1) * 100 - COST, r14=(cl[i + 14] / cl[i] - 1) * 100 - COST,
+                               hi14=(max(hi[i + 1:i + 15]) / cl[i] - 1) * 100)
+                  r["f"] = f
+                  rows.append(r)
+              return rows
+
+
+          def wilson(k, n, z=1.96):
+              if n == 0:
+                  return (0.0, 0.0)
+              p = k / n
+              d = 1 + z * z / n
+              c = (p + z * z / (2 * n)) / d
+              w = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+              return (100 * max(0, c - w), 100 * min(1, c + w))
+
+
+          def summ(rs):
+              """Summary dict for rows that have a 30-day future."""
+              r = [x for x in rs if x["f"]]
+              n = len(r)
+              if not n:
+                  return None
+              coins = {}
+              for x in r:
+                  coins[x["coin"]] = coins.get(x["coin"], 0) + 1
+              k50 = sum(1 for x in r if x["f"]["hi30"] >= 50)
+              k100 = sum(1 for x in r if x["f"]["hi30"] >= 100)
+              A = sorted(x["f"]["A"] for x in r)
+              return dict(n=n, coins=len(coins), maxc=max(coins.values()), p50=100 * k50 / n, ci50=wilson(k50, n), p100=100 * k100 / n,
+                          r7=st.mean(x["f"]["r7"] for x in r), r14=st.mean(x["f"]["r14"] for x in r), r30=st.mean(x["f"]["r30"] for x in r),
+                          m30=st.median(x["f"]["r30"] for x in r), A=st.mean(A), Anb=(st.mean(A[:-3]) if n > 6 else float("nan")),
+                          B=st.mean(x["f"]["B"] for x in r), win=100 * sum(1 for x in r if x["f"]["tag"] == "T") / n,
+                          stop=100 * sum(1 for x in r if x["f"]["tag"] == "S") / n, wick=sum(1 for x in r if x["f"]["wick"]),
+                          dd=st.median(x["f"]["lo30"] for x in r))
+
+
+          HEAD = ("  {:46s} {:>6s} {:>5s} {:>5s} | {:>6s} {:>14s} {:>6s} | {:>6s} {:>6s} {:>6s} {:>6s} | {:>7s} {:>7s} {:>7s} | {:>5s} {:>5s} | {:>6s}")
+
+
+          def line(label, s):
+              if not s:
+                  return f"  {label:46s} n=0"
+              return (f"  {label:46s} {s['n']:6d} {s['coins']:5d} {s['maxc']:5d} | {s['p50']:5.1f}% {s['ci50'][0]:5.1f}-{s['ci50'][1]:5.1f}% {s['p100']:5.1f}% | "
+                      f"{s['r7']:+6.1f} {s['r14']:+6.1f} {s['r30']:+6.1f} {s['m30']:+6.1f} | {s['A']:+7.2f} {s['Anb']:+7.2f} {s['B']:+7.2f} | {s['win']:4.0f}% {s['stop']:4.0f}% | {s['dd']:+6.1f}")
+
+
+          TIERS = [("$100k-1M", MIN_VOL, 1e6), ("$1M-10M", 1e6, 1e7), (">= $10M", 1e7, 1e15), (">= $1M", 1e6, 1e15)]
+
+
+          def report(rows, tol, L):
+              sp = day_ts(SPLIT)
+              periods = [("ALL", lambda x: True), (f"IN-SAMPLE (< {SPLIT})", lambda x: x["t"] < sp), (f"OUT-OF-SAMPLE (>= {SPLIT})", lambda x: x["t"] >= sp)]
+              cols = HEAD.format("group", "n", "coins", "maxc", "+50%", "95% CI", "+100%", "ret7", "ret14", "ret30", "med30", "EV(A)", "EV(A-3)", "EV(B)", "tgt", "stop", "medLow")
+              L += ["", "#" * 130, f"COMBINATION TEST  glide tolerance {tol * 100:.0f}%  min 7d vol ${MIN_VOL:,.0f}  (stocks/ETFs/metals excluded)", "#" * 130,
+                    "Columns: n = events (ONE per glide stretch for streak groups; every liquid coin-day for baselines), coins = distinct coins, maxc = most events from one coin.",
+                    "  +50%/+100% = share whose 30-day PEAK reached it (peaks, not exits). ret7/14/30 = mean close-to-close % after entry, minus 0.2% round-trip cost.",
+                    f"  EV(A) = mean % per trade: enter at the close, stop -{STOP:.0f}%, take profit +{TARGET:.0f}%, otherwise exit at day 30 close, minus cost; when stop and target fall in the same daily bar the STOP is assumed first.",
+                    "  EV(A-3) = EV(A) without the 3 best trades (is it just a few lucky coins?). EV(B) = stop -15% then hold to day 30 (no target). tgt/stop = share of trades ending at target / stop.",
+                    "  medLow = median worst point in the next 30 days. A group only matters if it beats its BASELINE row (same volume tier, same period) on EV and +50% in BOTH periods."]
+              keyres = {}
+              for pname, pf in periods:
+                  L += ["", "=" * 130, f"PERIOD: {pname}", "=" * 130, cols]
+                  rs = [x for x in rows if pf(x)]
+                  for tn, a, b in TIERS:
+                      tier = [x for x in rs if a <= x["v7"] < b]
+                      base = summ(tier)
+                      L.append(line(f"BASELINE all coin-days {tn}", base))
+                      keyres[(pname[:3], tn, 0)] = base
+                      for N in STREAKS:
+                          g = [x for x in tier if x["ev"].get(N)]
+                          s = summ(g)
+                          L.append(line(f"  glide stretch reaching {N}d {tn}", s))
+                          keyres[(pname[:3], tn, N)] = s
+                      L.append("")
+              # simple pass/fail table on the pre-registered groups
+              L += ["=" * 130, "PRE-REGISTERED CHECK (necessary, not sufficient): for each group, in BOTH periods: n >= 30 events, EV(A) > baseline EV(A) and > 0, EV(A-3) > 0, +50% rate > baseline", "=" * 130]
+              for tn, _, _ in TIERS:
+                  for N in STREAKS:
+                      res = []
+                      for p in ("IN-", "OUT"):
+                          s, b = keyres.get((p, tn, N)), keyres.get((p, tn, 0))
+                          if not s or not b:
+                              res.append(f"{p}: no data")
+                              continue
+                          ok = [s["n"] >= 30, s["A"] > b["A"] and s["A"] > 0, s["Anb"] > 0, s["p50"] > b["p50"]]
+                          res.append(f"{p}: n={s['n']} EV {s['A']:+.1f} vs base {b['A']:+.1f}, EV-3 {s['Anb']:+.1f}, +50% {s['p50']:.0f}% vs {b['p50']:.0f}% -> {'PASS' if all(ok) else 'FAIL (' + ','.join(nm for nm, o in zip(('n<30', 'EV', 'EV-3', '+50%'), ok) if not o) + ')'}")
+                      L.append(f"  streak {N:>2}d {tn:9s} " + " || ".join(res))
+              # eyeball list
+              L += ["", "=" * 130, f"EVENT LIST: every stretch reaching {max(STREAKS)}d at >= $1M volume (check for bad prints: 'wick' = some day's high > 3x that day's close)", "=" * 130]
+              ev = sorted([x for x in rows if x["ev"].get(max(STREAKS)) and x["v7"] >= 1e6], key=lambda x: x["t"])
+              for x in ev:
+                  f = x["f"]
+                  L.append(f"  {x['coin']:10s} {dstr(x['t'])} vol ${x['v7'] / 1e6:6.1f}M  " + (f"fwd30 high {f['hi30']:+6.0f}% low {f['lo30']:+5.0f}%  ret30 {f['r30']:+6.1f}%  tradeA {f['A']:+6.1f}% ({f['tag']}){'  WICK' if f['wick'] else ''}" if f else "(no 30d future yet)"))
+              if not ev:
+                  L.append("  none")
+              # stocks excluded
+              L += ["", f"Excluded as stock/ETF/metal-like: {', '.join(sorted(EXCLUDED)) or 'none'}  (check this list; add any I missed and rerun)"]
+
+
+          EXCLUDED = set()
+
+
+          def main():
+              now = int(time.time())
+              t0 = day_ts(WARM)
+              d0 = day_ts(START)
+              tol = TOLS[0]
+              L = [f"GLIDE COMBINATION BACKTEST (streak x volume) - run {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d %H:%M} UTC",
+                   f"Range {START} -> latest complete day; glide tolerance {tol * 100:.0f}%, window {WINDOW}, SMA{SMA_N}; streak thresholds {STREAKS}; in/out-of-sample split {SPLIT}.",
+                   "Groups were fixed BEFORE looking at results. Survivorship bias remains (only coins listed today). No exchange fees beyond a flat 0.2%, no slippage, daily bars only.", ""]
+              gu, bu = gate_universe(), binance_universe()
+              bases = sorted(set(gu) | set(bu))
+              for b in bases:
+                  if stock_like(b):
+                      EXCLUDED.add(b)
+              items = [(b, (gu.get(b), bu.get(b)), t0, now) for b in bases if b not in EXCLUDED]
+              L.append(f"Universe: {len(bases)} coins, {len(EXCLUDED)} excluded as stock-like, {len(items)} tested. Fetching daily candles ...")
+              with ThreadPoolExecutor(6) as pool:
+                  data = [x for x in pool.map(fetch, items) if x[1]]
+              L.append(f"Coins with candles: {len(data)}; latest candle {dstr(max(c[-1][0] for _, c in data)) if data else '-'}")
+              rows = []
+              for base, cs in data:
+                  for r in coin_rows(cs, tol, d0):
+                      r["coin"] = base
+                      rows.append(r)
+              L.append(f"Liquid coin-days: {len(rows):,}; with a full 30-day future: {sum(1 for r in rows if r['f']):,}")
+              report(rows, tol, L)
+              text = "\n".join(L)
+              print(text)
+              with open("report_combo.txt", "w") as f:
+                  f.write(text + "\n")
+              with open("combo_events.csv", "w", newline="") as f:
+                  w = csv.writer(f)
+                  w.writerow(["coin", "date", "streak", "reached10", "reached21", "vol7d", "hi30", "lo30", "ret30", "tradeA", "tag"])
+                  for r in rows:
+                      if r["ev"] and r["f"]:
+                          w.writerow([r["coin"], dstr(r["t"]), r["streak"], int(bool(r["ev"].get(10))), int(bool(r["ev"].get(21))), round(r["v7"]),
+                                      round(r["f"]["hi30"], 1), round(r["f"]["lo30"], 1), round(r["f"]["r30"], 1), round(r["f"]["A"], 1), r["f"]["tag"]])
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_combo.txt", "w") as f:
+                      f.write("COMBO BACKTEST CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_combo.txt combo_events.csv || true
+          if ! git diff --cached --quiet; then
+            git commit -m "glide combination backtest"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
