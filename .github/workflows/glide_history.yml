@@ -1,0 +1,207 @@
+name: glide-history
+
+on:
+  workflow_dispatch:
+    inputs:
+      sym:
+        description: "Coin ticker (no USDT), e.g. LSK"
+        default: "LSK"
+      start:
+        description: "First day (YYYY-MM-DD)"
+        default: "2026-08-01"
+      end:
+        description: "Last day (YYYY-MM-DD)"
+        default: "2026-09-08"
+      window:
+        description: "Days examined"
+        default: "14"
+      tol:
+        description: "Touch tolerance (0.04 = 4%)"
+        default: "0.04"
+
+permissions:
+  contents: write
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run glide history
+        env:
+          GH_SYM: ${{ inputs.sym }}
+          GH_START: ${{ inputs.start }}
+          GH_END: ${{ inputs.end }}
+          GH_WINDOW: ${{ inputs.window }}
+          GH_TOL: ${{ inputs.tol }}
+        run: |
+          python3 - <<'PY'
+          """Daily glide history for one coin: for every day in a past range, the trailing-window glide score (10-day SMA acting as support).
+          Data: Gate USDT perpetual daily candles if they cover the range, else Binance spot USDT. Report: report_ghist.txt. Nothing else is touched."""
+          import json, os, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          SYM = os.environ.get("GH_SYM", "LSK").strip().upper()
+          START = os.environ.get("GH_START", "2026-08-01").strip()
+          END = os.environ.get("GH_END", "2026-09-08").strip()
+          WINDOW = int(os.environ.get("GH_WINDOW", "14") or 14)
+          TOL = float(os.environ.get("GH_TOL", "0.04") or 0.04)
+          SMA_N = 10
+
+
+          def get(url, tries=3):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(2 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def day_ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
+
+
+          def dstr(t):
+              return dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d")
+
+
+          def gate(sym, t0, t1):
+              r = get("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": f"{sym}_USDT", "interval": "1d", "from": t0, "to": t1}))
+              try:
+                  return [{"t": int(c["t"]), "o": float(c["o"]), "h": float(c["h"]), "l": float(c["l"]), "c": float(c["c"])} for c in r]
+              except Exception:
+                  return []
+
+
+          def binance(sym, t0, t1):
+              r = get("https://data-api.binance.vision/api/v3/klines?" + urllib.parse.urlencode({"symbol": f"{sym}USDT", "interval": "1d", "startTime": t0 * 1000, "endTime": t1 * 1000, "limit": 1000}))
+              try:
+                  return [{"t": int(c[0]) // 1000, "o": float(c[1]), "h": float(c[2]), "l": float(c[3]), "c": float(c[4])} for c in r]
+              except Exception:
+                  return []
+
+
+          def glide(cs, window, tol):
+              if not cs or len(cs) < window + SMA_N + 1:
+                  return None
+              closes = [c["c"] for c in cs]
+              sma = [None] * len(cs)
+              for i in range(SMA_N - 1, len(cs)):
+                  sma[i] = sum(closes[i - SMA_N + 1:i + 1]) / SMA_N
+              idx = range(len(cs) - window, len(cs))
+              above = sum(1 for i in idx if closes[i] >= sma[i]) / window
+              holds = sum(1 for i in idx if cs[i]["l"] >= sma[i] * (1 - tol)) / window
+              crosses = sum(1 for i in idx if closes[i] < sma[i] and closes[i - 1] >= sma[i - 1])
+              touches = sum(1 for i in idx if cs[i]["l"] <= sma[i] * (1 + tol) and closes[i] > sma[i])
+              slope_up = sum(1 for i in idx if sma[i] > sma[i - 1]) / window
+              net = (closes[-1] / closes[idx[0]] - 1) * 100
+              dist = (closes[-1] / sma[-1] - 1) * 100
+              tests = {"above>=85%": above >= 0.85, "crosses<=2": crosses <= 2, "slope>=65%": slope_up >= 0.65, "net>=+3%": net >= 3, "touches>=2": touches >= 2}
+              score = round(100 * (0.35 * above + 0.25 * holds + 0.25 * slope_up + 0.15 * max(0, 1 - crosses / 6)))
+              return {"sma": sma[-1], "score": score, "gliding": all(tests.values()), "net": net, "crosses": crosses, "touches": touches, "dist": dist,
+                      "above": above, "slope_up": slope_up, "failed": [k for k, v in tests.items() if not v]}
+
+
+          def stretches(rows):
+              out, cur = [], None
+              for r in rows:
+                  if r["m"] and r["m"]["gliding"]:
+                      if cur is None:
+                          cur = [r, r]
+                      else:
+                          cur[1] = r
+                  elif cur:
+                      out.append(cur); cur = None
+              if cur:
+                  out.append(cur)
+              return out
+
+
+          def analyse(cs, d0, d1):
+              rows = []
+              for i, c in enumerate(cs):
+                  if d0 <= c["t"] <= d1:
+                      rows.append({"c": c, "m": glide(cs[:i + 1], WINDOW, TOL), "i": i})
+              return rows
+
+
+          def main():
+              d0, d1 = day_ts(START), day_ts(END)
+              warm = d0 - (WINDOW + SMA_N + 15) * 86400
+              L = [f"DAILY GLIDE HISTORY - {SYM}  {START} -> {END}  (window {WINDOW} days, touch tolerance {TOL * 100:.1f}%, SMA {SMA_N})",
+                   "Each day's score uses the trailing window ending on that day's close. Gliding = >=85% closes above SMA10, <=2 down-crosses, SMA10 rising >=65% of days, net >= +3%, >=2 touches.", ""]
+              g = gate(SYM, warm, d1 + 8 * 86400)
+              src, cs = "Gate USDT perpetual", g
+              covers = bool(g) and g[0]["t"] <= warm + 2 * 86400
+              if not covers:
+                  b = binance(SYM, warm, d1 + 8 * 86400)
+                  L.append(f"Gate perpetual candles: {len(g)} rows" + (f" (start {dstr(g[0]['t'])})" if g else " (none)") + f" | Binance spot candles: {len(b)} rows" + (f" (start {dstr(b[0]['t'])})" if b else " (none)"))
+                  if b and (not g or b[0]["t"] < g[0]["t"]):
+                      src, cs = "Binance spot USDT", b
+              L.append(f"Source used: {src}, {len(cs)} daily candles" + (f" from {dstr(cs[0]['t'])} to {dstr(cs[-1]['t'])}" if cs else ""))
+              if not cs:
+                  L.append("No candles found for this coin on Gate or Binance spot.")
+              else:
+                  rows = analyse(cs, d0, d1)
+                  scored = [r for r in rows if r["m"]]
+                  L.append(f"Days in range: {len(rows)} | days with enough history to score: {len(scored)}")
+                  L += ["", "date        close       sma10       score  glide  net%    x  t  dist%   missed test(s)"]
+                  for r in rows:
+                      m, c = r["m"], r["c"]
+                      if not m:
+                          L.append(f"{dstr(c['t'])}  {c['c']:<10.5g}  (not enough history)")
+                          continue
+                      L.append(f"{dstr(c['t'])}  {c['c']:<10.5g}  {m['sma']:<10.5g}  {m['score']:4d}   {'YES' if m['gliding'] else ' - '}  {m['net']:+6.1f}  {m['crosses']}  {m['touches']:2d}  {m['dist']:+6.1f}   {','.join(m['failed'])}")
+                  sts = stretches(scored)
+                  gd = sum(1 for r in scored if r["m"]["gliding"])
+                  L += ["", f"Gliding days: {gd} of {len(scored)} scored ({(100 * gd / len(scored)) if scored else 0:.0f}%)"]
+                  if scored:
+                      best = max(scored, key=lambda r: r["m"]["score"])
+                      L.append(f"Highest score: {best['m']['score']} on {dstr(best['c']['t'])}")
+                  L.append(f"Gliding stretches: {len(sts)}")
+                  for a, b in sts:
+                      n = (b["c"]["t"] - a["c"]["t"]) // 86400 + 1
+                      after = [c for c in cs if a["c"]["t"] <= c["t"] <= b["c"]["t"] + 7 * 86400]
+                      pk = max(after, key=lambda c: c["h"])
+                      L.append(f"  {dstr(a['c']['t'])} -> {dstr(b['c']['t'])} ({n} days): close at start {a['c']['c']:.5g}, close at end {b['c']['c']:.5g}; "
+                               f"high within the stretch + 7 days {pk['h']:.5g} on {dstr(pk['t'])} ({(pk['h'] / a['c']['c'] - 1) * 100:+.0f}% vs start close)")
+                  r8 = rows[-1] if rows else None
+                  if r8 and r8["m"]:
+                      L.append(f"On the last day ({dstr(r8['c']['t'])}): score {r8['m']['score']}, gliding {'YES' if r8['m']['gliding'] else 'NO'}" + (f", missed {','.join(r8['m']['failed'])}" if r8['m']['failed'] else ""))
+              L += ["", "Note: this shows shape only. A gliding score does not say whether the coin would go on to run."]
+              text = "\n".join(L)
+              print(text)
+              with open("report_ghist.txt", "w") as f:
+                  f.write(text + "\n")
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_ghist.txt", "w") as f:
+                      f.write("CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_ghist.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "glide history report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
