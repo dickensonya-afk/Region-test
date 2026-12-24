@@ -1,0 +1,131 @@
+GLIDE COMBINATION BACKTEST (streak x volume) - run 2026-12-24 11:42 UTC
+Range 2025-10-01 -> latest complete day; glide tolerance 4%, window 14, SMA10; streak thresholds (10, 21); in/out-of-sample split 2026-07-01.
+Groups were fixed BEFORE looking at results. Survivorship bias remains (only coins listed today). No exchange fees beyond a flat 0.2%, no slippage, daily bars only.
+
+Universe: 1229 coins, 101 excluded as stock-like, 1128 tested. Fetching daily candles ...
+Coins with candles: 1128; latest candle 2026-12-23
+Liquid coin-days: 199,263; with a full 30-day future: 185,900
+
+##################################################################################################################################
+COMBINATION TEST  glide tolerance 4%  min 7d vol $100,000  (stocks/ETFs/metals excluded)
+##################################################################################################################################
+Columns: n = events (ONE per glide stretch for streak groups; every liquid coin-day for baselines), coins = distinct coins, maxc = most events from one coin.
+  +50%/+100% = share whose 30-day PEAK reached it (peaks, not exits). ret7/14/30 = mean close-to-close % after entry, minus 0.2% round-trip cost.
+  EV(A) = mean % per trade: enter at the close, stop -15%, take profit +30%, otherwise exit at day 30 close, minus cost; when stop and target fall in the same daily bar the STOP is assumed first.
+  EV(A-3) = EV(A) without the 3 best trades (is it just a few lucky coins?). EV(B) = stop -15% then hold to day 30 (no target). tgt/stop = share of trades ending at target / stop.
+  medLow = median worst point in the next 30 days. A group only matters if it beats its BASELINE row (same volume tier, same period) on EV and +50% in BOTH periods.
+
+==================================================================================================================================
+PERIOD: ALL
+==================================================================================================================================
+  group                                               n coins  maxc |   +50%         95% CI  +100% |   ret7  ret14  ret30  med30 |   EV(A) EV(A-3)   EV(B) |   tgt  stop | medLow
+  BASELINE all coin-days $100k-1M                122197   742   398 |  15.4%  15.2- 15.6%   5.6% |   -1.0   -1.8   -3.4   -8.8 |   -1.74   -1.74   -2.52 |   22%   57% |  -19.8
+    glide stretch reaching 10d $100k-1M             238   196     3 |  19.3%  14.8- 24.8%   8.0% |   -0.2   +1.3   -2.9  -12.3 |   -1.35   -1.75   -3.46 |   26%   61% |  -20.7
+    glide stretch reaching 21d $100k-1M              37    37     1 |  13.5%   5.9- 28.0%   5.4% |   +2.7   -1.3   -5.6   -0.2 |   +3.78   +1.49   -1.59 |   30%   49% |  -16.8
+
+  BASELINE all coin-days $1M-10M                  50235   627   402 |  15.3%  15.0- 15.6%   6.1% |   -2.4   -4.3   -8.4  -13.9 |   -3.70   -3.70   -5.30 |   20%   65% |  -25.1
+    glide stretch reaching 10d $1M-10M              137   117     3 |  26.3%  19.6- 34.2%  15.3% |   +1.6   +4.6   +0.1  -12.8 |   +0.09   -0.57   -2.30 |   30%   61% |  -27.8
+    glide stretch reaching 21d $1M-10M               22    21     2 |  36.4%  19.7- 57.0%  27.3% |  +18.2  +33.2  +28.3  -13.4 |   +3.21   -0.99   +6.21 |   41%   59% |  -28.6
+
+  BASELINE all coin-days >= $10M                  13468   273   419 |  13.7%  13.2- 14.3%   6.5% |   -3.1   -4.9   -7.6  -10.7 |   -3.44   -3.44   -4.39 |   16%   58% |  -23.1
+    glide stretch reaching 10d >= $10M               58    48     4 |  15.5%   8.4- 26.9%   8.6% |   +0.2   -3.2  -16.7  -19.1 |   -4.28   -6.13   -7.33 |   19%   66% |  -30.4
+    glide stretch reaching 21d >= $10M               13    12     2 |  23.1%   8.2- 50.3%   7.7% |  -24.5  -13.8  -30.3  -46.7 |   -8.06  -15.20  -14.98 |   15%   77% |  -51.7
+
+  BASELINE all coin-days >= $1M                   63703   636   419 |  14.9%  14.7- 15.2%   6.2% |   -2.5   -4.4   -8.2  -13.3 |   -3.64   -3.65   -5.11 |   19%   63% |  -24.7
+    glide stretch reaching 10d >= $1M               195   158     4 |  23.1%  17.7- 29.5%  13.3% |   +1.2   +2.3   -4.9  -13.9 |   -1.21   -1.69   -3.80 |   27%   63% |  -28.7
+    glide stretch reaching 21d >= $1M                35    32     2 |  31.4%  18.6- 48.0%  20.0% |   +2.3  +15.7   +6.5  -14.6 |   -0.98   -3.86   -1.66 |   31%   66% |  -39.4
+
+
+==================================================================================================================================
+PERIOD: IN-SAMPLE (< 2026-07-01)
+==================================================================================================================================
+  group                                               n coins  maxc |   +50%         95% CI  +100% |   ret7  ret14  ret30  med30 |   EV(A) EV(A-3)   EV(B) |   tgt  stop | medLow
+  BASELINE all coin-days $100k-1M                 78391   567   269 |  15.5%  15.2- 15.7%   5.9% |   -1.3   -2.0   -3.8   -9.1 |   -2.08   -2.08   -3.23 |   22%   58% |  -19.9
+    glide stretch reaching 10d $100k-1M             130   112     3 |  19.2%  13.4- 26.8%   7.7% |   -1.2   +1.3   -2.7  -12.8 |   -2.14   -2.89   -6.57 |   25%   63% |  -21.7
+    glide stretch reaching 21d $100k-1M              16    16     1 |  12.5%   3.5- 36.0%   6.2% |   +4.8   +0.8   -4.6   +1.8 |   +5.63   +0.05   -1.62 |   38%   50% |  -24.7
+
+  BASELINE all coin-days $1M-10M                  32911   525   273 |  15.0%  14.6- 15.4%   6.1% |   -3.1   -5.4   -9.9  -15.2 |   -4.67   -4.67   -6.76 |   19%   68% |  -26.3
+    glide stretch reaching 10d $1M-10M               76    68     2 |  27.6%  18.8- 38.6%  15.8% |   +3.4   +3.8   +6.8   -9.9 |   -0.01   -1.23   -2.04 |   30%   62% |  -23.6
+    glide stretch reaching 21d $1M-10M               16    15     2 |  37.5%  18.5- 61.4%  31.2% |  +23.0  +41.2  +25.3   -5.6 |   +1.68   -4.82   -5.82 |   38%   62% |  -40.0
+
+  BASELINE all coin-days >= $10M                   7675   190   273 |  14.1%  13.4- 14.9%   7.3% |   -3.3   -5.2  -10.2  -12.3 |   -4.36   -4.38   -6.44 |   14%   59% |  -24.6
+    glide stretch reaching 10d >= $10M               28    27     2 |  21.4%  10.2- 39.5%  14.3% |   +9.6   +3.1  -22.7  -29.7 |   -4.03   -8.09   -7.77 |   21%   64% |  -41.1
+    glide stretch reaching 21d >= $10M                5     5     1 |  20.0%   3.6- 62.4%   0.0% |  -47.4  -32.6  -40.8  -57.4 |   -6.20    +nan  -15.20 |   20%   80% |  -66.6
+
+  BASELINE all coin-days >= $1M                   40586   535   273 |  14.8%  14.5- 15.2%   6.4% |   -3.1   -5.4  -10.0  -14.8 |   -4.61   -4.61   -6.70 |   18%   66% |  -26.0
+    glide stretch reaching 10d >= $1M               104    92     3 |  26.0%  18.5- 35.1%  15.4% |   +5.0   +3.6   -1.1  -13.9 |   -1.09   -2.01   -3.58 |   28%   62% |  -30.0
+    glide stretch reaching 21d >= $1M                21    19     2 |  33.3%  17.2- 54.6%  23.8% |   +6.3  +23.6   +9.6  -15.2 |   -0.20   -5.20   -8.06 |   33%   67% |  -41.9
+
+
+==================================================================================================================================
+PERIOD: OUT-OF-SAMPLE (>= 2026-07-01)
+==================================================================================================================================
+  group                                               n coins  maxc |   +50%         95% CI  +100% |   ret7  ret14  ret30  med30 |   EV(A) EV(A-3)   EV(B) |   tgt  stop | medLow
+  BASELINE all coin-days $100k-1M                 43806   700   146 |  15.1%  14.8- 15.5%   5.2% |   -0.4   -1.2   -2.8   -8.1 |   -1.14   -1.15   -1.24 |   23%   56% |  -19.3
+    glide stretch reaching 10d $100k-1M             108   100     3 |  19.4%  13.1- 27.9%   8.3% |   +1.0   +1.3   -3.1  -10.6 |   -0.40   -1.26   +0.29 |   28%   58% |  -18.9
+    glide stretch reaching 21d $100k-1M              21    21     1 |  14.3%   5.0- 34.6%   4.8% |   +1.1   -2.8   -6.4   -0.2 |   +2.38   -2.19   -1.58 |   24%   48% |  -15.2
+
+  BASELINE all coin-days $1M-10M                  17324   431   146 |  15.8%  15.2- 16.3%   6.0% |   -1.0   -2.2   -5.5  -10.4 |   -1.86   -1.86   -2.54 |   23%   60% |  -22.5
+    glide stretch reaching 10d $1M-10M               61    57     2 |  24.6%  15.5- 36.7%  14.8% |   -0.5   +5.6   -8.2  -18.1 |   +0.22   -1.31   -2.62 |   30%   61% |  -29.3
+    glide stretch reaching 21d $1M-10M                6     6     1 |  33.3%   9.7- 70.0%  16.7% |   +5.2  +11.8  +36.1  -17.1 |   +7.30    +nan  +38.32 |   50%   50% |  -25.1
+
+  BASELINE all coin-days >= $10M                   5793   151   146 |  13.2%  12.4- 14.1%   5.3% |   -3.0   -4.5   -4.2   -8.6 |   -2.21   -2.22   -1.67 |   18%   55% |  -20.7
+    glide stretch reaching 10d >= $10M               30    27     3 |  10.0%   3.5- 25.6%   3.3% |   -8.6   -9.0  -11.2   -8.8 |   -4.51   -8.32   -6.93 |   17%   67% |  -22.8
+    glide stretch reaching 21d >= $10M                8     7     2 |  25.0%   7.1- 59.1%  12.5% |  -10.2   -2.1  -23.7  -13.4 |   -9.22  -15.20  -14.85 |   12%   75% |  -37.6
+
+  BASELINE all coin-days >= $1M                   23117   447   146 |  15.1%  14.7- 15.6%   5.9% |   -1.5   -2.8   -5.2   -9.9 |   -1.95   -1.95   -2.32 |   21%   58% |  -22.1
+    glide stretch reaching 10d >= $1M                91    82     3 |  19.8%  12.9- 29.1%  11.0% |   -3.2   +0.8   -9.2  -15.4 |   -1.34   -2.40   -4.04 |   25%   63% |  -26.4
+    glide stretch reaching 21d >= $1M                14    13     2 |  28.6%  11.7- 54.6%  14.3% |   -3.6   +3.9   +1.9  -14.5 |   -2.14  -10.85   +7.94 |   29%   64% |  -26.9
+
+==================================================================================================================================
+PRE-REGISTERED CHECK (necessary, not sufficient): for each group, in BOTH periods: n >= 30 events, EV(A) > baseline EV(A) and > 0, EV(A-3) > 0, +50% rate > baseline
+==================================================================================================================================
+  streak 10d $100k-1M  IN-: n=130 EV -2.1 vs base -2.1, EV-3 -2.9, +50% 19% vs 15% -> FAIL (EV,EV-3) || OUT: n=108 EV -0.4 vs base -1.1, EV-3 -1.3, +50% 19% vs 15% -> FAIL (EV,EV-3)
+  streak 21d $100k-1M  IN-: n=16 EV +5.6 vs base -2.1, EV-3 +0.0, +50% 12% vs 15% -> FAIL (n<30,+50%) || OUT: n=21 EV +2.4 vs base -1.1, EV-3 -2.2, +50% 14% vs 15% -> FAIL (n<30,EV-3,+50%)
+  streak 10d $1M-10M   IN-: n=76 EV -0.0 vs base -4.7, EV-3 -1.2, +50% 28% vs 15% -> FAIL (EV,EV-3) || OUT: n=61 EV +0.2 vs base -1.9, EV-3 -1.3, +50% 25% vs 16% -> FAIL (EV-3)
+  streak 21d $1M-10M   IN-: n=16 EV +1.7 vs base -4.7, EV-3 -4.8, +50% 38% vs 15% -> FAIL (n<30,EV-3) || OUT: n=6 EV +7.3 vs base -1.9, EV-3 +nan, +50% 33% vs 16% -> FAIL (n<30,EV-3)
+  streak 10d >= $10M   IN-: n=28 EV -4.0 vs base -4.4, EV-3 -8.1, +50% 21% vs 14% -> FAIL (n<30,EV,EV-3) || OUT: n=30 EV -4.5 vs base -2.2, EV-3 -8.3, +50% 10% vs 13% -> FAIL (EV,EV-3,+50%)
+  streak 21d >= $10M   IN-: n=5 EV -6.2 vs base -4.4, EV-3 +nan, +50% 20% vs 14% -> FAIL (n<30,EV,EV-3) || OUT: n=8 EV -9.2 vs base -2.2, EV-3 -15.2, +50% 25% vs 13% -> FAIL (n<30,EV,EV-3)
+  streak 10d >= $1M    IN-: n=104 EV -1.1 vs base -4.6, EV-3 -2.0, +50% 26% vs 15% -> FAIL (EV,EV-3) || OUT: n=91 EV -1.3 vs base -1.9, EV-3 -2.4, +50% 20% vs 15% -> FAIL (EV,EV-3)
+  streak 21d >= $1M    IN-: n=21 EV -0.2 vs base -4.6, EV-3 -5.2, +50% 33% vs 15% -> FAIL (n<30,EV,EV-3) || OUT: n=14 EV -2.1 vs base -1.9, EV-3 -10.9, +50% 29% vs 15% -> FAIL (n<30,EV,EV-3)
+
+==================================================================================================================================
+EVENT LIST: every stretch reaching 21d at >= $1M volume (check for bad prints: 'wick' = some day's high > 3x that day's close)
+==================================================================================================================================
+  AWE        2025-10-04 vol $   1.6M  fwd30 high     +1% low   -47%  ret30  -41.1%  tradeA  -15.2% (S)
+  H          2025-11-02 vol $  13.5M  fwd30 high    +32% low   -67%  ret30  -57.4%  tradeA  -15.2% (S)
+  CHZ        2026-01-19 vol $   3.0M  fwd30 high     +2% low   -41%  ret30  -31.4%  tradeA  -15.2% (S)
+  DUSK       2026-01-23 vol $  24.0M  fwd30 high    +38% low   -52%  ret30  -46.7%  tradeA  -15.2% (S)
+  RIVER      2026-01-28 vol $ 134.2M  fwd30 high     +9% low   -86%  ret30  -77.5%  tradeA  -15.2% (S)
+  BTR        2026-02-01 vol $  22.0M  fwd30 high    +74% low   -66%  ret30  +41.7%  tradeA  -15.2% (S)
+  KITE       2026-02-13 vol $   3.4M  fwd30 high    +37% low   -23%  ret30   -7.2%  tradeA  -15.2% (S)
+  DEXE       2026-03-15 vol $   1.1M  fwd30 high    +99% low    -4%  ret30  +90.6%  tradeA  +29.8% (T)
+  SIREN      2026-03-15 vol $   6.2M  fwd30 high   +677% low   -78%  ret30  +18.5%  tradeA  -15.2% (S)  WICK
+  JST        2026-03-18 vol $   1.2M  fwd30 high    +48% low    -5%  ret30  +17.8%  tradeA  +29.8% (T)
+  PLAY       2026-04-01 vol $   2.1M  fwd30 high   +401% low   -27%  ret30 +123.0%  tradeA  -15.2% (S)
+  TRADOOR    2026-04-02 vol $   2.9M  fwd30 high   +237% low   -78%  ret30  -76.2%  tradeA  +29.8% (T)  WICK
+  SKYAI      2026-04-15 vol $   3.8M  fwd30 high   +615% low   -42%  ret30 +180.3%  tradeA  +29.8% (T)
+  H          2026-05-06 vol $   1.8M  fwd30 high   +331% low   -17%  ret30 +193.6%  tradeA  -15.2% (S)
+  PENGU      2026-05-10 vol $   4.8M  fwd30 high     +1% low   -45%  ret30  -37.1%  tradeA  -15.2% (S)
+  XMR        2026-05-11 vol $   1.2M  fwd30 high     +1% low   -30%  ret30  -19.8%  tradeA  -15.2% (S)
+  UB         2026-05-12 vol $   5.7M  fwd30 high    +45% low   -48%  ret30  -15.2%  tradeA  +29.8% (T)
+  ZEREBRO    2026-05-13 vol $   2.2M  fwd30 high     +2% low   -42%  ret30  -20.9%  tradeA  -15.2% (S)
+  INJ        2026-05-21 vol $   3.9M  fwd30 high    +40% low   -10%  ret30   -4.0%  tradeA  +29.8% (T)
+  DEXE       2026-06-08 vol $   1.4M  fwd30 high    +38% low   -39%  ret30  +34.3%  tradeA  -15.2% (S)
+  BEAT       2026-06-12 vol $  79.5M  fwd30 high    +35% low   -79%  ret30  -63.9%  tradeA  +29.8% (T)
+  KAITO      2026-07-27 vol $  10.9M  fwd30 high     +8% low   -76%  ret30  -75.5%  tradeA  -15.2% (S)
+  PROM       2026-07-30 vol $   1.8M  fwd30 high   +321% low    -5%  ret30 +305.9%  tradeA  +29.8% (T)
+  TUT        2026-08-09 vol $  52.3M  fwd30 high    +24% low   -89%  ret30  -88.2%  tradeA  -15.2% (S)
+  BTW        2026-08-18 vol $  11.6M  fwd30 high    +84% low   -40%  ret30  +65.7%  tradeA  -15.2% (S)
+  BOME       2026-08-20 vol $   6.2M  fwd30 high    +35% low   -33%  ret30  -19.7%  tradeA  +29.8% (T)
+  PUMP       2026-08-23 vol $  21.0M  fwd30 high     +1% low   -35%  ret30  -14.4%  tradeA  -15.2% (S)
+  FF         2026-09-15 vol $   5.2M  fwd30 high    +33% low   -27%  ret30  -19.6%  tradeA  +29.8% (T)
+  VTHO       2026-09-19 vol $   3.1M  fwd30 high    +19% low   -16%  ret30  -12.2%  tradeA  -15.2% (S)
+  CVC        2026-09-21 vol $   1.5M  fwd30 high    +17% low   -24%  ret30  -14.6%  tradeA  -15.2% (S)
+  OPENAI     2026-09-29 vol $  15.4M  fwd30 high     +6% low   -14%  ret30  -12.4%  tradeA  -12.4% (-)
+  NEAR       2026-10-02 vol $  60.0M  fwd30 high    +28% low   -17%  ret30   -8.9%  tradeA  -15.2% (S)
+  BTW        2026-10-03 vol $  20.7M  fwd30 high   +165% low   -17%  ret30   -7.5%  tradeA  -15.2% (S)
+  GTC        2026-10-21 vol $  10.4M  fwd30 high    +32% low   -50%  ret30  -48.6%  tradeA  +29.8% (T)
+  ARIA       2026-11-15 vol $   7.5M  fwd30 high    +60% low   -27%  ret30  -23.3%  tradeA  -15.2% (S)
+
+Excluded as stock/ETF/metal-like: AAPL, ABBV, ABNB, ADBE, AMD, AMZN, APP, ARM, ASML, AVGO, BA, BABA, BAC, BKNG, BMNR, CLSK, COIN, CORZ, COST, CRCL, CRM, CSCO, CVX, DDOG, DELL, DIA, DIS, DKNG, EEM, F, GLD, GLXY, GME, GOOGL, GS, HD, HOOD, HUT, IBM, INTC, INTU, IREN, IWM, JNJ, JPM, KO, LLY, MARA, MCD, MDB, META, MRNA, MRVL, MSFT, MSTR, MU, NET, NFLX, NIO, NKE, NOW, NVDA, OKTA, ORCL, PANW, PAXG, PEP, PFE, PLTR, PYPL, QCOM, QQQ, RBLX, RDDT, RIVN, SBUX, SHOP, SLV, SMCI, SNOW, SOFI, SPOT, SPY, T, TLT, TSLA, TSM, TWLO, UBER, UNH, V, VOO, VZ, WMT, XAG, XAU, XAUT, XOM, XPD, XPT, ZM  (check this list; add any I missed and rerun)
