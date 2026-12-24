@@ -1,0 +1,233 @@
+name: daily-glide
+
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Scanner-log cross-check start, UTC"
+        default: "2026-12-14 00:00"
+      window:
+        description: "Days examined"
+        default: "14"
+      tol:
+        description: "Touch tolerance as a fraction (0.04 = 4%)"
+        default: "0.04"
+      min_vol:
+        description: "Minimum yesterday volume in USD"
+        default: "100000"
+
+permissions:
+  contents: write
+
+jobs:
+  glide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run daily glide screen
+        env:
+          SINCE: ${{ inputs.since }}
+          WINDOW: ${{ inputs.window }}
+          TOL: ${{ inputs.tol }}
+          MIN_VOL: ${{ inputs.min_vol }}
+        run: |
+          python3 - <<'PY'
+          """Daily glide screen over the whole Gate USDT-perpetual list plus every Binance spot USDT pair (union).
+          Glide = 10-day SMA acting as support while price moves up (same definition as the earlier glide probe, on daily candles).
+          Cross-checks each coin against what the live scanner logged. Report: report_dglide.txt. Nothing is changed anywhere."""
+          import csv, io, json, os, re, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          GATE = "https://api.gateio.ws/api/v4"
+          BN = "https://data-api.binance.vision/api/v3"
+          EVENTS_URL = "https://raw.githubusercontent.com/dickensonya-afk/Teeg/main/live/events.csv"
+          SINCE = os.environ.get("SINCE", "2026-12-14 00:00").strip()
+          WINDOW = int(os.environ.get("WINDOW", "14") or 14)
+          TOL = float(os.environ.get("TOL", "0.04") or 0.04)
+          MIN_VOL = float(os.environ.get("MIN_VOL", "100000") or 100000)
+          SMA_N = 10
+          STABLES = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "USDE", "XUSD", "BFUSD", "PAXG_", "UST", "BUSD", "USD1", "USDT", "EURI", "GBP", "TRY", "BRL"}
+
+
+          def get(url, tries=3, timeout=30):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                          return r.read()
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(2 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def jget(url):
+              raw = get(url)
+              try:
+                  return json.loads(raw) if raw else None
+              except Exception:
+                  return None
+
+
+          def norm(base):
+              b = base.upper()
+              for p in ("1000000", "1000", "1M"):
+                  if b.startswith(p) and len(b) > len(p):
+                      return b[len(p):]
+              return b
+
+
+          def gate_universe():
+              r = jget(f"{GATE}/futures/usdt/contracts") or []
+              return {norm(c["name"][:-5]): c["name"] for c in r if c.get("name", "").endswith("_USDT") and c.get("status", "trading") == "trading"}
+
+
+          def binance_universe():
+              r = jget(f"{BN}/exchangeInfo?permissions=SPOT") or {}
+              out = {}
+              for s in r.get("symbols", []):
+                  base = s.get("baseAsset", "")
+                  if s.get("quoteAsset") != "USDT" or s.get("status") != "TRADING" or base in STABLES:
+                      continue
+                  if re.search(r"(UP|DOWN|BULL|BEAR)$", base) and len(base) > 4:
+                      continue
+                  out[norm(base)] = s["symbol"]
+              return out
+
+
+          def gate_daily(contract, n=60):
+              r = jget(f"{GATE}/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": contract, "interval": "1d", "limit": n}))
+              try:
+                  return [{"t": int(c["t"]), "o": float(c["o"]), "h": float(c["h"]), "l": float(c["l"]), "c": float(c["c"]), "q": float(c.get("sum") or 0)} for c in r]
+              except Exception:
+                  return None
+
+
+          def bn_daily(symbol, n=60):
+              r = jget(f"{BN}/klines?" + urllib.parse.urlencode({"symbol": symbol, "interval": "1d", "limit": n}))
+              try:
+                  return [{"t": int(c[0]) // 1000, "o": float(c[1]), "h": float(c[2]), "l": float(c[3]), "c": float(c[4]), "q": float(c[7])} for c in r]
+              except Exception:
+                  return None
+
+
+          def glide(cs, window, tol):
+              if not cs or len(cs) < window + SMA_N + 1:
+                  return None
+              closes = [c["c"] for c in cs]
+              sma = [None] * len(cs)
+              for i in range(SMA_N - 1, len(cs)):
+                  sma[i] = sum(closes[i - SMA_N + 1:i + 1]) / SMA_N
+              idx = range(len(cs) - window, len(cs))
+              above = sum(1 for i in idx if closes[i] >= sma[i]) / window
+              holds = sum(1 for i in idx if cs[i]["l"] >= sma[i] * (1 - tol)) / window
+              crosses = sum(1 for i in idx if closes[i] < sma[i] and closes[i - 1] >= sma[i - 1])
+              touches = sum(1 for i in idx if cs[i]["l"] <= sma[i] * (1 + tol) and closes[i] > sma[i])
+              slope_up = sum(1 for i in idx if sma[i] > sma[i - 1]) / window
+              net = (closes[-1] / closes[idx[0]] - 1) * 100
+              dist = (closes[-1] / sma[-1] - 1) * 100
+              tests = {"above>=85%": above >= 0.85, "crosses<=2": crosses <= 2, "slope>=65%": slope_up >= 0.65, "net>=+3%": net >= 3, "touches>=2": touches >= 2}
+              gliding = all(tests.values())
+              score = round(100 * (0.35 * above + 0.25 * holds + 0.25 * slope_up + 0.15 * max(0, 1 - crosses / 6)))
+              failed = [k for k, v in tests.items() if not v]
+              d1 = (closes[-1] / closes[-2] - 1) * 100
+              return {"above": above, "crosses": crosses, "touches": touches, "slope_up": slope_up, "net": net, "dist": dist, "gliding": gliding,
+                      "score": score, "failed": failed, "d1": d1, "vol": cs[-2]["q"] if len(cs) > 1 else 0.0}
+
+
+          def events_by_base():
+              raw = get(EVENTS_URL)
+              out = {}
+              if not raw:
+                  return out
+              for r in csv.DictReader(io.StringIO(raw.decode("utf8", "ignore"))):
+                  if r["ts_utc"] >= SINCE:
+                      b = norm(r["sym"][:-5])
+                      d = out.setdefault(b, {"n": 0, "alerts": 0})
+                      d["n"] += 1
+                      d["alerts"] += 1 if r.get("sent") in ("1", "1.0") else 0
+              return out
+
+
+          def job(item):
+              base, (gate_c, bn_s) = item
+              cs = gate_daily(gate_c) if gate_c else None
+              src = "Gate"
+              if cs is None and bn_s:
+                  cs, src = bn_daily(bn_s), "Binance spot"
+              return base, src, glide(cs, WINDOW, TOL) if cs else None
+
+
+          def run(gate_u, bn_u, ev):
+              items = {b: (gate_u.get(b), bn_u.get(b)) for b in set(gate_u) | set(bn_u)}
+              with ThreadPoolExecutor(6) as pool:
+                  res = list(pool.map(job, sorted(items.items())))
+              rows = []
+              for base, src, m in res:
+                  if not m or m["vol"] < MIN_VOL:
+                      continue
+                  where = "G+B" if base in gate_u and base in bn_u else ("G" if base in gate_u else "B")
+                  rows.append((base, src, where, m))
+              return items, res, rows
+
+
+          def main():
+              now = dt.datetime.now(UTC)
+              L = [f"DAILY GLIDE SCREEN - run {now.strftime('%Y-%m-%d %H:%M')} UTC = {(now + dt.timedelta(hours=3)).strftime('%H:%M')} Nairobi",
+                   f"Glide = daily 10-SMA acting as support while price rises. Window {WINDOW} days, touch tolerance {TOL * 100:.1f}%, coins with yesterday volume >= ${MIN_VOL:,.0f}.",
+                   "Gliding = >=85% of closes above SMA10, <=2 closes that crossed down through it, SMA10 rising in >=65% of days, net move >= +3%, >=2 touches (low dipped to the SMA, closed back above).",
+                   "Today's daily candle is partial. 'where': G+B = Gate perp and Binance spot, G = Gate perp only, B = Binance spot only (price from Binance spot).", ""]
+              gate_u, bn_u = gate_universe(), binance_universe()
+              L.append(f"Universe: Gate USDT perpetuals {len(gate_u)} | Binance spot USDT pairs {len(bn_u)} | on both {len(set(gate_u) & set(bn_u))} | Gate only {len(set(gate_u) - set(bn_u))} | Binance spot only {len(set(bn_u) - set(gate_u))}")
+              if not gate_u and not bn_u:
+                  L.append("Could not read either exchange list.")
+              ev = events_by_base()
+              items, res, rows = run(gate_u, bn_u, ev)
+              failed_fetch = [b for b, _, m in res if m is None]
+              L.append(f"Coins screened (enough history and volume): {len(rows)} | no/short data or below volume: {len(res) - len(rows)}")
+              gl = sorted([r for r in rows if r[3]["gliding"]], key=lambda r: -r[3]["score"])
+              L.append(f"Gliding: {len(gl)} | by group: " + ", ".join(f"{w}: {sum(1 for r in gl if r[2] == w)}" for w in ("G+B", "G", "B")))
+              inlog = [r for r in gl if r[0] in ev]
+              L.append(f"Of the gliders, logged by the scanner since {SINCE} UTC: {len(inlog)}; never logged: {len(gl) - len(inlog)}")
+              fmt = lambda b, w, m: (f"  {b[:10]:10s} {w:3s} {m['score']:3d}  net{m['net']:+6.1f}%  x{m['crosses']} t{m['touches']}  d{m['dist']:+5.1f}%  1d{m['d1']:+6.1f}%  vol ${m['vol'] / 1e6:6.2f}M"
+                                     f"  log: {ev[b]['n']} ev/{ev[b]['alerts']} al" if b in ev else
+                                     f"  {b[:10]:10s} {w:3s} {m['score']:3d}  net{m['net']:+6.1f}%  x{m['crosses']} t{m['touches']}  d{m['dist']:+5.1f}%  1d{m['d1']:+6.1f}%  vol ${m['vol'] / 1e6:6.2f}M  log: -")
+              L += ["", "=== GLIDING COINS, best first  [where, score, net move, crosses down 'x', touches 't', distance above SMA now 'd', today's change '1d', yesterday volume] ==="]
+              L += [fmt(b, w, m) for b, s, w, m in gl] or ["  none"]
+              near = sorted([r for r in rows if not r[3]["gliding"] and len(r[3]["failed"]) == 1 and r[3]["score"] >= 70], key=lambda r: -r[3]["score"])[:40]
+              L += ["", "=== NEAR-GLIDERS (failed exactly one test, score >= 70; top 40) ==="]
+              L += [fmt(b, w, m) + f"   missed: {m['failed'][0]}" for b, s, w, m in near] or ["  none"]
+              L += ["", "Note: this describes shape only. Whether gliding coins go on to run is untested (that needs the retrospective backtest). Stock-like contracts are not separated."]
+              text = "\n".join(L)
+              print(text)
+              with open("report_dglide.txt", "w") as f:
+                  f.write(text + "\n")
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_dglide.txt", "w") as f:
+                      f.write("PROBE CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_dglide.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "daily glide report"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
