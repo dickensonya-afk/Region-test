@@ -26,7 +26,7 @@ jobs:
           COINS: ${{ github.event.inputs.coins }}
         run: |
           python3 - <<'PY'
-          """One-off probe: which coins are gliding their rising 10 SMA (SMA acting as support) on 1m, 5m and 1h.
+          """One-off probe: which coins are gliding their rising 10 SMA (SMA acting as support) on 1m, 5m, 15m, 1h and 4h.
           Coins = those the live scanner logged since SINCE (read from the Teeg repo). Candles = Gate USDT perpetuals. Report: report_glide.txt"""
           import csv, io, json, os, statistics as st, sys, time, traceback, urllib.request, urllib.error, urllib.parse
           import datetime as dt
@@ -38,7 +38,8 @@ jobs:
           SINCE = os.environ.get("SINCE", "2026-12-16 08:16")      # UTC, "YYYY-MM-DD HH:MM"
           COINS = [c.strip().upper() for c in os.environ.get("COINS", "").split(",") if c.strip()]
           # timeframe: (gate interval, candles to fetch, candles in the window examined, touch/hold tolerance as a fraction of price, label)
-          TF = {"1m": ("1m", 200, 120, 0.003, "last 2 h"), "5m": ("5m", 200, 72, 0.006, "last 6 h"), "1h": ("1h", 100, 24, 0.015, "last 24 h")}
+          TF = {"1m": ("1m", 200, 120, 0.003, "last 2 h"), "5m": ("5m", 200, 72, 0.006, "last 6 h"), "15m": ("15m", 200, 48, 0.008, "last 12 h"),
+                "1h": ("1h", 100, 24, 0.015, "last 24 h"), "4h": ("4h", 100, 18, 0.02, "last 3 days")}
           SMA_N = 10
 
 
@@ -136,9 +137,9 @@ jobs:
                       L.append(f"  {sym[:-5]:10s} {fmt(m)}   events {e.get('n', 0)}, alerts {e.get('alerts', 0)}, last event {eat(e['last']) if e.get('last') else '-'} Nairobi")
                   L.append("")
               L.append("=== ALL COINS (score, * = gliding) ===")
-              L.append(f"  {'coin':10s} {'1m':>28s} {'5m':>28s} {'1h':>28s}")
+              L.append(f"  {'coin':10s} " + " ".join(f"{k:>28s}" for k in TF))
               for sym, r in sorted(out, key=lambda x: -max((m['score'] for m in x[1].values() if m), default=0)):
-                  L.append(f"  {sym[:-5]:10s} {fmt(r.get('1m')):>28s} {fmt(r.get('5m')):>28s} {fmt(r.get('1h')):>28s}")
+                  L.append(f"  {sym[:-5]:10s} " + " ".join(f"{fmt(r.get(k)):>28s}" for k in TF))
               L.append("")
               both = [sym[:-5] for sym, r in out if sum(1 for k in TF if r.get(k) and r[k]['gliding']) >= 2]
               L.append("Gliding on 2+ timeframes: " + (", ".join(both) if both else "none"))
