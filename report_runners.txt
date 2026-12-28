@@ -1,42 +1,38 @@
-RUNNER AUDIT - Gate USDT perpetuals, UTC days 2026-12-14 to 2026-12-22 (today is partial)
-Scanner log: 5009 events, 1801 rejects
-Gate USDT perpetuals trading now: 1036
-Coin-days with day high >= +30% vs open: 54
-  >= +30%: 54 coin-days | ALERTED: 11 | LOGGED, not alerted: 36 | NEVER SEEN: 4 | REJECTED only: 3
-  >= +50%: 17 coin-days | ALERTED: 1 | LOGGED, not alerted: 11 | NEVER SEEN: 3 | REJECTED only: 2
-  >= +100%: 5 coin-days | LOGGED, not alerted: 3 | REJECTED only: 2
+RUNNER AUDIT - Gate USDT perpetuals, UTC days 2026-12-21 to 2026-12-28 (today is partial)
+Scanner log: 8008 events, 3459 rejects
+Gate USDT perpetuals trading now: 1028
+Coin-days with day high >= +30% vs open: 47
+  >= +30%: 47 coin-days | ALERTED: 10 | LOGGED, not alerted: 28 | NEVER SEEN: 1 | REJECTED only: 8
+  >= +50%: 11 coin-days | ALERTED: 1 | LOGGED, not alerted: 5 | REJECTED only: 5
+  >= +100%: 5 coin-days | LOGGED, not alerted: 2 | REJECTED only: 3
 
 Note: 14 Dec is partial for the scanner (it started 01:05 UTC) and there were short outages (hours with no log at all are listed below).
 Hours with no scanner log at all (UTC): 12-14 02, 12-14 03, 12-14 04, 12-14 05, 12-14 06, 12-14 07, 12-14 11, 12-15 14, 12-15 15, 12-15 16
 
 === RUNNERS >= +50% (all classes) ===
 coin           day(UTC)  open->high  day vol $M  close vs open  class
+PAPER          2026-12-26  + 208%         0.41        +67%   REJECTED only (x_gate)
+SKYAI          2026-12-22  + 182%        70.07       +148%   LOGGED, not alerted
 HOME           2026-12-21  + 167%        76.93       +112%   REJECTED only (volume_floor,x_gate)
-CLO            2026-12-16  + 134%         8.81       +115%   LOGGED, not alerted
-MIRA           2026-12-14  + 119%         7.09        +30%   LOGGED, not alerted
-NOT            2026-12-17  + 109%        34.30        +34%   REJECTED only (x_gate)
-SKYAI          2026-12-22  + 105%        31.01       +103%   LOGGED, not alerted
-FRAX           2026-12-15  +  96%         4.37        +84%   LOGGED, not alerted
-TAIKO          2026-12-14  +  96%        12.78        +26%   NEVER SEEN
-O              2026-12-14  +  91%        13.64        +84%   NEVER SEEN
-EDEN           2026-12-14  +  70%        51.55        +19%   LOGGED, not alerted
-POWER          2026-12-16  +  66%        29.27        -11%   ALERTED
-SKYAI          2026-12-20  +  64%        50.37        +51%   LOGGED, not alerted
-EDEN           2026-12-18  +  60%        19.61        +28%   LOGGED, not alerted
-AIA            2026-12-14  +  59%         3.80        +32%   LOGGED, not alerted
-RESOLV         2026-12-20  +  59%        12.54        +29%   LOGGED, not alerted
-CYS            2026-12-20  +  57%         4.30        +22%   LOGGED, not alerted
-ARK            2026-12-15  +  52%         6.67        +30%   NEVER SEEN
-MOVR           2026-12-16  +  50%         0.96        +19%   LOGGED, not alerted
+MAGMA          2026-12-27  + 145%        41.79       +131%   LOGGED, not alerted
+DIA            2026-12-23  + 141%        13.96        +81%   REJECTED only (x_gate)
+GPRO           2026-12-23  +  67%         1.36        +44%   LOGGED, not alerted
+UP             2026-12-24  +  63%         0.99        +49%   LOGGED, not alerted
+DEEPSEEK       2026-12-23  +  56%         0.46        +30%   REJECTED only (no_history)
+CATI           2026-12-25  +  54%         8.44        +21%   ALERTED
+TOWNS          2026-12-22  +  53%         0.15        +21%   REJECTED only (x_gate)
+Q              2026-12-23  +  51%         3.56         +9%   LOGGED, not alerted
 
 === WHY WERE THEY NOT LOGGED? Gate-only trigger replay on 1-minute candles (up to 40 coin-days, never seen or rejected only) ===
 (trigger = >=2% in 10 min, Gate volume >= 2x prior hour average, 10-min volume >= $100; the live scanner can only be better than this on volume)
-HOME         2026-12-21 +167% vol $76.93M  [REJECTED only (volume_floor,x_gate)]  TRIGGER FIRED 51x, first 09:51 UTC (p10 13.4%, vm 25.5x) but not logged -> check
-NOT          2026-12-17 +109% vol $34.30M  [REJECTED only (x_gate)]  TRIGGER FIRED 18x, first 02:30 UTC (p10 44.5%, vm 10475.8x) but not logged -> check
-TAIKO        2026-12-14 +96% vol $12.78M  [NEVER SEEN]  no minute data
-O            2026-12-14 +91% vol $13.64M  [NEVER SEEN]  no minute data
-ARK          2026-12-15 +52% vol $6.67M  [NEVER SEEN]  no minute data
-XUNCE        2026-12-21 +49% vol $0.16M  [REJECTED only (volume_floor,x_gate)]  TRIGGER FIRED 103x, first 01:31 UTC (p10 2.9%, vm 999.0x) but not logged -> check
-SAPIEN       2026-12-14 +44% vol $6.63M  [NEVER SEEN]  no minute data
+PAPER        2026-12-26 +208% vol $0.41M  [REJECTED only (x_gate)]  TRIGGER FIRED 71x, first 04:38 UTC (p10 5.7%, vm 9.4x) but not logged -> check
+HOME         2026-12-21 +167% vol $76.93M  [REJECTED only (volume_floor,x_gate)]  no minute data
+DIA          2026-12-23 +141% vol $13.96M  [REJECTED only (x_gate)]  TRIGGER FIRED 37x, first 06:50 UTC (p10 71.3%, vm 999.0x) but not logged -> check
+DEEPSEEK     2026-12-23 +56% vol $0.46M  [REJECTED only (no_history)]  TRIGGER FIRED 3x, first 23:27 UTC (p10 2.8%, vm 60.3x) but not logged -> check
+TOWNS        2026-12-22 +53% vol $0.15M  [REJECTED only (x_gate)]  TRIGGER FIRED 11x, first 21:41 UTC (p10 8.2%, vm 9.6x) but not logged -> check
+XUNCE        2026-12-21 +49% vol $0.16M  [REJECTED only (volume_floor,x_gate)]  no minute data
+ANDURIL      2026-12-23 +42% vol $0.03M  [REJECTED only (x_gate)]  TRIGGER FIRED 55x, first 16:26 UTC (p10 2.8%, vm 999.0x) but not logged -> check
+STRN         2026-12-26 +36% vol $0.69M  [REJECTED only (no_history)]  TRIGGER FIRED 44x, first 04:31 UTC (p10 2.1%, vm 5.7x) but not logged -> check
+TRAHK        2026-12-25 +33% vol $0.00M  [NEVER SEEN]  not watched: Gate day volume $2k < $20k
 
 Done.
