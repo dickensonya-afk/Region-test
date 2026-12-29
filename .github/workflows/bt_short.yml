@@ -373,8 +373,8 @@ jobs:
               n = len(rows)
               pk = [x[2] for x in rows]; dd = [x[3] for x in rows]
               out = [f"  labelled x-gate rejects (first one per coin-day): {n}, coins {len({x[0] for x in rows})}; median size above day open {st.median(x[1] for x in rows):.0f}%",
-                     "  AFTER the reject (25 h labelling window): share where price later rose  >=+10%: %.0f%%  >=+25%%: %.0f%%  >=+50%%: %.0f%%  >=+100%%: %.0f%%" % tuple(100 * sum(1 for v in pk if v >= th) / n for th in (10, 25, 50, 100)),
-                     "  share where price later fell >=-10%%: %.0f%%  >=-15%%: %.0f%%  >=-25%%: %.0f%%   | median peak after %+.1f%%, median low after %+.1f%%" % (*[100 * sum(1 for v in dd if v <= -th) / n for th in (10, 15, 25)], st.median(pk), st.median(dd)),
+                     "  AFTER the reject (25 h labelling window): share where price later rose  >=+10%: {:.0f}%  >=+25%: {:.0f}%  >=+50%: {:.0f}%  >=+100%: {:.0f}%".format(*[100 * sum(1 for v in pk if v >= th) / n for th in (10, 25, 50, 100)]),
+                     "  share where price later fell >=-10%: {:.0f}%  >=-15%: {:.0f}%  >=-25%: {:.0f}%   | median peak after {:+.1f}%, median low after {:+.1f}%".format(*[100 * sum(1 for v in dd if v <= -th) / n for th in (10, 15, 25)], st.median(pk), st.median(dd)),
                      f"  both a >=+15% rise AND a >=-15% fall happened in {100 * sum(1 for p, d in zip(pk, dd) if p >= 15 and d <= -15) / n:.0f}% (order unknown: this is the squeeze-or-fade ambiguity)"]
               return out
 
@@ -399,7 +399,11 @@ jobs:
                   sig += [(coin, e) for e in s]
                   base += [(coin, e) for e in b]
               L.append(f"Signals: " + ", ".join(f"X{X}: {sum(1 for _, e in sig if e['X'] == X)}" for X in XS) + f"; baseline entries: {len(base)}")
-              groups = report(sig, base, sp, L, xgate_check())
+              try:
+                  rejtxt = xgate_check()
+              except Exception as ex:
+                  rejtxt = [f"  cross-check failed: {ex!r}"]
+              groups = report(sig, base, sp, L, rejtxt)
               text = "\n".join(L)
               print(text)
               with open("report_short.txt", "w") as f:
@@ -427,7 +431,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add report_short.txt short_signals.csv || true
+          for f in report_short.txt short_signals.csv; do [ -f "$f" ] && git add "$f"; done
           if ! git diff --cached --quiet; then
             git commit -m "short backtest"
             for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
