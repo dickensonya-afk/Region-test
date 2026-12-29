@@ -1,0 +1,434 @@
+name: bt-short-extended
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First signal day (YYYY-MM-DD)"
+        default: "2025-12-01"
+      split:
+        description: "In-sample ends / out-of-sample starts (YYYY-MM-DD)"
+        default: "2026-07-01"
+      min_vol:
+        description: "Minimum 7-day average daily volume in USD"
+        default: "100000"
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run short backtest
+        env:
+          BT_START: ${{ inputs.start }}
+          BT_SPLIT: ${{ inputs.split }}
+          BT_MIN_VOL: ${{ inputs.min_vol }}
+        run: |
+          python3 - <<'PY'
+          """SHORT-THE-EXTENDED-COIN backtest on Gate USDT perpetuals (hourly candles). Signal = first hour a coin CLOSES >= X% above its UTC day open.
+          Short at that close; stop above, target below, time exit. Compared with a matched baseline (short at 12:00 UTC on any liquid coin-day).
+          Research only: writes report_short.txt and short_signals.csv. Nothing trades, nothing else is touched."""
+          import csv, json, math, os, re, statistics as st, time, traceback, urllib.request, urllib.error, urllib.parse
+          import datetime as dt
+          from concurrent.futures import ThreadPoolExecutor
+
+          UTC = dt.timezone.utc
+          UA = {"User-Agent": "Mozilla/5.0"}
+          GATE = "https://api.gateio.ws/api/v4"
+          START = os.environ.get("BT_START", "2025-12-01").strip()
+          SPLIT = os.environ.get("BT_SPLIT", "2026-07-01").strip()
+          MIN_VOL = float(os.environ.get("BT_MIN_VOL", "100000") or 100000)
+          XS = (20, 30, 50)
+          STOPS, TGTS, HOLDS = (10, 15, 25), (10, 15, 25), (24, 72)
+          COMBOS = [(s, t, h) for h in HOLDS for s in STOPS for t in TGTS]
+          FEE = 0.2                 # percent round trip
+          FUND = 0.05               # percent per 8h PAID by the short in the stressed case
+          SLIP = 2.0                # extra percentage points lost on a stopped trade in the stressed case
+          TIERS = [("all", MIN_VOL, 1e15), ("$100k-1M", MIN_VOL, 1e6), ("$1M-10M", 1e6, 1e7), (">=$10M", 1e7, 1e15)]
+
+
+          def get(url, tries=4, timeout=40, text=False):
+              for i in range(tries):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                          b = r.read()
+                          return b.decode("utf-8", "replace") if text else json.loads(b)
+                  except urllib.error.HTTPError as e:
+                      if e.code in (400, 404):
+                          return None
+                      time.sleep(3 * (i + 1))
+                  except Exception:
+                      time.sleep(2)
+              return None
+
+
+          def day_ts(s):
+              return int(dt.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=UTC).timestamp())
+
+
+          def dstr(t):
+              return dt.datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%d %H:%M")
+
+
+          STOCKS = set("""AAPL MSFT NVDA TSLA AMZN GOOGL GOOG META NFLX AMD INTC MSTR COIN HOOD PLTR BABA UBER ORCL CRM ADBE PYPL SQ SHOP SNOW DIS NKE
+          KO PEP MCD WMT COST JPM BAC GS V MA XOM CVX PFE JNJ MRNA GME AMC CRCL SPY QQQ IWM DIA GLD SLV TLT ARKK VOO VTI USO UNG EEM
+          TSM ASML AVGO MU QCOM ARM SMCI RIVN LCID NIO BA F GM T VZ LLY UNH ABBV HD LOW TGT SBUX PANW CRWD ZM RBLX DKNG SOFI AFRM UPST
+          RDDT APP TTD NOW INTU IBM CSCO BRK MRVL DELL HPQ NET DDOG MDB OKTA TWLO ROKU SPOT LYFT ABNB BKNG MARA RIOT CLSK BITF HUT CORZ IREN BMNR SBET FIG GLXY
+          XAU XAG PAXG XAUT XPT XPD WTI BRENT OIL NATGAS COPPER GOLD SILVER""".split())
+
+
+          def stock_like(base):
+              b = base.upper()
+              if b in STOCKS:
+                  return True
+              return len(b) > 3 and b.endswith("X") and b[:-1] in STOCKS      # xStocks style e.g. TSLAX
+
+
+
+
+          def norm(base):
+              b = base.upper()
+              for p in ("1000000", "1000", "1M"):
+                  if b.startswith(p) and len(b) > len(p):
+                      return b[len(p):]
+              return b
+
+
+          def gate_universe():
+              r = get(f"{GATE}/futures/usdt/contracts") or []
+              return {norm(c["name"][:-5]): c["name"] for c in r if c.get("name", "").endswith("_USDT") and c.get("status", "trading") == "trading"}
+
+
+          def wilson(k, n, z=1.96):
+              if n == 0:
+                  return (0.0, 0.0)
+              p = k / n
+              d = 1 + z * z / n
+              c = (p + z * z / (2 * n)) / d
+              w = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+              return (100 * max(0, c - w), 100 * min(1, c + w))
+
+
+
+
+          def fetch1h(item):
+              base, contract, t0, t1 = item
+              out, a = {}, t0
+              while a < t1:
+                  b = min(a + 1990 * 3600, t1)
+                  r = get(f"{GATE}/futures/usdt/candlesticks?" + urllib.parse.urlencode({"contract": contract, "interval": "1h", "from": a, "to": b}))
+                  for c in (r or []):
+                      try:
+                          out[int(c["t"])] = (float(c["o"]), float(c["h"]), float(c["l"]), float(c["c"]), float(c.get("sum") or 0))
+                      except Exception:
+                          pass
+                  a = b + 3600
+              ts = sorted(t for t in out if t + 3600 <= t1)           # drop the still-open hour
+              return base, [(t,) + out[t] for t in ts]
+
+
+          def prep(cs, d0):
+              """cs = [(t,o,h,l,c,q)] hourly. Returns (signals, baseline). Each entry is a dict of future facts for a SHORT opened at that hour's close."""
+              n = len(cs)
+              if n < 200:
+                  return [], []
+              T = [x[0] for x in cs]; O = [x[1] for x in cs]; H = [x[2] for x in cs]; L = [x[3] for x in cs]; C = [x[4] for x in cs]; Q = [x[5] for x in cs]
+              cum = [0.0]
+              for q in Q:
+                  cum.append(cum[-1] + q)
+              dayopen = {}
+              for i in range(n):
+                  d = T[i] // 86400
+                  if d not in dayopen and T[i] % 86400 == 0:
+                      dayopen[d] = O[i]
+              sig, base = [], []
+              done = set()
+              for i in range(168, n):
+                  if T[i] < d0:
+                      continue
+                  d = T[i] // 86400
+                  v7 = (cum[i + 1] - cum[i + 1 - 168]) / 7
+                  if v7 < MIN_VOL:
+                      continue
+                  do = dayopen.get(d)
+                  cands = []
+                  if do:
+                      pct = (C[i] / do - 1) * 100
+                      for X in XS:
+                          if pct >= X and (d, X) not in done:
+                              done.add((d, X))
+                              cands.append(("S", X, pct))
+                  if T[i] % 86400 == 12 * 3600 and d % 3 == 0:
+                      cands.append(("B", 0, (C[i] / do - 1) * 100 if do else 0.0))
+                  for kind, X, pct in cands:
+                      e = future(i, C, H, L, n)
+                      if e is None:
+                          continue
+                      e.update(t=T[i], v7=v7, pct=pct, X=X)
+                      (sig if kind == "S" else base).append(e)
+              return sig, base
+
+
+          def future(i, C, H, L, n):
+              """First hour (1..72) at which price is >= +10/15/25% above the entry (stop levels for a short) or <= -10/15/25% (targets), plus closes/extremes."""
+              if i + 24 > n - 1:
+                  return None
+              p0 = C[i]
+              full = i + 72 <= n - 1
+              end = min(i + 72, n - 1)
+              fs, ft = {}, {}
+              for j in range(i + 1, end + 1):
+                  k = j - i
+                  for s in STOPS:
+                      if s not in fs and H[j] >= p0 * (1 + s / 100):
+                          fs[s] = k
+                  for t in TGTS:
+                      if t not in ft and L[j] <= p0 * (1 - t / 100):
+                          ft[t] = k
+                  if len(fs) == 3 and len(ft) == 3:
+                      break
+              e = dict(fs=fs, ft=ft, c24=(p0 - C[i + 24]) / p0 * 100, c72=((p0 - C[i + 72]) / p0 * 100) if full else None,
+                       mh24=(max(H[i + 1:i + 25]) / p0 - 1) * 100, mh72=((max(H[i + 1:i + 73]) / p0 - 1) * 100) if full else None)
+              return e
+
+
+          def trade(e, s, t, h):
+              """Return (pnl_fees_only, pnl_stressed, tag) for a short; None if the horizon is not fully available. Same-bar stop and target -> STOP."""
+              if h == 72 and e["c72"] is None:
+                  return None
+              ks, kt = e["fs"].get(s), e["ft"].get(t)
+              ks = ks if ks is not None and ks <= h else None
+              kt = kt if kt is not None and kt <= h else None
+              if ks is not None and (kt is None or ks <= kt):
+                  pnl, hold, tag, stp = -float(s), ks, "S", True
+              elif kt is not None:
+                  pnl, hold, tag, stp = float(t), kt, "T", False
+              else:
+                  pnl, hold, tag, stp = (e["c24"] if h == 24 else e["c72"]), h, "-", False
+              f = pnl - FEE
+              sx = f - FUND * hold / 8 - (SLIP if stp else 0.0)
+              return f, sx, tag
+
+
+          class Acc:
+              __slots__ = ("n", "sf", "ss", "tg", "sp", "coins", "top", "worst")
+
+              def __init__(self):
+                  self.n = 0; self.sf = 0.0; self.ss = 0.0; self.tg = 0; self.sp = 0; self.coins = {}; self.top = []; self.worst = 0.0
+
+              def add(self, coin, r):
+                  f, sx, tag = r
+                  self.n += 1; self.sf += f; self.ss += sx
+                  self.tg += tag == "T"; self.sp += tag == "S"
+                  self.coins[coin] = self.coins.get(coin, 0) + 1
+                  if len(self.top) < 3:
+                      self.top.append(f); self.top.sort()
+                  elif f > self.top[0]:
+                      self.top[0] = f; self.top.sort()
+                  if sx < self.worst:
+                      self.worst = sx
+
+              def res(self):
+                  if not self.n:
+                      return None
+                  n3 = self.n - 3
+                  return dict(n=self.n, coins=len(self.coins), maxc=max(self.coins.values()), ef=self.sf / self.n, es=self.ss / self.n,
+                              e3=((self.sf - sum(self.top)) / n3) if n3 > 0 else float("nan"), tg=100 * self.tg / self.n, sp=100 * self.sp / self.n, worst=self.worst)
+
+
+          def period_of(t, sp):
+              return "IS" if t < sp else "OOS"
+
+
+          def build(groups, sp):
+              """groups: {name: [(coin, e)]} -> acc[(name, tier, period, combo)] with period in ALL/IS/OOS; tier in TIERS names."""
+              acc = {}
+              for name, items in groups.items():
+                  for coin, e in items:
+                      tiers = ["all"] + [nm for nm, a, b in TIERS[1:] if a <= e["v7"] < b]
+                      pers = ("ALL", period_of(e["t"], sp))
+                      for combo in COMBOS:
+                          r = trade(e, *combo)
+                          if r is None:
+                              continue
+                          for tn in tiers:
+                              for p in pers:
+                                  k = (name, tn, p, combo)
+                                  a = acc.get(k)
+                                  if a is None:
+                                      a = acc[k] = Acc()
+                                  a.add(coin, r)
+              return acc
+
+
+          def fmt(r):
+              if not r:
+                  return "      n=0                          "
+              return f"{r['n']:5d} {r['es']:+6.2f} {r['ef']:+6.2f} {r['e3']:+6.2f} {r['tg']:3.0f}% {r['sp']:3.0f}%"
+
+
+          def report(sig, base, sp, L, rejtxt):
+              groups = {f"X{X}": [(c, e) for c, e in sig if e["X"] == X] for X in XS}
+              groups["BASE"] = base
+              acc = build(groups, sp)
+              R = lambda name, tn, p, combo: (acc.get((name, tn, p, combo)).res() if acc.get((name, tn, p, combo)) else None)
+              L += ["", "#" * 150, "SHORT-THE-EXTENDED-COIN TEST (Gate USDT perps, hourly candles)", "#" * 150,
+                    "Signal: first hour of a UTC day that CLOSES >= X% above the day's open (that day's open must be in the data). Entry: short at that hour's close. One signal per coin per day per X.",
+                    "Baseline (BASE): short at 12:00 UTC on every third UTC day, any liquid coin, same exits, same volume tiers and periods. A signal group only matters if it beats BASE in the SAME tier/period/exit.",
+                    f"Exits: stop S% ABOVE entry, target T% BELOW, time exit after H hours at the close. Same-bar stop+target counts as STOP. Costs: fees {FEE}% round trip always.",
+                    f"  EVs = stressed: also funding PAID by the short at {FUND}%/8h for the hold, and {SLIP} extra points lost on every stopped trade. EVf = fees only (optimistic). EV-3 = EVf without the 3 best trades.",
+                    "  Columns per period: n | EVs | EVf | EV-3 | tgt% | stop%   (EV in % of entry price per trade). maxc = most signals from one coin; worst = worst single stressed trade.",
+                    "Warning: 54 exit/signal cells per tier are shown - the best-looking one will be good by luck. Trust only cells that are positive in BOTH periods, beat BASE, AND whose neighbours (nearby S/T/H) are also positive.", ""]
+              for X in XS + (0,):
+                  name = f"X{X}" if X else "BASE"
+                  title = f"signal: >= +{X}% above day open" if X else "BASELINE: random liquid coin-day at 12:00 UTC"
+                  L += ["=" * 150, f"{title}   [tier = all liquid]", "=" * 150,
+                        f"  {'exit (stop/target/hold)':26s} | {'ALL: n   EVs   EVf   EV-3  tgt stop':40s} | {'IN-SAMPLE':40s} | {'OUT-OF-SAMPLE':40s}"]
+                  for combo in COMBOS:
+                      lab = f"S{combo[0]:>2}% / T{combo[1]:>2}% / {combo[2]:>2}h"
+                      L.append(f"  {lab:26s} | " + " | ".join(fmt(R(name, "all", p, combo)) for p in ("ALL", "IS", "OOS")))
+                  a = R(name, "all", "ALL", COMBOS[0])
+                  if a:
+                      L.append(f"  coins={a['coins']}, most signals from one coin={a['maxc']}, worst stressed trade (S10/T10/24h)={a['worst']:+.1f}%")
+                  L.append("")
+              # tiers for two headline exits
+              for combo in ((15, 15, 24), (15, 25, 72)):
+                  L += ["=" * 150, f"BY VOLUME TIER, exit S{combo[0]}/T{combo[1]}/{combo[2]}h   (n | EVs | EVf | EV-3 | tgt | stop)", "=" * 150,
+                        f"  {'group':22s} | {'ALL':40s} | {'IN-SAMPLE':40s} | {'OUT-OF-SAMPLE':40s}"]
+                  for X in XS + (0,):
+                      name = f"X{X}" if X else "BASE"
+                      for tn, _, _ in TIERS:
+                          L.append(f"  {(name + ' ' + tn):22s} | " + " | ".join(fmt(R(name, tn, p, combo)) for p in ("ALL", "IS", "OOS")))
+                  L.append("")
+              # squeeze risk
+              L += ["=" * 150, "SQUEEZE RISK after entry (the tail that hurts a short): share of entries whose price went at least this far ABOVE the entry, and how often it kept falling", "=" * 150,
+                    f"  {'group':14s} {'n':>6s} | max high within 24h: >=+25% >=+50% >=+100% | within 72h: >=+25% >=+50% >=+100% | median/90th worst 24h run-up | closed lower after 24h"]
+              for name in [f"X{X}" for X in XS] + ["BASE"]:
+                  items = [e for _, e in groups[name]]
+                  if not items:
+                      continue
+                  n = len(items)
+                  i72 = [e for e in items if e["mh72"] is not None]
+                  mh = sorted(e["mh24"] for e in items)
+                  sh = lambda xs, k, th: 100 * sum(1 for e in xs if e[k] >= th) / max(1, len(xs))
+                  L.append(f"  {name:14s} {n:6d} |                       {sh(items,'mh24',25):5.1f}% {sh(items,'mh24',50):5.1f}% {sh(items,'mh24',100):6.1f}% |            {sh(i72,'mh72',25):5.1f}% {sh(i72,'mh72',50):5.1f}% {sh(i72,'mh72',100):6.1f}% |      {st.median(mh):+6.1f}% / {mh[int(0.9 * (n - 1))]:+6.1f}%        | {100 * sum(1 for e in items if e['c24'] > 0) / n:5.1f}%")
+              # pass / fail
+              L += ["", "=" * 150, "PRE-REGISTERED CHECK: cell passes only if in BOTH periods: n>=50, EVs>0, EVs > BASE EVs (same tier/exit/period), EV-3>0", "=" * 150]
+              passes, tested = [], 0
+              for X in XS:
+                  for tn, _, _ in TIERS:
+                      for combo in COMBOS:
+                          ok_all, rows = True, []
+                          for p in ("IS", "OOS"):
+                              r, b = R(f"X{X}", tn, p, combo), R("BASE", tn, p, combo)
+                              if not r or not b or r["n"] < 50 or not (r["es"] > 0 and r["es"] > b["es"] and r["e3"] > 0):
+                                  ok_all = False
+                              rows.append((r, b))
+                          tested += 1
+                          if ok_all:
+                              passes.append((rows[1][0]["es"], X, tn, combo, rows))
+              L.append(f"  cells tested: {tested}; passed: {len(passes)}  (with this many cells, a few false passes are expected even if there is no edge)")
+              for es, X, tn, combo, rows in sorted(passes, key=lambda x: -x[0])[:25]:
+                  (ri, bi), (ro, bo) = rows
+                  L.append(f"  X{X} {tn:9s} S{combo[0]}/T{combo[1]}/{combo[2]}h  IS n={ri['n']} EVs {ri['es']:+.2f} (base {bi['es']:+.2f})  OOS n={ro['n']} EVs {ro['es']:+.2f} (base {bo['es']:+.2f}) EV-3 {ro['e3']:+.2f}")
+              if not passes:
+                  L.append("  none")
+              # cross-check on the live scanner's x-gate rejects
+              L += ["", "=" * 150, "CROSS-CHECK on your own x-gate rejects (scanner logs, descriptive only; no order of stop vs target is available there)", "=" * 150]
+              L += rejtxt
+              L += ["", "Limits: only contracts listed today (delisted pump-and-dump coins missing); hourly bars hide the order of moves inside an hour; real stop fills in a squeeze are worse than modelled; funding is a flat assumption.",
+                    "Excluded as stock/ETF/metal-like: " + (", ".join(sorted(EXCLUDED)) or "none")]
+              return groups
+
+
+          EXCLUDED = set()
+
+
+          def xgate_check():
+              base = "https://raw.githubusercontent.com/dickensonya-afk/Teeg/main/live/"
+              a, b = get(base + "rejects.csv?x=1", text=True), get(base + "reject_outcomes.csv?x=1", text=True)
+              if not a or not b:
+                  return ["  could not read the scanner logs"]
+              import io
+              rej = {(r["ts_utc"], r["sym"]): r for r in csv.DictReader(io.StringIO(a)) if r.get("reason") == "x_gate"}
+              seen, rows = set(), []
+              for r in csv.DictReader(io.StringIO(b)):
+                  k = (r["ts_utc"], r["sym"])
+                  if k in rej and r.get("peak_pct_vs_price") not in ("", None) and r.get("dd_pct_vs_price") not in ("", None):
+                      day = (r["ts_utc"][:10], r["sym"])
+                      if day in seen:
+                          continue
+                      seen.add(day)
+                      try:
+                          rows.append((r["sym"], float(rej[k]["pct_above_open"]), float(r["peak_pct_vs_price"]), float(r["dd_pct_vs_price"])))
+                      except Exception:
+                          pass
+              if not rows:
+                  return ["  no labelled x-gate rejects yet"]
+              n = len(rows)
+              pk = [x[2] for x in rows]; dd = [x[3] for x in rows]
+              out = [f"  labelled x-gate rejects (first one per coin-day): {n}, coins {len({x[0] for x in rows})}; median size above day open {st.median(x[1] for x in rows):.0f}%",
+                     "  AFTER the reject (25 h labelling window): share where price later rose  >=+10%: %.0f%%  >=+25%%: %.0f%%  >=+50%%: %.0f%%  >=+100%%: %.0f%%" % tuple(100 * sum(1 for v in pk if v >= th) / n for th in (10, 25, 50, 100)),
+                     "  share where price later fell >=-10%%: %.0f%%  >=-15%%: %.0f%%  >=-25%%: %.0f%%   | median peak after %+.1f%%, median low after %+.1f%%" % (*[100 * sum(1 for v in dd if v <= -th) / n for th in (10, 15, 25)], st.median(pk), st.median(dd)),
+                     f"  both a >=+15% rise AND a >=-15% fall happened in {100 * sum(1 for p, d in zip(pk, dd) if p >= 15 and d <= -15) / n:.0f}% (order unknown: this is the squeeze-or-fade ambiguity)"]
+              return out
+
+
+          def main():
+              now = int(time.time())
+              d0 = day_ts(START)
+              sp = day_ts(SPLIT)
+              L = [f"SHORT BACKTEST - run {dt.datetime.fromtimestamp(now, UTC):%Y-%m-%d %H:%M} UTC", f"Range {START} -> now; split {SPLIT}; min 7d avg daily volume ${MIN_VOL:,.0f}", ""]
+              gu = gate_universe()
+              for b in gu:
+                  if stock_like(b):
+                      EXCLUDED.add(b)
+              items = [(b, c, d0 - 8 * 86400, now) for b, c in sorted(gu.items()) if b not in EXCLUDED]
+              L.append(f"Gate perps: {len(gu)}, excluded stock-like {len(EXCLUDED)}, fetching hourly candles for {len(items)} ...")
+              with ThreadPoolExecutor(6) as pool:
+                  data = [x for x in pool.map(fetch1h, items) if x[1]]
+              L.append(f"Coins with candles: {len(data)}; hourly candles: {sum(len(c) for _, c in data):,}")
+              sig, base = [], []
+              for coin, cs in data:
+                  s, b = prep(cs, d0)
+                  sig += [(coin, e) for e in s]
+                  base += [(coin, e) for e in b]
+              L.append(f"Signals: " + ", ".join(f"X{X}: {sum(1 for _, e in sig if e['X'] == X)}" for X in XS) + f"; baseline entries: {len(base)}")
+              groups = report(sig, base, sp, L, xgate_check())
+              text = "\n".join(L)
+              print(text)
+              with open("report_short.txt", "w") as f:
+                  f.write(text + "\n")
+              with open("short_signals.csv", "w", newline="") as f:
+                  w = csv.writer(f)
+                  w.writerow(["X", "coin", "utc_time", "pct_above_open", "vol7d", "maxhigh24_pct", "maxhigh72_pct", "short_ret24_pct", "S15T15_24h_stressed"])
+                  for coin, e in sig:
+                      r = trade(e, 15, 15, 24)
+                      w.writerow([e["X"], coin, dstr(e["t"]), round(e["pct"], 1), round(e["v7"]), round(e["mh24"], 1), "" if e["mh72"] is None else round(e["mh72"], 1), round(e["c24"], 1), round(r[1], 2) if r else ""])
+
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  tb = traceback.format_exc()
+                  print(tb)
+                  with open("report_short.txt", "w") as f:
+                      f.write("SHORT BACKTEST CRASHED\n" + tb)
+          PY
+
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add report_short.txt short_signals.csv || true
+          if ! git diff --cached --quiet; then
+            git commit -m "short backtest"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 4; done
+          fi
