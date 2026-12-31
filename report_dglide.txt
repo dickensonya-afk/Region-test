@@ -1,122 +1,100 @@
-DAILY GLIDE SCREEN - run 2026-12-30 14:30 UTC = 17:30 Nairobi
+DAILY GLIDE SCREEN - run 2026-12-31 09:25 UTC = 12:25 Nairobi
 Glide = daily 10-SMA acting as support while price rises. Window 14 days, touch tolerance 4.0%, coins with yesterday volume >= $100,000.
 Gliding = >=85% of closes above SMA10, <=2 closes that crossed down through it, SMA10 rising in >=65% of days, net move >= +3%, >=2 touches (low dipped to the SMA, closed back above).
 Today's daily candle is partial. 'where': G+B = Gate perp and Binance spot, G = Gate perp only, B = Binance spot only (price from Binance spot).
 
-Universe: Gate USDT perpetuals 1028 | Binance spot USDT pairs 531 | on both 337 | Gate only 691 | Binance spot only 194
-Coins screened (enough history and volume): 445 | no/short data or below volume: 777
-Gliding: 67 | by group: G+B: 19, G: 30, B: 18
-Of the gliders, logged by the scanner since 2026-12-14 00:00 UTC: 43; never logged: 24
+Universe: Gate USDT perpetuals 1025 | Binance spot USDT pairs 531 | on both 337 | Gate only 688 | Binance spot only 194
+Coins screened (enough history and volume): 436 | no/short data or below volume: 783
+Gliding: 45 | by group: G+B: 21, G: 14, B: 10
+Of the gliders, logged by the scanner since 2026-12-14 00:00 UTC: 34; never logged: 11
 
 === GLIDING COINS, best first  [where, score, net move, crosses down 'x', touches 't', distance above SMA now 'd', today's change '1d', yesterday volume] ===
-  AMZN       G   100  net  +6.0%  x0 t13  d +0.4%  1d  +0.0%  vol $  0.24M  log: -
-  AMZNB      B   100  net  +5.9%  x0 t13  d +0.3%  1d  +0.0%  vol $  0.10M  log: -
-  AVGO       G   100  net  +4.7%  x0 t10  d +0.7%  1d  +0.8%  vol $  5.21M  log: 2 ev/0 al
-  AVGOB      B   100  net  +4.5%  x0 t10  d +0.6%  1d  +0.7%  vol $  0.30M  log: -
-  BREV       G+B 100  net +22.4%  x0 t11  d +3.8%  1d  +4.3%  vol $  0.13M  log: 6 ev/0 al
-  BTTC       B   100  net  +5.3%  x0 t13  d +0.0%  1d  +0.0%  vol $  0.13M  log: -
-  CFG        G+B 100  net +11.6%  x0 t11  d +3.0%  1d  +0.0%  vol $  0.22M  log: 18 ev/2 al
-  PANW       G   100  net +11.2%  x0 t12  d +4.1%  1d  +2.9%  vol $  0.10M  log: 3 ev/0 al
-  PLTRB      B   100  net  +9.1%  x0 t10  d +1.8%  1d  +1.7%  vol $  0.11M  log: -
-  VVV        G   100  net +38.3%  x0 t3  d +9.1%  1d  +1.2%  vol $  9.10M  log: 31 ev/0 al
-  WIN        B   100  net +17.5%  x0 t11  d +8.3%  1d  +3.8%  vol $  0.72M  log: -
-  CC         G    98  net +34.4%  x0 t10  d+13.1%  1d  +9.8%  vol $  0.76M  log: 7 ev/0 al
-  PUMP       G+B  98  net +38.5%  x0 t7  d+11.9%  1d  +2.5%  vol $ 64.40M  log: 14 ev/0 al
-  RIVER      G    98  net +63.2%  x0 t6  d+27.2%  1d  +2.3%  vol $  5.22M  log: 96 ev/0 al
-  SPX500     G    98  net  +3.1%  x0 t14  d +0.1%  1d  +0.2%  vol $  0.16M  log: -
-  UNI        G+B  98  net +20.7%  x0 t12  d +6.9%  1d  +6.5%  vol $ 78.53M  log: 8 ev/0 al
-  XMR        G    98  net  +9.9%  x0 t14  d +0.8%  1d  -0.7%  vol $  1.20M  log: 2 ev/0 al
-  CRWV       G    96  net +14.2%  x0 t8  d +1.4%  1d  +1.0%  vol $  2.44M  log: 16 ev/0 al
-  CRWVB      B    96  net +14.6%  x0 t8  d +1.6%  1d  +1.3%  vol $  0.48M  log: -
-  LIGHT      G    96  net +15.4%  x0 t13  d +2.3%  1d  -3.0%  vol $  0.17M  log: 15 ev/0 al
-  BARD       G+B  95  net +30.2%  x1 t7  d+15.8%  1d  -0.5%  vol $  1.08M  log: 32 ev/1 al
-  LDO        G+B  95  net +11.3%  x0 t11  d +5.0%  1d  +3.9%  vol $  0.12M  log: 8 ev/0 al
-  PLTR       G    95  net  +8.9%  x1 t9  d +1.7%  1d  +1.6%  vol $  2.13M  log: 2 ev/0 al
-  XPT        G    95  net  +4.7%  x0 t14  d +1.2%  1d  +0.1%  vol $  0.51M  log: -
-  CRML       G    94  net +82.3%  x0 t5  d+30.9%  1d  -1.9%  vol $  0.79M  log: 45 ev/0 al
-  MON        G+B  93  net +19.2%  x1 t10  d +8.7%  1d  +4.3%  vol $  0.34M  log: 31 ev/0 al
-  RUNE       G+B  93  net +13.2%  x0 t13  d +4.2%  1d  +4.4%  vol $  0.40M  log: 5 ev/0 al
-  APP        G    92  net +10.8%  x1 t8  d -0.2%  1d  +1.3%  vol $  0.14M  log: 3 ev/0 al
-  NFLX       G    92  net  +3.2%  x1 t11  d -2.1%  1d  -0.1%  vol $  0.12M  log: -
-  ZBT        G+B  92  net  +8.3%  x1 t9  d -0.7%  1d  +0.6%  vol $  0.98M  log: -
-  ANT        G    91  net +12.4%  x1 t7  d +0.6%  1d  +1.8%  vol $ 72.59M  log: 10 ev/0 al
-  ANTB       B    91  net +12.4%  x1 t7  d +0.6%  1d  +1.8%  vol $ 11.61M  log: -
-  BANK       G+B  91  net +29.1%  x1 t8  d+11.9%  1d -14.5%  vol $ 15.25M  log: 38 ev/2 al
-  BLUAI      G    91  net +12.5%  x1 t12  d -0.5%  1d  +0.0%  vol $  0.14M  log: 31 ev/1 al
-  CATI       G+B  91  net +27.4%  x0 t8  d +2.4%  1d  +4.2%  vol $  0.58M  log: 48 ev/2 al
-  CYPH       G    90  net +73.8%  x1 t3  d+32.2%  1d +10.2%  vol $  0.59M  log: 33 ev/0 al
-  CYPHB      B    90  net +75.0%  x1 t3  d+32.1%  1d  +9.4%  vol $  0.12M  log: -
-  ETH        G+B  90  net +10.7%  x1 t11  d +2.2%  1d  +3.5%  vol $2978.89M  log: 6 ev/0 al
-  SHAZB      B    90  net  +4.8%  x1 t8  d +1.0%  1d  +4.3%  vol $  0.27M  log: -
-  SPX        G    90  net +14.8%  x0 t12  d +1.9%  1d  +1.9%  vol $  0.40M  log: 10 ev/0 al
-  WBETH      B    90  net +10.6%  x1 t12  d +2.1%  1d  +3.3%  vol $  0.63M  log: -
-  NVDA       G    89  net  +4.0%  x1 t9  d -0.4%  1d  +0.0%  vol $ 22.27M  log: 2 ev/0 al
-  NVDAB      B    89  net  +4.0%  x1 t9  d -0.4%  1d  +0.1%  vol $ 15.09M  log: -
-  PLAY       G    88  net +64.6%  x0 t6  d+20.7%  1d -15.5%  vol $  2.22M  log: 47 ev/5 al
-  BNCB       B    87  net +12.2%  x1 t6  d -1.7%  1d  +2.9%  vol $  1.25M  log: -
-  GOOGL      G    87  net  +3.1%  x1 t11  d -1.9%  1d  -0.1%  vol $  7.58M  log: -
-  IRYS       G    87  net  +7.8%  x1 t9  d +0.5%  1d  +1.2%  vol $  0.17M  log: 12 ev/0 al
-  AAVE       G+B  86  net  +4.5%  x2 t11  d +1.9%  1d  +5.7%  vol $ 36.12M  log: 2 ev/0 al
-  BEAT       G    85  net +17.3%  x1 t12  d+13.6%  1d +16.2%  vol $  2.15M  log: 18 ev/0 al
-  BMNR       G    85  net +10.7%  x1 t8  d -0.5%  1d  +3.6%  vol $  0.57M  log: 16 ev/0 al
-  BMNRB      B    85  net +11.0%  x1 t8  d -0.3%  1d  +3.8%  vol $  1.37M  log: -
-  GOOGLB     B    85  net  +3.1%  x1 t11  d -1.9%  1d  -0.0%  vol $  2.90M  log: -
-  GWEI       G    85  net +44.8%  x2 t4  d -5.9%  1d -14.9%  vol $  0.51M  log: 48 ev/0 al
-  HYPE       G+B  85  net  +5.3%  x1 t11  d -3.1%  1d  +1.8%  vol $150.27M  log: 3 ev/0 al
-  AERO       G+B  84  net +15.4%  x1 t9  d +2.3%  1d  +6.6%  vol $  0.20M  log: 8 ev/0 al
-  BASED      G    84  net +12.1%  x1 t7  d +5.2%  1d  +3.2%  vol $  3.22M  log: 38 ev/0 al
-  BROCCOLI71 B    84  net +27.8%  x1 t8  d +6.1%  1d  +4.3%  vol $  0.44M  log: -
-  NVDL       G    84  net  +5.0%  x1 t8  d -3.0%  1d  +0.4%  vol $  0.15M  log: 15 ev/0 al
-  STRK       G+B  84  net +71.1%  x1 t5  d+17.8%  1d +19.1%  vol $ 10.61M  log: 60 ev/0 al
-  BNSOL      B    82  net  +8.6%  x1 t12  d +1.1%  1d  +2.2%  vol $  0.17M  log: -
-  MRNA       G    82  net  +4.1%  x1 t13  d +2.9%  1d  +1.6%  vol $  0.18M  log: 6 ev/0 al
-  MRNAB      B    82  net  +4.1%  x1 t13  d +2.7%  1d  +1.4%  vol $  0.41M  log: -
-  SOL        G+B  82  net  +8.0%  x1 t12  d +1.0%  1d  +2.1%  vol $186.86M  log: 4 ev/0 al
-  ALGO       G+B  81  net +15.5%  x2 t11  d +9.1%  1d  +4.0%  vol $  0.94M  log: 23 ev/0 al
-  PIXEL      G+B  81  net  +8.4%  x2 t12  d +2.6%  1d  +3.5%  vol $  0.11M  log: 15 ev/1 al
-  IREN       G    78  net +12.9%  x1 t10  d +6.2%  1d  +2.7%  vol $  2.84M  log: 17 ev/0 al
-  IRENB      B    78  net +12.9%  x1 t10  d +6.2%  1d  +2.6%  vol $  0.62M  log: -
+  CFG        G+B 100  net +10.8%  x0 t11  d +0.9%  1d  -2.0%  vol $  0.16M  log: 18 ev/2 al
+  COW        G+B 100  net +37.5%  x0 t5  d+13.9%  1d  +2.1%  vol $  0.95M  log: 16 ev/0 al
+  CRWDB      B   100  net  +8.8%  x0 t11  d +6.3%  1d  +1.4%  vol $  0.15M  log: -
+  JST        G+B 100  net +11.0%  x0 t12  d +3.4%  1d  -4.2%  vol $  0.21M  log: -
+  PANW       G   100  net  +9.1%  x0 t11  d +5.6%  1d  +1.6%  vol $  0.38M  log: 4 ev/0 al
+  PAPER      G   100  net+625.0%  x0 t2  d+177.4%  1d  +2.9%  vol $  3.05M  log: 48 ev/0 al
+  PLTRB      B   100  net  +4.6%  x0 t10  d +3.0%  1d  +0.7%  vol $  0.21M  log: -
+  VVV        G   100  net +29.6%  x0 t3  d +8.1%  1d  +0.4%  vol $ 10.38M  log: 33 ev/0 al
+  WIN        B   100  net +27.8%  x0 t10  d+16.7%  1d +10.2%  vol $  0.83M  log: -
+  BTTC       B    98  net  +5.3%  x0 t12  d +0.0%  1d  +0.0%  vol $  0.23M  log: -
+  CC         G    98  net +34.9%  x0 t9  d+15.5%  1d  +6.0%  vol $  0.51M  log: 9 ev/0 al
+  CRML       G    98  net +61.5%  x0 t5  d+19.3%  1d  +6.8%  vol $  0.19M  log: 48 ev/0 al
+  PUMP       G+B  98  net +31.2%  x0 t6  d+11.6%  1d  +3.3%  vol $ 45.00M  log: 18 ev/0 al
+  RIVER      G    98  net +27.3%  x0 t5  d +9.4%  1d  -8.8%  vol $  4.41M  log: 98 ev/0 al
+  UNI        G+B  98  net +12.8%  x0 t11  d +7.5%  1d  +0.1%  vol $ 69.44M  log: 10 ev/0 al
+  XMR        G    98  net +11.5%  x0 t14  d +1.9%  1d  +0.8%  vol $  1.25M  log: 2 ev/0 al
+  XPT        G    96  net  +8.8%  x0 t14  d +4.4%  1d  +4.9%  vol $  0.24M  log: 1 ev/0 al
+  BARD       G+B  95  net +31.6%  x1 t7  d+14.4%  1d  +0.9%  vol $  0.71M  log: 35 ev/1 al
+  LDO        G+B  95  net  +5.5%  x0 t11  d +4.0%  1d  +1.2%  vol $  0.30M  log: 8 ev/0 al
+  PLTR       G    95  net  +4.6%  x1 t9  d +3.0%  1d  +0.7%  vol $  4.60M  log: 3 ev/0 al
+  BANK       G+B  93  net +27.8%  x1 t8  d +2.6%  1d  -5.2%  vol $  2.21M  log: 41 ev/2 al
+  ETH        G+B  93  net  +7.5%  x1 t11  d +3.7%  1d  +2.1%  vol $3442.64M  log: 6 ev/0 al
+  MON        G+B  93  net  +3.1%  x1 t10  d +4.7%  1d  +0.8%  vol $  0.48M  log: 36 ev/0 al
+  WBETH      B    93  net  +8.0%  x1 t12  d +4.0%  1d  +2.4%  vol $  0.35M  log: -
+  PLAY       G    92  net +41.8%  x0 t7  d +3.0%  1d  -0.4%  vol $  0.83M  log: 51 ev/5 al
+  BROCCOLI71 B    90  net +29.1%  x1 t9  d +7.4%  1d  +4.1%  vol $  0.41M  log: -
+  CYPH       G    90  net +97.2%  x1 t3  d+40.5%  1d  +0.1%  vol $  1.92M  log: 37 ev/0 al
+  CYPHB      B    90  net+103.0%  x1 t3  d+43.5%  1d  +0.3%  vol $  0.68M  log: -
+  RUNE       G+B  90  net  +7.2%  x1 t12  d -0.7%  1d  -3.9%  vol $  0.32M  log: 7 ev/0 al
+  STRK       G+B  90  net +76.9%  x1 t5  d+25.3%  1d  +6.4%  vol $ 16.80M  log: 66 ev/0 al
+  BANANA     G+B  89  net +61.3%  x1 t10  d+32.7%  1d  -7.1%  vol $ 21.21M  log: 18 ev/1 al
+  BNSOL      B    88  net  +5.1%  x1 t13  d +0.6%  1d  +0.3%  vol $  0.14M  log: -
+  SOL        G+B  88  net  +4.6%  x1 t13  d +0.3%  1d  +0.0%  vol $236.21M  log: 4 ev/0 al
+  BEAT       G    87  net +21.9%  x1 t11  d+13.7%  1d  -5.4%  vol $  3.83M  log: 18 ev/0 al
+  GWEI       G    87  net +35.3%  x1 t4  d -7.9%  1d  -1.7%  vol $  0.54M  log: 51 ev/0 al
+  ZIL        B    87  net +16.9%  x1 t3  d +0.9%  1d  -0.7%  vol $  0.75M  log: 1 ev/0 al
+  MRNA       G    86  net  +9.9%  x1 t13  d +5.7%  1d  +1.6%  vol $  0.19M  log: 8 ev/0 al
+  MRNAB      B    86  net  +9.9%  x1 t12  d +5.7%  1d  +1.7%  vol $  0.19M  log: -
+  BNB        G+B  85  net  +6.8%  x2 t12  d +2.1%  1d  +2.1%  vol $ 36.95M  log: -
+  HYPE       G+B  85  net  +4.4%  x1 t11  d +1.3%  1d  +4.8%  vol $146.89M  log: 3 ev/0 al
+  AERO       G+B  84  net +15.0%  x1 t9  d +6.6%  1d  +6.1%  vol $  0.22M  log: 11 ev/0 al
+  HOME       G+B  84  net+249.9%  x1 t3  d +6.5%  1d -18.5%  vol $ 89.60M  log: 77 ev/3 al
+  MEME       G+B  84  net +10.0%  x1 t13  d +3.1%  1d  -1.0%  vol $  1.33M  log: 17 ev/4 al
+  ALGO       G+B  83  net +11.9%  x2 t10  d +6.2%  1d  -0.3%  vol $  1.56M  log: 25 ev/0 al
+  CATI       G+B  82  net +14.9%  x1 t6  d -6.9%  1d  -2.5%  vol $  0.56M  log: 49 ev/2 al
 
 === NEAR-GLIDERS (failed exactly one test, score >= 70; top 40) ===
-  SPY        G    98  net  +2.9%  x0 t14  d +0.1%  1d  +0.1%  vol $  6.70M  log: -   missed: net>=+3%
-  SPYB       B    98  net  +2.9%  x0 t14  d +0.1%  1d  +0.1%  vol $  0.18M  log: -   missed: net>=+3%
-  TBT        G    98  net  +2.6%  x0 t14  d +1.4%  1d  +1.0%  vol $  0.12M  log: -   missed: net>=+3%
-  TRX        G+B  95  net  +2.7%  x1 t13  d +0.4%  1d  -0.2%  vol $  5.64M  log: -   missed: net>=+3%
-  META       G    92  net  +2.3%  x1 t11  d -1.6%  1d  -0.5%  vol $  2.42M  log: 1 ev/0 al   missed: net>=+3%
-  METAB      B    92  net  +2.4%  x1 t11  d -1.5%  1d  -0.4%  vol $  0.20M  log: -   missed: net>=+3%
-  TAO        G+B  90  net  -1.1%  x1 t11  d -8.7%  1d -11.1%  vol $  9.70M  log: 7 ev/0 al   missed: net>=+3%
-  DELL       G    88  net  +8.6%  x1 t8  d -0.0%  1d  +1.4%  vol $  0.83M  log: 5 ev/0 al   missed: above>=85%
-  SMCI       G    88  net  +8.1%  x1 t5  d -1.1%  1d  +1.2%  vol $  0.11M  log: 5 ev/0 al   missed: above>=85%
-  BANANA     G+B  85  net +88.8%  x1 t10  d+58.2%  1d +27.2%  vol $  2.06M  log: 15 ev/1 al   missed: above>=85%
-  FARTCOIN   G    85  net  +0.2%  x1 t8  d +2.5%  1d  +2.0%  vol $  3.09M  log: 11 ev/0 al   missed: net>=+3%
-  HYUNDAI    G    85  net +19.0%  x1 t5  d -0.5%  1d  +0.9%  vol $  0.23M  log: 7 ev/0 al   missed: above>=85%
-  MSFT       G    85  net  +4.5%  x1 t11  d -0.4%  1d  -0.0%  vol $  1.39M  log: -   missed: above>=85%
-  SPK        G+B  85  net  +9.1%  x1 t6  d +4.6%  1d  +5.3%  vol $  0.18M  log: 7 ev/0 al   missed: above>=85%
-  TSLAB      B    85  net  +3.6%  x1 t8  d -0.9%  1d  +1.0%  vol $  0.72M  log: -   missed: above>=85%
-  VIRTUAL    G+B  85  net +15.0%  x1 t8  d -0.5%  1d  +2.0%  vol $  2.90M  log: 6 ev/0 al   missed: above>=85%
-  ZIL        B    85  net +19.9%  x1 t2  d -1.1%  1d  +2.9%  vol $  0.93M  log: 1 ev/0 al   missed: above>=85%
-  BE         G    84  net  +3.5%  x2 t7  d +0.4%  1d  +2.2%  vol $  1.66M  log: 8 ev/0 al   missed: above>=85%
-  BEB        B    84  net  +3.6%  x2 t7  d +0.5%  1d  +2.2%  vol $  0.26M  log: -   missed: above>=85%
-  FRAX       G+B  84  net -19.5%  x1 t4  d-26.0%  1d  -7.0%  vol $  6.22M  log: 84 ev/6 al   missed: net>=+3%
-  OPENAI     G    84  net  +7.8%  x1 t8  d -3.7%  1d  -0.2%  vol $  0.47M  log: 3 ev/0 al   missed: above>=85%
-  AAPL       G    83  net  +3.5%  x1 t11  d -0.5%  1d  -0.3%  vol $  6.42M  log: -   missed: above>=85%
-  AAPLB      B    83  net  +3.6%  x1 t11  d -0.4%  1d  -0.2%  vol $  0.35M  log: -   missed: above>=85%
-  ALT        G+B  83  net  +5.6%  x1 t10  d +0.2%  1d  +2.9%  vol $  0.22M  log: 2 ev/0 al   missed: above>=85%
-  ENA        G+B  83  net  +8.2%  x1 t6  d +0.0%  1d  +7.3%  vol $  4.05M  log: 19 ev/0 al   missed: above>=85%
-  AR         G+B  82  net +14.7%  x1 t9  d +6.5%  1d  +7.0%  vol $  0.11M  log: 10 ev/0 al   missed: above>=85%
-  CT         G    82  net  +5.7%  x2 t11  d +0.3%  1d  -0.9%  vol $  0.27M  log: 5 ev/0 al   missed: above>=85%
-  TQQQB      B    82  net  +7.0%  x2 t7  d -0.3%  1d  +1.3%  vol $  0.66M  log: -   missed: above>=85%
-  TQQQX      G    82  net  +7.0%  x2 t7  d -0.2%  1d  +1.3%  vol $  0.38M  log: 1 ev/0 al   missed: above>=85%
-  TSLA       G    82  net  +3.7%  x1 t7  d -0.8%  1d  +1.1%  vol $  3.26M  log: 4 ev/0 al   missed: above>=85%
-  MMT        G+B  81  net  +9.8%  x1 t7  d +2.7%  1d  -0.6%  vol $  1.39M  log: 20 ev/2 al   missed: above>=85%
-  WLD        G+B  81  net +14.8%  x1 t3  d +1.2%  1d  +5.9%  vol $ 47.64M  log: 5 ev/0 al   missed: above>=85%
-  BNB        G+B  80  net  +5.7%  x2 t11  d +0.1%  1d  +0.8%  vol $ 38.99M  log: -   missed: above>=85%
-  DIA        G+B  80  net +38.1%  x2 t7  d -0.5%  1d  -4.6%  vol $  1.15M  log: 24 ev/2 al   missed: above>=85%
-  SAHARA     G+B  80  net  +6.0%  x1 t11  d -0.9%  1d  -1.0%  vol $  0.34M  log: 23 ev/2 al   missed: slope>=65%
-  BIRB       G    79  net +12.1%  x1 t2  d -9.9%  1d  -5.5%  vol $  0.13M  log: 53 ev/0 al   missed: above>=85%
-  CHR        B    79  net  +3.5%  x2 t11  d +2.3%  1d  +4.3%  vol $  0.14M  log: -   missed: above>=85%
-  CRV        G+B  79  net  +5.4%  x1 t11  d +2.0%  1d  +5.6%  vol $  0.15M  log: 4 ev/0 al   missed: above>=85%
-  CYS        G    79  net +20.1%  x2 t9  d +2.9%  1d  +3.1%  vol $  0.11M  log: 38 ev/0 al   missed: above>=85%
-  HOOD       G    79  net  +4.1%  x1 t9  d -3.2%  1d  +1.2%  vol $  2.06M  log: -   missed: above>=85%
+  LAZIO      B    95  net  +2.7%  x1 t12  d +0.6%  1d  +2.3%  vol $  0.13M  log: -   missed: net>=+3%
+  TRX        G+B  95  net  +1.8%  x1 t13  d +0.2%  1d  -0.2%  vol $  7.64M  log: -   missed: net>=+3%
+  AMZN       G    91  net  +1.4%  x1 t11  d -1.2%  1d  -1.0%  vol $  0.30M  log: -   missed: net>=+3%
+  AVGO       G    91  net  -0.3%  x1 t9  d -1.8%  1d  -1.1%  vol $  6.26M  log: 2 ev/0 al   missed: net>=+3%
+  AVGOB      B    91  net  -0.4%  x1 t9  d -1.9%  1d  -1.1%  vol $  0.19M  log: -   missed: net>=+3%
+  SPY        G    91  net  -0.1%  x1 t12  d -1.0%  1d  -0.3%  vol $  6.51M  log: -   missed: net>=+3%
+  SPYB       B    91  net  -0.1%  x1 t12  d -1.0%  1d  -0.3%  vol $  0.36M  log: -   missed: net>=+3%
+  ZBT        G+B  90  net  +8.1%  x1 t8  d -0.8%  1d  +1.3%  vol $  0.76M  log: -   missed: above>=85%
+  AAVE       G+B  86  net  +0.1%  x2 t11  d +2.1%  1d  -0.3%  vol $ 41.09M  log: 2 ev/0 al   missed: net>=+3%
+  ANT        G    86  net  +0.0%  x2 t7  d -0.3%  1d  -0.6%  vol $ 89.53M  log: 10 ev/0 al   missed: net>=+3%
+  ANTB       B    86  net  +0.1%  x2 t7  d -0.3%  1d  -0.6%  vol $ 10.08M  log: -   missed: net>=+3%
+  SAHARA     G+B  86  net  +5.4%  x1 t12  d -0.4%  1d  -0.5%  vol $  0.14M  log: 23 ev/2 al   missed: slope>=65%
+  BLUAI      G    85  net  +4.8%  x1 t11  d -3.4%  1d  -2.7%  vol $  0.12M  log: 33 ev/1 al   missed: above>=85%
+  PENDLE     G+B  85  net +11.7%  x0 t13  d +4.0%  1d  +1.1%  vol $  0.49M  log: 11 ev/0 al   missed: slope>=65%
+  AR         G+B  84  net +10.0%  x1 t9  d +4.1%  1d  +1.0%  vol $  0.30M  log: 10 ev/0 al   missed: above>=85%
+  TAO        G+B  84  net  -7.3%  x1 t10  d-10.9%  1d  -2.6%  vol $ 76.41M  log: 7 ev/0 al   missed: net>=+3%
+  BNCB       B    83  net +10.9%  x1 t5  d -2.4%  1d  +2.5%  vol $  1.81M  log: -   missed: above>=85%
+  NEIRO      B    83  net  +4.3%  x1 t11  d +2.8%  1d  +2.5%  vol $  0.43M  log: -   missed: above>=85%
+  WLD        G+B  83  net  +8.4%  x1 t3  d +0.5%  1d  -1.8%  vol $ 64.20M  log: 7 ev/0 al   missed: above>=85%
+  CRWV       G    82  net  -4.9%  x1 t7  d -4.0%  1d  -0.6%  vol $  1.42M  log: 16 ev/0 al   missed: net>=+3%
+  CRWVB      B    82  net  -4.9%  x1 t7  d -4.1%  1d  -0.5%  vol $  0.25M  log: -   missed: net>=+3%
+  INJ        G+B  82  net  +7.6%  x1 t12  d +2.8%  1d  +2.4%  vol $ 14.28M  log: 3 ev/0 al   missed: slope>=65%
+  NIGHT      G+B  81  net +21.9%  x1 t9  d+10.3%  1d  +1.5%  vol $  0.29M  log: 16 ev/0 al   missed: above>=85%
+  ALT        G+B  80  net  +4.1%  x1 t9  d +2.1%  1d  +2.6%  vol $  0.28M  log: 2 ev/0 al   missed: above>=85%
+  CYS        G    80  net +11.3%  x2 t9  d -1.3%  1d  -3.1%  vol $  0.14M  log: 38 ev/0 al   missed: above>=85%
+  HOLO       G+B  80  net  +9.4%  x2 t11  d +6.4%  1d  +1.8%  vol $  0.13M  log: 12 ev/2 al   missed: above>=85%
+  ZK         G+B  80  net  +8.1%  x1 t9  d +7.7%  1d  +6.4%  vol $  0.26M  log: 10 ev/2 al   missed: above>=85%
+  AGLD       B    79  net  +4.5%  x2 t11  d +1.6%  1d  +2.3%  vol $  0.19M  log: -   missed: above>=85%
+  CHR        B    79  net  +4.9%  x2 t10  d +4.4%  1d  -1.0%  vol $  0.19M  log: -   missed: above>=85%
+  DASH       G+B  79  net +24.9%  x2 t10  d+16.2%  1d  +4.1%  vol $  1.67M  log: 6 ev/0 al   missed: above>=85%
+  GPRO       G    79  net +54.3%  x1 t4  d -0.4%  1d  +0.5%  vol $  0.17M  log: 33 ev/0 al   missed: above>=85%
+  OKB        G    79  net +13.0%  x1 t11  d +6.7%  1d  +2.2%  vol $  0.22M  log: 4 ev/0 al   missed: above>=85%
+  OPENAI     G    79  net  +4.6%  x1 t8  d -4.8%  1d  -1.4%  vol $  0.61M  log: 5 ev/0 al   missed: above>=85%
+  PIPPIN     G    79  net  +9.6%  x2 t11  d +4.8%  1d  +1.8%  vol $  0.24M  log: 7 ev/0 al   missed: above>=85%
+  ENA        G+B  78  net  +4.4%  x2 t5  d -0.2%  1d  -2.5%  vol $  9.00M  log: 21 ev/0 al   missed: above>=85%
+  GPROB      B    78  net +56.5%  x0 t5  d +0.4%  1d  +0.0%  vol $  0.21M  log: -   missed: above>=85%
+  CTK        B    77  net +18.9%  x2 t9  d+12.7%  1d  +1.2%  vol $  0.22M  log: -   missed: above>=85%
+  CETUS      G+B  76  net  +6.0%  x1 t12  d +3.1%  1d  +0.7%  vol $  0.85M  log: 15 ev/1 al   missed: slope>=65%
+  DIA        G+B  76  net +30.9%  x2 t6  d -7.2%  1d  -4.4%  vol $  0.52M  log: 24 ev/2 al   missed: above>=85%
+  JTO        G+B  76  net +14.7%  x1 t6  d +5.7%  1d  -1.7%  vol $  0.38M  log: 3 ev/0 al   missed: above>=85%
 
 Note: this describes shape only. Whether gliding coins go on to run is untested (that needs the retrospective backtest). Stock-like contracts are not separated.
